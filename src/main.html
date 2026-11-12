@@ -1,1373 +1,1207 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>205饭系统 ♡</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0711">
+    <title>205点饭系统</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='4' y1='4' x2='44' y2='44'%3E%3Cstop offset='0' stop-color='%23ff91bd'/%3E%3Cstop offset='.55' stop-color='%23d9a2ff'/%3E%3Cstop offset='1' stop-color='%23ffe29a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='11' fill='%230b0711'/%3E%3Cg fill='none' stroke='url%28%23g%29' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 27c0-7.5 5.8-13 13.5-13s13.5 5.5 13.5 13z'/%3E%3Cpath d='M7 27h34a17 12 0 0 1-34 0z'/%3E%3Cpath d='M19 38.4v4h10v-4'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --bg-glow-1: #25142c;
-            --bg-glow-2: #0b0711;
-
-            --pink: #ff91bd;
-            --cyan: #8deaff;
-            --gold: #ffe29a;
-
-            --tri-gradient: linear-gradient(90deg, #ff91bd, #d9a2ff, #ffdf9a);
-
-            --card-bg: #0b0810;
-            --card-border: #ffffff10;
-            --card-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-            --card-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.65);
-
-
-            --text-primary: #eee;
-            --text-secondary: #9d96a4;
-
-            --text-tertiary: #8f8792;
-
-            --accent-pink: #ff91bd;
-            --accent-pink-deep: #ff91bd;
-            --accent-pink-glow: rgba(255, 145, 189, 0.22);
-            --accent-purple: #d9a2ff;
-            --accent-mint: #8deaff;
-
-            --surface-light: #ffffff08;
-            --surface-medium: #ffffff0d;
-            --surface-tag: #ffffff0a;
-
-            --border-soft: #ffffff10;
-            --border-medium: #ff91bd55;
-
-            --status-bg: #0b0810;
-            --status-border: #ffffff10;
-
-            --food-bg: #ffffff05;
-            --food-bg-active: rgba(255, 145, 189, 0.1);
-            --food-border: #ffffff12;
-            --food-shadow-active: 0 0 0 1px var(--accent-pink-deep), 0 0 22px rgba(255, 145, 189, 0.28);
-
-            --table-row-bg: #ffffff05;
-            --order-row-bg: #ffffff05;
-
-            --divider: #ffffff0d;
-            --scrollbar-track: transparent;
-            --scrollbar-thumb: #ffffff1f;
-
-            --toast-bg: #14101c;
-            --toast-fg: #ffffff;
-            --toast-border: #ffffff18;
-            --toast-error-bg: #2a0f1c;
-            --toast-error-fg: #ffb8cf;
-            --toast-error-border: rgba(255, 184, 207, 0.25);
-            --toast-hint-bg: #1a1426;
-            --toast-hint-fg: #d9c7ff;
-            --toast-hint-border: rgba(217, 199, 255, 0.22);
-        }
-
-
-        [data-theme="light"] {
-            color-scheme: dark;
-        }
-
-        /* ============ 基础重置 ============ */
-        *, *::before, *::after {
-            margin: 0; padding: 0; box-sizing: border-box;
-        }
-
-        * {
-            font-family: 'Noto Sans SC', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        html {
-            scroll-behavior: smooth;
-            /* 横屏时 iOS 会擅自放大文字 */
-            -webkit-text-size-adjust: 100%;
-            text-size-adjust: 100%;
-        }
-
-        body {
-            /* 夜空辉光，取自站点 #app 的背景写法 */
-            background: radial-gradient(circle at 50% 15%, var(--bg-glow-1) 0, var(--bg-glow-2) 42%, #030308 100%);
-            background-attachment: fixed;
-            color: var(--text-primary);
-            line-height: 1.7;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            min-height: 100vh;
-            min-height: 100dvh;
-            overflow-x: hidden;
-            /* 手机为主：左右留白，并用 max() 兼顾刘海屏横屏时的侧边安全区 */
-            padding: max(18px, env(safe-area-inset-top))
-                     max(14px, env(safe-area-inset-right))
-                     max(18px, env(safe-area-inset-bottom))
-                     max(14px, env(safe-area-inset-left));
-            position: relative;
-        }
-
-        /* 极淡的网格纹理：大面积近黑背景会显得"死"，
-           叠一层 2.5% 白网格就有了纵深，又不至于抢内容。
-           固定定位，滚动时网格不跟着动。 */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            background-image:
-                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-            background-size: 38px 38px;
-            /* 顶部亮、向下淡出，免得整屏格子太机械 */
-            -webkit-mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
-            mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
-        }
-
-        /* ============ 动画 ============ */
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(24px) scale(0.98); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        @keyframes wiggle {
-            0%, 100% { transform: rotate(0deg) scale(1.12); }
-            25% { transform: rotate(-6deg) scale(1.12); }
-            55% { transform: rotate(4deg) scale(1.12); }
-            75% { transform: rotate(-2deg) scale(1.12); }
-        }
-
-        /* ============ 布局 ============ */
-        .container {
-            max-width: 480px;
-            margin: 0 auto;
-            position: relative;
-            z-index: 1;
-            animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        /* ============ 状态栏 ============ */
-        .status-bar {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            margin-bottom: 16px;
-            padding: 7px 14px;
-            border-radius: 50px;
-            background: var(--status-bg);
-            border: 1px solid var(--status-border);
-            box-shadow: var(--card-shadow);
-            color: var(--text-secondary);
-            transition: border-color 0.3s ease;
-        }
-        .status-bar-wrap {
-            display: flex;
-            justify-content: center;
-        }
-
-        .sync-dot {
-            width: 7px; height: 7px;
-            border-radius: 50%;
-            background: var(--text-tertiary);
-            transition: background 0.3s ease;
-            flex-shrink: 0;
-        }
-        .sync-dot.active {
-            background: var(--accent-mint);
-        }
-        .sync-dot.error {
-            background: var(--accent-pink-deep);
-        }
-
-        /* ============ 卡片 ============ */
-        .card {
-            background: var(--card-bg);
-            border-radius: 22px;
-            padding: 24px 20px;
-            box-shadow: var(--card-shadow);
-            margin-bottom: 16px;
-            border: 1px solid var(--card-border);
-            position: relative;
-            transition: box-shadow 0.25s ease;
-        }
-        .card:hover {
-            box-shadow: var(--card-shadow-hover);
-        }
-
-        /* 卡片顶部渐变条：换成站点 boss 血条的霓虹细线 */
-        .card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 22px; right: 22px;
-            height: 1px;
-            background: var(--tri-gradient);
-            opacity: 0.55;
-            box-shadow: 0 0 14px rgba(255, 120, 174, 0.35);
-        }
-
-        /* ============ 头部 ============ */
-        .header {
-            text-align: center;
-            margin-bottom: 22px;
-            position: relative;
-        }
-        .header-emoji {
-            font-size: 2.3rem;
-            display: block;
-            margin-bottom: 4px;
-            /* 深底上给 emoji 一点辉光，否则发闷 */
-            filter: drop-shadow(0 0 16px rgba(255, 143, 189, 0.45));
-        }
-        .header h1 {
-            font-size: 1.6rem;
-            font-weight: 800;
-            /* 站点标题的标志性宽字距 */
-            letter-spacing: 3px;
-            line-height: 1.25;
-            color: var(--text-primary);
-        }
-        .header h1 .accent {
-            background: var(--tri-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        .header .subtitle {
-            font-size: 0.78rem;
-            color: var(--text-secondary);
-            margin-top: 8px;
-            font-weight: 400;
-            letter-spacing: 2px;
-        }
-
-        /* ============ 表单 ============ */
-        .form-group {
-            margin-bottom: 18px;
-            position: relative;
-            z-index: 1;
-        }
-        /* 标签行：左边文案，右边折叠按钮 */
-        .deck-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 9px;
-        }
-        .deck-head .form-label {
-            margin-bottom: 0;
-        }
-        .form-label {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: var(--text-primary);
-            margin-bottom: 9px;
-        }
-        .label-icon {
-            width: 22px; height: 22px;
-            border-radius: 7px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.78rem;
-            flex-shrink: 0;
-            background: var(--surface-light);
-            border: 1px solid var(--border-soft);
-        }
-
-
-        .food-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
-            position: relative;
-            z-index: 1;
-        }
-
-        .food-item {
-            border: 1px solid var(--food-border);
-            border-radius: 14px;
-            padding: 14px 10px 11px;
-            text-align: center;
-            cursor: pointer;
-            transition: border-color 0.18s ease, box-shadow 0.18s ease,
-                        background 0.18s ease, transform 0.12s ease;
-            background: var(--food-bg);
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 3px;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        .food-item:hover {
-            border-color: var(--border-medium);
-        }
-        .food-item:active {
-            transform: scale(0.97);
-        }
-        .food-item.active {
-            border-color: var(--accent-pink-deep);
-            background: var(--food-bg-active);
-            box-shadow: var(--food-shadow-active);
-        }
-
-        .food-icon {
-            font-size: 1.75rem;
-            line-height: 1.15;
-            display: block;
-        }
-        /* 只在「刚被选中」时抖一下，不再每次重建都重放动画 */
-        .food-item.just-picked .food-icon {
-            animation: wiggle 0.45s ease;
-        }
-
-        .food-name {
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: var(--text-primary);
-            display: block;
-        }
-        .food-price {
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-            display: inline-block;
-            font-weight: 600;
-            background: var(--surface-light);
-            padding: 1px 9px;
-            border-radius: 20px;
-            transition: background 0.2s ease, color 0.2s ease;
-        }
-        .food-item.active .food-price {
-            background: var(--accent-pink-deep);
-            color: white;
-        }
-
-        .checkmark {
-            position: absolute;
-            top: 7px; right: 7px;
-            width: 18px; height: 18px;
-            border-radius: 50%;
-            background: var(--accent-pink-deep);
-            color: #fff;
-            font-size: 10px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            transform: scale(0.5);
-            transition: opacity 0.16s ease, transform 0.16s ease;
-            z-index: 2;
-            box-shadow: 0 0 12px var(--accent-pink-glow);
-        }
-        .food-item.active .checkmark {
-            opacity: 1;
-            transform: scale(1);
-        }
-
-
-        .food-grid.is-collapsed .food-item.is-hidden {
-            display: none;
-        }
-
-        .deck-toggle {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            background: var(--surface-light);
-            color: var(--text-secondary);
-            border: 1px solid var(--border-soft);
-            border-radius: 50px;
-            padding: 5px 11px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: border-color 0.2s ease, color 0.2s ease;
-        }
-        .deck-toggle:hover {
-            border-color: var(--border-medium);
-            color: var(--accent-pink-deep);
-        }
-        .deck-toggle:active { transform: scale(0.96); }
-        .deck-toggle svg {
-            stroke: currentColor;
-            transition: transform 0.22s ease;
-            flex-shrink: 0;
-        }
-        .deck-toggle.is-expanded svg {
-            transform: rotate(180deg);
-        }
-
-        /* ============ 按钮 ============ */
-        .btn {
-            border: none;
-            border-radius: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            font-size: 0.95rem;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            outline: none;
-            transition: background 0.2s ease, box-shadow 0.2s ease,
-                        transform 0.12s ease, opacity 0.2s ease;
-        }
-
-        /* -------- 提交区：吸附在视口底部，选完餐不用滚回去找按钮 -------- */
-        .submit-dock {
-            position: sticky;
-            bottom: 0;
-            z-index: 5;
-
-            margin-top: 16px;
-            padding: 16px 0 6px;
-            /* 覆盖下方滚过的餐品，顶部做一层柔和渐隐而不是硬切断 */
-            background: linear-gradient(
-                to bottom,
-                transparent 0,
-                var(--card-bg) 18px,
-                var(--card-bg) 100%
-            );
-        }
-        .btn-submit {
-            width: 100%;
-            padding: 15px;
-
-            background: rgba(255, 145, 189, 0.1);
-            color: #fff;
-            border: 1px solid rgba(255, 145, 189, 0.4);
-            box-shadow: 0 0 30px rgba(255, 145, 189, 0.12);
-            letter-spacing: 2px;
-        }
-        .btn-submit:hover:not(:disabled) {
-            background: rgba(255, 145, 189, 0.17);
-            box-shadow: 0 0 30px rgba(255, 145, 189, 0.25);
-            transform: translateY(-1px);
-        }
-        .btn-submit:active:not(:disabled) {
-            transform: translateY(0) scale(0.99);
-        }
-        .btn-submit:disabled {
-            background: var(--surface-medium);
-            box-shadow: none;
-            border-color: var(--border-soft);
-            cursor: not-allowed;
-            color: var(--text-tertiary);
-        }
-        .btn-submit.danger {
-            background: transparent;
-            color: var(--accent-pink);
-            border: 1px solid var(--border-medium);
-            box-shadow: none;
-        }
-        .btn-submit.danger:hover {
-            background: rgba(255, 145, 189, 0.14);
-            color: var(--accent-pink);
-            border-color: var(--accent-pink-deep);
-        }
-
-        .btn-copy {
-            background: var(--surface-light);
-            color: var(--text-primary);
-            font-size: 0.75rem;
-            padding: 7px 14px;
-            border-radius: 50px;
-            border: 1px solid var(--border-soft);
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            white-space: nowrap;
-        }
-        .btn-copy:hover {
-            background: rgba(217, 162, 255, 0.12);
-            border-color: rgba(217, 162, 255, 0.45);
-            color: var(--accent-purple);
-        }
-        .btn-copy:active { transform: scale(0.96); }
-        .btn-copy svg { stroke: currentColor; }
-
-        /* ============ 表格 ============ */
-        .table-wrap {
-            overflow-x: auto;
-        }
-        table {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0 4px;
-            position: relative;
-            z-index: 1;
-        }
-        th {
-            text-align: left;
-            padding: 6px 10px;
-            color: var(--text-tertiary);
-            font-size: 0.72rem;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-        }
-        th:last-child,
-        td:last-child {
-            text-align: right;
-        }
-        td {
-            padding: 10px;
-            font-size: 0.86rem;
-            font-weight: 600;
-            background: var(--table-row-bg);
-        }
-        tr td:first-child { border-radius: 12px 0 0 12px; }
-        tr td:last-child { border-radius: 0 12px 12px 0; }
-
-        .total-amount {
-            color: var(--accent-pink);
-            font-weight: 800;
-            font-size: 1.3rem;
-            font-variant-numeric: tabular-nums;
-            text-shadow: 0 0 18px rgba(255, 145, 189, 0.45);
-        }
-
-        /* 合计条 */
-        .total-row {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 10px;
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px solid var(--divider);
-        }
-        .total-label {
-            font-size: 0.75rem;
-            letter-spacing: 3px;
-            color: var(--text-secondary);
-        }
-        .total-count {
-            font-size: 0.72rem;
-            color: var(--text-tertiary);
-            margin-left: auto;
-            margin-right: 2px;
-        }
-
-        /* 汇总行的餐品单元：图标 + 名称 + 占比条 */
-        .food-cell {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-        }
-        .food-cell-icon {
-            font-size: 1.15rem;
-            flex-shrink: 0;
-        }
-        .food-cell-body {
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
-            flex: 1;
-        }
-        .food-cell-name {
-            font-size: 0.86rem;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .sub-amount {
-            font-weight: 700;
-            color: var(--text-primary);
-            font-variant-numeric: tabular-nums;
-        }
-
-        .count-badge {
-            background: var(--surface-tag);
-            padding: 2px 10px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            display: inline-block;
-        }
-
-        /* ============ 名字点选格子 ============ */
-        .name-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-            gap: 7px;
-        }
-        .name-btn {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            min-height: 52px;
-            padding: 7px 4px;
-            border-radius: 13px;
-            border: 1px solid var(--border-soft);
-            background: var(--surface-light);
-            color: var(--text-primary);
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: border-color 0.18s ease, background 0.18s ease,
-                        box-shadow 0.18s ease, transform 0.12s ease;
-        }
-        .name-btn:active { transform: scale(0.95); }
-        .name-btn:hover:not(:disabled) { border-color: var(--border-medium); }
-        .name-btn.active {
-            background: rgba(255, 145, 189, 0.14);
-            border-color: var(--accent-pink);
-            box-shadow: 0 0 18px rgba(255, 145, 189, 0.25);
-        }
-        .name-btn.active::after {
-            content: '✓';
-            position: absolute;
-            top: 3px; right: 5px;
-            font-size: 0.6rem;
-            color: var(--accent-pink);
-        }
-        /* 已点过的人：不能只靠文字划线 —— 400px 下小字号划线在深底上几乎看不见。
-           这里用「压暗底色 + 降低对比 + 去掉边框」做整体退让，一眼能和可选的人区分开。 */
-        .name-btn.taken {
-            cursor: not-allowed;
-            background: #ffffff05;
-            border-color: transparent;
-            opacity: 0.5;
-        }
-        .name-btn.taken .nm {
-            color: var(--text-tertiary);
-            text-decoration: line-through;
-            text-decoration-color: var(--text-tertiary);
-            text-decoration-thickness: 1px;
-        }
-        /* 已点的人用一个小圆点标出来，比划线更醒目 */
-        .name-btn.taken::before {
-            content: '';
-            position: absolute;
-            top: 5px; right: 5px;
-            width: 4px; height: 4px;
-            border-radius: 50%;
-            background: var(--accent-pink);
-            box-shadow: 0 0 6px var(--accent-pink-glow);
-        }
-        .name-btn.taken:active { transform: none; }
-        .name-btn .nm { line-height: 1.2; }
-        .name-btn .nf {
-            font-size: 0.55rem;
-            font-weight: 500;
-            color: var(--text-tertiary);
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .name-btn.taken .nf { color: var(--accent-pink); }
-
-        /* ============ 随机挑选 ============ */
-        .deck-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-        #randomBtn svg { transition: transform 0.3s ease; }
-        #randomBtn.spin svg { animation: rollSpin 0.5s ease; }
-        @keyframes rollSpin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-        /* 被随机选中的那一格抖一下，让人知道系统挑了哪个 */
-        .food-item.rolled {
-            animation: rollPick 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        @keyframes rollPick {
-            0% { transform: scale(1); }
-            45% { transform: scale(1.07); }
-            100% { transform: scale(1); }
-        }
-
-        /* ============ 被点次数徽标 ============ */
-        .food-count {
-            position: absolute;
-            top: 7px; left: 7px;
-            z-index: 2;
-            padding: 1px 6px;
-            border-radius: 20px;
-            background: rgba(255, 226, 154, 0.16);
-            color: var(--gold);
-            border: 1px solid rgba(255, 226, 154, 0.3);
-            font-size: 0.62rem;
-            font-weight: 700;
-            line-height: 1.5;
-        }
-        .food-count:empty { display: none; }
-        .food-count.pop {
-            animation: countPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        @keyframes countPop {
-            0% { transform: scale(0.6); opacity: 0.4; }
-            60% { transform: scale(1.15); opacity: 1; }
-            100% { transform: scale(1); }
-        }
-
-        /* 汇总占比条：站点 .bar / .bar i 的同款手法，用它替代单纯的数字罗列。
-           纯文字表格在深色底上会显得很"平"，一根发光的短条能立刻拉出层次。 */
-        .share-bar {
-            height: 5px;
-            background: #ffffff0e;
-            border-radius: 5px;
-            overflow: hidden;
-            margin-top: 5px;
-            min-width: 54px;
-        }
-        .share-bar i {
-            display: block;
-            height: 100%;
-            width: 0;
-            border-radius: 5px;
-            background: var(--accent-pink);
-            box-shadow: 0 0 10px rgba(255, 145, 189, 0.5);
-            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        /* 份数最多的那项用金色标出，和第二名拉开层级 */
-        .share-bar.lead i {
-            background: var(--gold);
-            box-shadow: 0 0 10px rgba(255, 226, 154, 0.5);
-        }
-
-        /* ============ 订单行 ============ */
-        .order-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 14px;
-            background: var(--order-row-bg);
-            border-radius: 14px;
-            margin-bottom: 6px;
-            border: 1px solid transparent;
-            transition: border-color 0.2s ease, background 0.2s ease;
-            /* 注意：这里刻意不加入场动画。列表每次轮询都会重建，
-               原来的 slideInLeft 会让整份记录每 15 秒闪一次。 */
-        }
-        .order-row:hover {
-            border-color: var(--border-soft);
-        }
-        .order-row.is-mine {
-            border-color: var(--border-medium);
-            background: var(--food-bg-active);
-        }
-
-        .order-main {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            min-width: 0;
-            flex: 1;
-        }
-        .order-name {
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            font-size: 0.88rem;
-            min-width: 0;
-        }
-        .order-time {
-            font-size: 0.72rem;
-            color: var(--text-tertiary);
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .order-time svg {
-            stroke: currentColor;
-            flex-shrink: 0;
-        }
-
-        .tag {
-            background: var(--surface-tag);
-            color: var(--text-secondary);
-            padding: 2px 9px;
-            border-radius: 8px;
-            font-size: 0.72rem;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .order-right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-        .order-price {
-            font-weight: 700;
-            color: var(--text-primary);
-            font-size: 0.9rem;
-            font-variant-numeric: tabular-nums;
-        }
-        .btn-delete {
-            background: transparent;
-            color: var(--text-tertiary);
-            width: 34px; height: 34px;
-            border-radius: 10px;
-            border: 1px solid var(--border-soft);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-        }
-        .btn-delete svg { stroke: currentColor; }
-        .btn-delete:hover {
-            background: var(--accent-pink-deep);
-            border-color: var(--accent-pink-deep);
-            color: white;
-        }
-
-        /* ============ Section Header ============ */
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 14px;
-            position: relative;
-            z-index: 1;
-        }
-        .section-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 700;
-            font-size: 0.92rem;
-            color: var(--text-primary);
-        }
-        .section-icon {
-            width: 26px; height: 26px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.82rem;
-            border: 1px solid var(--border-soft);
-            background: var(--surface-light);
-            flex-shrink: 0;
-        }
-
-        /* ============ 点单时段状态 ============ */
-        .schedule-banner {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 12px 15px;
-            border-radius: 14px;
-            margin-bottom: 14px;
-            font-size: 0.8rem;
-            line-height: 1.5;
-            background: var(--surface-light);
-            border: 1px solid var(--border-soft);
-            color: var(--text-secondary);
-        }
-        .schedule-banner[hidden] { display: none; }
-        .schedule-banner .sb-icon { font-size: 1.05rem; flex-shrink: 0; }
-        .schedule-banner .sb-title {
-            font-weight: 700;
-            color: var(--text-primary);
-            display: block;
-        }
-        .schedule-banner .sb-sub { font-size: 0.72rem; color: var(--text-tertiary); }
-        .schedule-banner b { color: var(--accent-pink); font-weight: 700; }
-
-        /* 可点单：低调提示，不抢主按钮的注意力 */
-        .schedule-banner.is-open {
-            border-color: rgba(141, 234, 255, 0.28);
-            background: rgba(141, 234, 255, 0.07);
-        }
-        .schedule-banner.is-open .sb-title { color: var(--accent-mint); }
-
-        /* 已封盘：要明显，让人第一眼就知道今天点不了了 */
-        .schedule-banner.is-closed {
-            border-color: rgba(255, 145, 189, 0.35);
-            background: rgba(255, 145, 189, 0.09);
-        }
-        .schedule-banner.is-closed .sb-title { color: var(--accent-pink); }
-
-        /* 封盘时餐品网格与主按钮一并置灰，但保持可见 —— 让人知道有什么可点 */
-        .food-grid.is-closed .food-item {
-            opacity: 0.4;
-            pointer-events: none;
-            cursor: not-allowed;
-        }
-        .food-grid.is-closed .food-item.active { opacity: 0.55; }
-
-        /* ============ 封面头图 ============ */
-        .hero {
-            position: relative;
-            border-radius: 18px;
-            overflow: hidden;
-            margin-bottom: 16px;
-            border: 1px solid var(--card-border);
-            aspect-ratio: 16 / 7;
-            display: block;
-            background: #0b0810;
-        }
-        .hero img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            /* 原图是中心构图，这里略向上裁，保住人物头部 */
-            object-position: center 32%;
-            display: block;
-        }
-        /* 底部压一层暗渐变，保证标题与副标题在任何画面上都读得清 */
-        .hero::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-                to top,
-                rgba(3, 3, 8, 0.92) 0%,
-                rgba(3, 3, 8, 0.55) 42%,
-                rgba(3, 3, 8, 0.05) 78%,
-                transparent 100%
-            );
-        }
-        .hero-text {
-            position: absolute;
-            left: 16px; right: 16px; bottom: 12px;
-            z-index: 2;
-        }
-        .hero-text .kicker {
-            font-size: 0.6rem;
-            letter-spacing: 3px;
-            color: var(--gold);
-            opacity: 0.9;
-        }
-        .hero-text .title {
-            font-size: 1.05rem;
-            font-weight: 700;
-            letter-spacing: 3px;
-            color: #fff;
-            margin-top: 1px;
-            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
-        }
-        .hero-text .sub {
-            font-size: 0.68rem;
-            color: #cfc6d4;
-            letter-spacing: 1.5px;
-            margin-top: 2px;
-        }
-
-        /* ============ 人物卡片 ============ */
-        .chars {
-            margin-bottom: 16px;
-        }
-        .chars-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 9px;
-        }
-        .chars-head .kicker {
-            font-size: 0.62rem;
-            letter-spacing: 3px;
-            color: var(--gold);
-            opacity: 0.85;
-        }
-        .chars-head .hint {
-            font-size: 0.62rem;
-            color: var(--text-tertiary);
-        }
-        .char-row {
-            display: flex;
-            gap: 9px;
-            overflow-x: auto;
-            /* 手机主要靠横向滑动，隐藏滚动条但保留可滚动 */
-            scrollbar-width: none;
-            -webkit-overflow-scrolling: touch;
-            scroll-snap-type: x proximity;
-            /* 负外边距 + 内边距，让首尾卡片贴边而不被裁掉阴影 */
-            margin: 0 -14px;
-            padding: 2px 14px 6px;
-        }
-        .char-row::-webkit-scrollbar { display: none; }
-
-        .char-card {
-            position: relative;
-            flex: 0 0 132px;
-            aspect-ratio: 3 / 4;
-            border-radius: 14px;
-            overflow: hidden;
-            border: 1px solid var(--card-border);
-            background: #0b0810;
-            scroll-snap-align: start;
-            transition: border-color 0.22s ease, transform 0.22s ease;
-        }
-        .char-card img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            /* 裁到画面上部，保住脸部 */
-            object-position: center 22%;
-            display: block;
-        }
-        .char-card::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, rgba(3, 3, 8, 0.9) 0%, transparent 62%);
-            pointer-events: none;
-        }
-        .char-card .name {
-            position: absolute;
-            left: 0; right: 0; bottom: 0;
-            z-index: 2;
-            padding: 8px 9px;
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: #fff;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .char-card .name i {
-            flex: 0 0 auto;
-            width: 5px; height: 5px;
-            border-radius: 50%;
-            box-shadow: 0 0 8px currentColor;
-            background: currentColor;
-        }
-        /* 四张卡片各给一个站点色系里的辨识色 */
-        .char-card.c-pink .name { color: var(--pink); }
-        .char-card.c-cyan .name { color: var(--cyan); }
-        .char-card.c-gold .name { color: var(--gold); }
-        .char-card.c-purple .name { color: var(--accent-purple); }
-        .char-card.c-pink .name span,
-        .char-card.c-cyan .name span,
-        .char-card.c-gold .name span,
-        .char-card.c-purple .name span {
-            color: #fff;
-        }
-
-        /* ============ 底部 ============ */
-        footer {
-            text-align: center;
-            margin-top: 24px;
-            font-size: 0.75rem;
-            color: var(--text-tertiary);
-            padding-bottom: 24px;
-            font-weight: 400;
-            position: relative;
-            z-index: 1;
-            line-height: 1.8;
-        }
-        footer .heart {
-            color: var(--accent-pink-deep);
-            display: inline-block;
-        }
-
-        /* ============ 空状态 ============ */
-        .empty-state {
-            text-align: center;
-            padding: 28px 16px;
-        }
-        .empty-state .empty-icon {
-            font-size: 2.4rem;
-            margin-bottom: 8px;
-            display: block;
-            opacity: 0.4;
-        }
-        .empty-state p {
-            color: var(--text-tertiary);
-            font-size: 0.83rem;
-            font-weight: 500;
-        }
-
-        /* ============ 撤销确认弹窗 ============ */
-        /* 替代原生 confirm：原生弹窗样式无法控制，在深色霓虹界面里非常突兀。 */
-        .modal {
-            position: fixed;
-            inset: 0;
-            z-index: 900;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .modal[hidden] { display: none; }
-        .modal-backdrop {
-            position: absolute;
-            inset: 0;
-            background: rgba(3, 3, 8, 0.72);
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
-            animation: modalFade 0.18s ease;
-        }
-        .modal-box {
-            position: relative;
-            width: min(340px, 100%);
-            padding: 24px 22px 20px;
-            border-radius: 20px;
-            background: #14101c;
-            border: 1px solid var(--border-medium);
-            box-shadow: 0 0 0 1px rgba(255, 145, 189, 0.08), 0 24px 70px rgba(0, 0, 0, 0.7),
-                        0 0 40px rgba(255, 145, 189, 0.1);
-            text-align: center;
-            animation: modalIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .modal-icon {
-            width: 42px; height: 42px;
-            margin: 0 auto 12px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            color: var(--accent-pink);
-            background: rgba(255, 145, 189, 0.1);
-            border: 1px solid rgba(255, 145, 189, 0.3);
-            box-shadow: 0 0 20px rgba(255, 145, 189, 0.2);
-        }
-        .modal-title {
-            font-size: 0.95rem;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--text-primary);
-        }
-        .modal-desc {
-            font-size: 0.8rem;
-            color: var(--text-secondary);
-            margin-top: 7px;
-            line-height: 1.65;
-        }
-        .modal-desc b { color: var(--accent-pink); font-weight: 700; }
-        .modal-actions {
-            display: flex;
-            gap: 9px;
-            margin-top: 18px;
-        }
-        .modal-btn {
-            flex: 1;
-            padding: 12px;
-            font-size: 0.85rem;
-            letter-spacing: 1px;
-        }
-        .modal-cancel {
-            background: var(--surface-light);
-            color: var(--text-secondary);
-            border: 1px solid var(--border-soft);
-        }
-        .modal-cancel:hover { color: var(--text-primary); border-color: var(--border-medium); }
-        .modal-confirm {
-            background: rgba(255, 145, 189, 0.14);
-            color: var(--accent-pink);
-            border: 1px solid rgba(255, 145, 189, 0.45);
-        }
-        .modal-confirm:hover {
-            background: rgba(255, 145, 189, 0.24);
-            box-shadow: 0 0 22px rgba(255, 145, 189, 0.25);
-        }
-        .modal-btn:active { transform: scale(0.98); }
-        @keyframes modalFade {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        @keyframes modalIn {
-            from { opacity: 0; transform: translateY(10px) scale(0.94); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        /* ============ Toast ============ */
-        #toast {
-            position: fixed;
-            top: max(env(safe-area-inset-top, 16px), 16px);
-            left: 50%;
-            transform: translateX(-50%) translateY(-14px);
-            padding: 11px 20px;
-            border-radius: 50px;
-            font-size: 0.83rem;
-            font-weight: 600;
-            z-index: 1000;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            max-width: calc(100vw - 32px);
-            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
-            background: var(--toast-bg);
-            color: var(--toast-fg);
-            border: 1px solid var(--toast-border);
-        }
-        #toast.error {
-            background: var(--toast-error-bg);
-            color: var(--toast-error-fg);
-            border-color: var(--toast-error-border);
-        }
-
-        #toast.hint {
-            background: var(--toast-hint-bg);
-            color: var(--toast-hint-fg);
-            border-color: var(--toast-hint-border);
-        }
-        #toast.show {
-            opacity: 1;
-            visibility: visible;
-            transform: translateX(-50%) translateY(0);
-        }
-        #toast .toast-icon { flex-shrink: 0; }
-
-        /* ============ 键盘可达性 ============ */
-        :focus-visible {
-            outline: 2px solid var(--accent-purple);
-            outline-offset: 2px;
-        }
-        .food-item:focus-visible {
-            outline-offset: 3px;
-        }
-
-        /* ============ 滚动条 ============ */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
-        ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 10px; }
-
-        /* ============ 响应式 ============ */
-        /* 手机（主战场）：375px 这类窄屏上状态栏要收窄，避免和人物卡片抢视觉重量 */
-        @media (max-width: 420px) {
-            .status-bar {
-                padding: 6px 11px;
-                font-size: 0.72rem;
-            }
-            .char-card { flex-basis: 118px; }
-        }
-
-        @media (max-width: 380px) {
-            .food-grid { gap: 6px; }
-            .food-item { padding: 11px 6px 9px; border-radius: 12px; }
-            .food-icon { font-size: 1.5rem; }
-            .food-name { font-size: 0.8rem; }
-            .card { padding: 18px 14px; border-radius: 18px; }
-            .header h1 { font-size: 1.4rem; letter-spacing: 2px; }
-            .char-card { flex-basis: 104px; }
-        }
-
-        /* 手机端：主按钮吸附在底部，必须避开 iPhone 的 Home 指示条 */
-        @media (max-width: 899px) {
-            .submit-dock {
-                bottom: calc(env(safe-area-inset-bottom, 0px));
-                padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-            }
-            /* 吸底条浮在菜单之上，滚到底部时最后一排会被压住。
-               这里给菜单区补一段下内边距，让最后一行能真正滚到按钮上方。
-               展开态更高（13 项），留得更多一些。 */
-            .card-order .food-grid { padding-bottom: 34px; }
-            .card-order .food-grid:not(.is-collapsed) { padding-bottom: 26px; }
-        }
-
-        /* 桌面端：单列 480px 会把两侧全浪费掉。
-           这里改成「左边点餐 + 右边数据」双栏，并把字阶和间距同步放大。 */
-        @media (min-width: 900px) {
-            body {
-                padding: max(36px, env(safe-area-inset-top))
-                         max(32px, env(safe-area-inset-right))
-                        max(48px, env(safe-area-inset-bottom))
-                         max(32px, env(safe-area-inset-left));
-            }
-            .container {
-                max-width: 1180px;
-                display: grid;
-                /* 左栏给点餐区多一点宽度，菜单名不会挤成两行 */
-                grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-                grid-template-areas:
-                    "status status"
-                    "hero   hero"
-                    "chars  chars"
-                    "order  summary"
-                    "order  records"
-                    "footer footer";
-                gap: 20px;
-                align-items: start;
-            }
-            .status-bar-wrap { grid-area: status; }
-            .hero { grid-area: hero; aspect-ratio: 21 / 7; }
-            .chars { grid-area: chars; }
-            .card-order { grid-area: order; }
-            .card-summary { grid-area: summary; }
-            .card-records { grid-area: records; }
-            footer { grid-area: footer; margin-top: 4px; }
-
-            /* 桌面空间充裕，四张卡片直接铺满一行，不用横滑 */
-            .char-row {
-                overflow: visible;
-                margin: 0;
-                padding: 0;
-                gap: 14px;
-            }
-            .char-card { flex: 1 1 0; }
-            .chars-head .hint { display: none; }
-            .char-card:hover { border-color: var(--border-medium); transform: translateY(-2px); }
-            .hero-text { left: 26px; bottom: 20px; }
-            .hero-text .title { font-size: 1.5rem; letter-spacing: 5px; }
-            .hero-text .kicker { font-size: 0.68rem; }
-            .hero-text .sub { font-size: 0.78rem; }
-
-            /* 桌面端不需要吸附：点餐卡片本身就在视口里 */
-            .submit-dock {
-                position: static;
-                background: none;
-                padding: 18px 0 0;
-                margin-top: 18px;
-                border-top: 1px solid var(--divider);
-            }
-
-            .card { margin-bottom: 0; padding: 28px 26px; }
-            .header h1 { font-size: 1.8rem; }
-            /* 桌面左栏比手机宽得多，13 个餐品排 2 列会拉成一条条大卡片，改 3 列 */
-            .food-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-            .food-item { padding: 16px 8px 13px; }
-            .food-icon { font-size: 2rem; }
-            .order-row { padding: 14px 16px; }
-        }
-
-        /* 减少动画偏好 */
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
+/* ============ SVG 图标系统 ============
+   界面图标：<svg class="ic"><use href="#i-xxx"/></svg>，大小跟随 font-size，颜色跟随 color。
+   餐品图标：<svg class="ic ic-food" viewBox="0 0 48 48"><use href="#f-xxx"/></svg>，
+   线稿用 currentColor，点缀色由 --ic-2 / --ic-3 / --ic-4 提供（按菜系在 [data-kind] 上换色）。
+   注意：这里的 .k-* 必须是单层选择器 —— <use> 影子树里的元素匹配不到带祖先的复合选择器。 */
+.ic {
+    width: 1em; height: 1em;
+    fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    flex-shrink: 0; overflow: visible;
+}
+.ic-food { width: 1em; height: 1em; }
+
+.k-a   { stroke: var(--ic-2); }
+.k-af  { fill: var(--ic-2); fill-opacity: .2; stroke: var(--ic-2); }
+.k-as  { fill: var(--ic-2); stroke: none; }
+.k-b   { stroke: var(--ic-3); }
+.k-bf  { fill: var(--ic-3); fill-opacity: .22; stroke: var(--ic-3); }
+.k-bs  { fill: var(--ic-3); stroke: none; }
+.k-c   { stroke: var(--ic-4); }
+.k-cs  { fill: var(--ic-4); stroke: none; }
+.k-egg { fill: #fff4ef; stroke: #0e0a14; stroke-width: 3; paint-order: stroke; }
+.k-yolk{ fill: #ffc94d; stroke: none; }
+
+.ic-spin { animation: ic-spin .8s linear infinite; }
+@keyframes ic-spin { to { transform: rotate(360deg); } }
+
+
+/* =====================================================================
+   205 点饭系统 · 样式
+   目录：1 设计变量  2 基础  3 布局与卡片  4 状态栏/头图/人物  5 点餐表单
+         6 提交区与按钮  7 汇总  8 记录  9 提示条/弹窗/Toast  10 响应式
+   ===================================================================== */
+
+/* ---------- 1. 设计变量 ---------- */
+:root {
+    color-scheme: dark;
+
+    /* 夜空底色 */
+    --bg-0: #030308;
+    --bg-1: #0b0711;
+    --bg-2: #25142c;
+
+    /* 站点三色，以及供 rgba() 使用的通道值 */
+    --pink: #ff91bd;   --pink-rgb: 255, 145, 189;
+    --lilac: #d9a2ff;  --lilac-rgb: 217, 162, 255;
+    --cyan: #8deaff;   --cyan-rgb: 141, 234, 255;
+    --gold: #ffe29a;   --gold-rgb: 255, 226, 154;
+    --grad: linear-gradient(90deg, var(--pink), var(--lilac), var(--gold));
+
+    /* 文字 */
+    --ink: #f1ecf5;
+    --ink-2: #a8a0b0;
+    --ink-3: #8f8792;
+
+    /* 面板与线条 */
+    --panel: #0d0a13;
+    --panel-raised: #15111d;
+    --line: rgba(255, 255, 255, .07);
+    --line-strong: rgba(255, 255, 255, .13);
+    --fill-1: rgba(255, 255, 255, .03);
+    --fill-2: rgba(255, 255, 255, .06);
+
+    /* 圆角、阴影、缓动 */
+    --r-sm: 10px;
+    --r-md: 14px;
+    --r-lg: 22px;
+    --shadow: 0 10px 32px rgba(0, 0, 0, .5);
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+
+    /* 图标点缀色默认值（具体菜系在 [data-kind] 里覆盖） */
+    --ic-2: var(--gold);
+    --ic-3: var(--pink);
+    --ic-4: var(--cyan);
+    --tint: var(--gold);
+    --tint-rgb: var(--gold-rgb);
+}
+
+/* 四个菜系各占一个站点色：米饭金、汤类青、炒拌粉、水饺紫 */
+[data-kind="rice"]     { --ic-2: var(--gold);  --ic-3: var(--pink); --tint: var(--gold);  --tint-rgb: var(--gold-rgb); }
+[data-kind="soup"]     { --ic-2: var(--cyan);  --ic-3: var(--pink); --tint: var(--cyan);  --tint-rgb: var(--cyan-rgb); }
+[data-kind="fry"]      { --ic-2: var(--pink);  --ic-3: var(--gold); --tint: var(--pink);  --tint-rgb: var(--pink-rgb); }
+[data-kind="dumpling"] { --ic-2: var(--lilac); --ic-3: var(--gold); --tint: var(--lilac); --tint-rgb: var(--lilac-rgb); }
+
+/* ---------- 2. 基础 ---------- */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+* {
+    font-family: 'Noto Sans SC', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    background: radial-gradient(circle at 50% 12%, var(--bg-2) 0, var(--bg-1) 42%, var(--bg-0) 100%);
+    background-attachment: fixed;
+    color: var(--ink);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    position: relative;
+    /* max() 兼顾刘海屏横屏时的侧边安全区 */
+    padding: max(18px, env(safe-area-inset-top))
+             max(14px, env(safe-area-inset-right))
+             max(18px, env(safe-area-inset-bottom))
+             max(14px, env(safe-area-inset-left));
+}
+
+/* 极淡的网格，给大面积近黑背景一点纵深；固定定位，滚动时不跟着动 */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px);
+    background-size: 38px 38px;
+    -webkit-mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
+    mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+::selection { background: rgba(var(--pink-rgb), .3); }
+
+:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .12); border-radius: 10px; }
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 3. 布局与卡片 ---------- */
+.container {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    animation: rise .5s var(--ease);
+}
+
+.card {
+    --tone-rgb: var(--pink-rgb);
+    position: relative;
+    margin-bottom: 16px;
+    padding: 24px 20px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, 0) 140px),
+        var(--panel);
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+/* 顶部霓虹细线 */
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 22px; right: 22px;
+    height: 1px;
+    background: var(--grad);
+    opacity: .55;
+    box-shadow: 0 0 14px rgba(var(--pink-rgb), .35);
+}
+.card-order   { --tone-rgb: var(--pink-rgb); }
+.card-summary { --tone-rgb: var(--gold-rgb); }
+.card-records { --tone-rgb: var(--lilac-rgb); }
+
+/* 标题行：图标章 + 标题 */
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.section-title, .form-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+    font-size: .95rem;
+    color: var(--ink);
+}
+.form-label { font-weight: 600; font-size: .88rem; margin-bottom: 10px; }
+.deck-head .form-label { margin-bottom: 0; }
+
+.section-icon, .label-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    border-radius: 9px;
+    font-size: 15px;
+    color: rgb(var(--tone-rgb));
+    background: rgba(var(--tone-rgb), .1);
+    border: 1px solid rgba(var(--tone-rgb), .26);
+}
+.label-icon { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; }
+
+.form-group { margin-bottom: 20px; }
+.deck-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+/* ---------- 4. 状态栏 / 头图 / 人物 ---------- */
+.status-bar-wrap { display: flex; justify-content: center; margin-bottom: 16px; }
+.status-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+}
+.sync-dot {
+    position: relative;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    transition: background .3s ease;
+}
+.sync-heart { display: none; font-size: 12px; color: var(--pink); fill: rgba(var(--pink-rgb), .25); }
+.status-bar[data-state="ok"] .sync-dot { background: var(--cyan); }
+.status-bar[data-state="ok"] .sync-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid var(--cyan);
+    opacity: 0;
+    animation: ping 2.8s ease-out infinite;
+}
+.status-bar[data-state="ok"] .sync-heart { display: inline-block; }
+.status-bar[data-state="error"] .sync-dot { background: var(--pink); }
+@keyframes ping {
+    0%   { transform: scale(.6); opacity: .7; }
+    70%, 100% { transform: scale(1.6); opacity: 0; }
+}
+
+.hero {
+    position: relative;
+    display: block;
+    margin-bottom: 16px;
+    aspect-ratio: 16 / 7;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: linear-gradient(135deg, #20132b, #0b0810);
+}
+.hero img {
+    display: block;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center 32%;   /* 原图中心构图，略向上裁，保住人物头部 */
+}
+/* 底部压暗渐变，保证文字在任何画面上都读得清 */
+.hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(3, 3, 8, .92) 0%, rgba(3, 3, 8, .55) 42%, rgba(3, 3, 8, .05) 78%, transparent 100%);
+}
+.hero-text { position: absolute; left: 16px; right: 16px; bottom: 12px; z-index: 2; }
+.hero-text .kicker { font-size: .66rem; letter-spacing: 3px; color: var(--gold); opacity: .9; }
+.hero-text .title { margin-top: 1px; font-size: 1.1rem; font-weight: 700; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .8); }
+.hero-text .sub { margin-top: 2px; font-size: .7rem; letter-spacing: 1.5px; color: #cfc6d4; }
+
+.chars { margin-bottom: 16px; }
+.chars-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+.chars-head .kicker { font-size: .66rem; letter-spacing: 3px; color: var(--gold); opacity: .85; }
+.chars-head .hint { display: flex; align-items: center; gap: 5px; font-size: .7rem; color: var(--ink-3); }
+.chars-head .hint .ic { font-size: 13px; }
+
+.char-row {
+    display: flex;
+    gap: 9px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    margin: 0 -14px;              /* 负外边距 + 内边距：首尾卡片贴边又不裁阴影 */
+    padding: 2px 14px 6px;
+}
+.char-row::-webkit-scrollbar { display: none; }
+
+.char-card {
+    position: relative;
+    flex: 0 0 132px;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: linear-gradient(160deg, #20132b, #0b0810);
+    scroll-snap-align: start;
+    transition: border-color .22s ease, transform .22s ease;
+}
+.char-card img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+.char-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(3, 3, 8, .9) 0%, transparent 62%);
+}
+.char-card .name {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 9px;
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--c, #fff);
+}
+.char-card .name i {
+    flex: none;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+}
+.char-card .name span { color: #fff; }
+.c-pink   { --c: var(--pink); }
+.c-cyan   { --c: var(--cyan); }
+.c-gold   { --c: var(--gold); }
+.c-purple { --c: var(--lilac); }
+
+/* ---------- 5. 点餐表单 ---------- */
+.header { margin-bottom: 24px; text-align: center; }
+.header .logo {
+    display: block;
+    margin: 0 auto 8px;
+    font-size: 58px;
+    filter: drop-shadow(0 0 18px rgba(var(--pink-rgb), .42));
+}
+.header h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: 4px; line-height: 1.25; }
+.header .subtitle { margin-top: 8px; font-size: .8rem; letter-spacing: 2px; color: var(--ink-2); }
+
+/* 名字格子 */
+.name-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; }
+.name-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 54px;
+    padding: 7px 4px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: var(--fill-1);
+    font-size: 1.02rem;
+    font-weight: 600;
+    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .12s ease;
+}
+.name-btn:hover { border-color: rgba(var(--pink-rgb), .4); }
+.name-btn:active { transform: scale(.95); }
+.name-btn .nm { line-height: 1.2; }
+.name-btn .nf {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .68rem;
+    font-weight: 500;
+    color: var(--ink-3);
+}
+.name-btn .nb-check {
+    position: absolute;
+    top: 4px; right: 4px;
+    font-size: 11px;
+    color: var(--pink);
+    stroke-width: 3;
+    opacity: 0;
+    transform: scale(.6);
+    transition: opacity .16s ease, transform .16s var(--spring);
+}
+.name-btn.active {
+    border-color: var(--pink);
+    background: rgba(var(--pink-rgb), .14);
+    box-shadow: 0 0 18px rgba(var(--pink-rgb), .25);
+}
+.name-btn.active .nb-check { opacity: 1; transform: scale(1); }
+
+/* 已被点过：压暗、去边框，再用右上角小圆点标出。400px 下小字号划线几乎看不见，所以不只靠划线。 */
+.name-btn.taken { cursor: not-allowed; background: rgba(255, 255, 255, .02); border-color: transparent; opacity: .55; }
+.name-btn.taken:active { transform: none; }
+.name-btn.taken .nm { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.name-btn.taken .nf { color: var(--pink); }
+.name-btn.taken::before {
+    content: '';
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--pink);
+    box-shadow: 0 0 6px rgba(var(--pink-rgb), .5);
+}
+
+/* 菜单工具按钮（随机 / 展开） */
+.deck-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.deck-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--fill-1);
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    transition: border-color .2s ease, color .2s ease;
+}
+.deck-toggle:hover { border-color: rgba(var(--pink-rgb), .4); color: var(--pink); }
+.deck-toggle:active { transform: scale(.96); }
+.deck-toggle .ic { font-size: 13px; }
+.deck-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.deck-toggle .chevron { transition: transform .22s ease; stroke-width: 2.6; }
+#randomBtn.spin .ic { animation: roll .5s ease; }
+@keyframes roll { to { transform: rotate(360deg); } }
+
+/* 餐品格子 */
+.food-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.food-grid.is-collapsed .food-item.is-hidden { display: none; }
+
+.food-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 12px 10px 11px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: var(--fill-1);
+    text-align: center;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .12s ease;
+}
+.food-item:hover { border-color: rgba(var(--tint-rgb), .4); }
+.food-item:active { transform: scale(.97); }
+.food-item:focus-visible { outline-offset: 3px; }
+.food-item.active {
+    border-color: rgba(var(--tint-rgb), .8);
+    background: linear-gradient(180deg, rgba(var(--tint-rgb), .11), rgba(var(--tint-rgb), .03));
+    box-shadow: 0 0 0 1px rgba(var(--tint-rgb), .45), 0 0 26px rgba(var(--tint-rgb), .22);
+}
+.food-item.rolled { animation: pick .5s var(--spring); }
+@keyframes pick { 45% { transform: scale(1.07); } }
+
+/* 图标章：圆形光晕里放线稿，光晕颜色跟菜系 */
+.food-icon {
+    display: grid;
+    place-items: center;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    font-size: 44px;
+    color: #f4eef8;
+    background: radial-gradient(circle at 50% 38%, rgba(var(--tint-rgb), .2), transparent 70%);
+    transition: background .2s ease;
+}
+.food-item.active .food-icon { background: radial-gradient(circle at 50% 38%, rgba(var(--tint-rgb), .34), transparent 72%); }
+.food-item.just-picked .food-icon { animation: wiggle .45s ease; }
+@keyframes wiggle {
+    0%, 100% { transform: rotate(0) scale(1.1); }
+    25% { transform: rotate(-6deg) scale(1.1); }
+    55% { transform: rotate(4deg) scale(1.1); }
+    75% { transform: rotate(-2deg) scale(1.1); }
+}
+
+.food-name { display: block; font-size: .88rem; font-weight: 600; }
+.food-price {
+    display: inline-block;
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: var(--fill-2);
+    font-size: .76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    transition: background .2s ease, color .2s ease;
+}
+.food-item.active .food-price { background: var(--tint); color: #1a1020; }
+
+.food-check {
+    position: absolute;
+    top: 7px; right: 7px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 19px; height: 19px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: #1a1020;
+    font-size: 11px;
+    box-shadow: 0 0 12px rgba(var(--tint-rgb), .5);
+    opacity: 0;
+    transform: scale(.5);
+    transition: opacity .16s ease, transform .16s var(--spring);
+}
+.food-check .ic { stroke-width: 3.4; }
+.food-item.active .food-check { opacity: 1; transform: scale(1); }
+
+/* 被点次数徽标 */
+.food-count {
+    position: absolute;
+    top: 7px; left: 7px;
+    z-index: 2;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--gold-rgb), .3);
+    background: rgba(var(--gold-rgb), .14);
+    font-size: .66rem;
+    font-weight: 700;
+    line-height: 1.55;
+    color: var(--gold);
+}
+.food-count:empty { display: none; }
+.food-count.pop { animation: pop .35s var(--spring); }
+@keyframes pop {
+    0%   { transform: scale(.6); opacity: .4; }
+    60%  { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); }
+}
+
+/* 封盘：整格置灰但保持可见，让人知道有什么可点 */
+.food-grid.is-closed .food-item { opacity: .4; pointer-events: none; cursor: not-allowed; }
+.food-grid.is-closed .food-item.active { opacity: .55; }
+
+/* ---------- 6. 提交区与按钮 ---------- */
+.btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--r-md);
+    font-size: .95rem;
+    font-weight: 700;
+    outline: none;
+    transition: background .2s ease, box-shadow .2s ease, transform .12s ease, opacity .2s ease;
+}
+.btn .ic { font-size: 1.15em; }
+.btn:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+
+/* 吸附在视口底部，选完餐不用滚回去找按钮 */
+.submit-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 16px;
+    padding: 16px 0 6px;
+    background: linear-gradient(to bottom, transparent 0, var(--panel) 18px, var(--panel) 100%);
+}
+.btn-submit {
+    width: 100%;
+    padding: 15px;
+    letter-spacing: 2px;
+    color: #fff;
+    background: linear-gradient(180deg, rgba(var(--pink-rgb), .22), rgba(var(--pink-rgb), .08));
+    border: 1px solid rgba(var(--pink-rgb), .45);
+    box-shadow: 0 0 32px rgba(var(--pink-rgb), .13), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.btn-submit:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(var(--pink-rgb), .3), rgba(var(--pink-rgb), .12));
+    box-shadow: 0 0 34px rgba(var(--pink-rgb), .26), inset 0 1px 0 rgba(255, 255, 255, .1);
+    transform: translateY(-1px);
+}
+.btn-submit:active:not(:disabled) { transform: scale(.99); }
+.btn-submit:disabled {
+    cursor: not-allowed;
+    color: var(--ink-3);
+    background: var(--fill-2);
+    border-color: var(--line);
+    box-shadow: none;
+}
+.btn-submit.danger {
+    color: var(--pink);
+    background: transparent;
+    border-color: rgba(var(--pink-rgb), .4);
+    box-shadow: none;
+}
+.btn-submit.danger:hover:not(:disabled) { background: rgba(var(--pink-rgb), .12); border-color: var(--pink); }
+
+.btn-copy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--fill-1);
+    white-space: nowrap;
+    font-size: .76rem;
+    font-weight: 600;
+    transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.btn-copy .ic { font-size: 14px; }
+.btn-copy:hover { background: rgba(var(--lilac-rgb), .12); border-color: rgba(var(--lilac-rgb), .45); color: var(--lilac); }
+.btn-copy:active { transform: scale(.96); }
+
+/* ---------- 7. 汇总 ---------- */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+th {
+    padding: 6px 10px;
+    text-align: left;
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .3px;
+    color: var(--ink-3);
+}
+th:last-child, td:last-child { text-align: right; }
+td { padding: 9px 10px; font-size: .88rem; font-weight: 600; background: var(--fill-1); }
+tr td:first-child { border-radius: 12px 0 0 12px; }
+tr td:last-child  { border-radius: 0 12px 12px 0; }
+td[colspan] { border-radius: 14px; background: transparent; }
+
+.food-cell { display: flex; align-items: center; gap: 10px; }
+.food-cell-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    font-size: 28px;
+    color: #f4eef8;
+    background: radial-gradient(circle at 50% 40%, rgba(var(--tint-rgb), .2), transparent 72%);
+}
+.food-cell-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.food-cell-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+/* 占比条：颜色跟菜系，份数最多的那项提亮并发光 */
+.share-bar { height: 5px; min-width: 54px; margin-top: 5px; overflow: hidden; border-radius: 5px; background: rgba(255, 255, 255, .06); }
+.share-bar i {
+    display: block;
+    width: 0; height: 100%;
+    border-radius: 5px;
+    background: var(--tint);
+    opacity: .6;
+    transition: width .35s var(--ease);
+}
+.share-bar.lead i { opacity: 1; box-shadow: 0 0 10px rgba(var(--tint-rgb), .55); }
+
+.count-badge {
+    display: inline-block;
+    min-width: 26px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--fill-2);
+    text-align: center;
+    font-size: .76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.sub-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+.total-label { font-size: .78rem; letter-spacing: 3px; color: var(--ink-2); }
+.total-count { margin: 0 2px 0 auto; font-size: .74rem; color: var(--ink-3); }
+.total-amount {
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(var(--gold-rgb), .4);
+}
+
+/* ---------- 8. 记录 ---------- */
+.order-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+    padding: 10px 14px 10px 10px;
+    border-radius: var(--r-md);
+    border: 1px solid transparent;
+    background: var(--fill-1);
+    transition: border-color .2s ease, background .2s ease;
+    /* 刻意不加入场动画：列表每次轮询都会重建，入场动画会让记录每 15 秒闪一次 */
+}
+.order-row:hover { border-color: var(--line); }
+.order-row.is-mine { border-color: rgba(var(--pink-rgb), .4); background: rgba(var(--pink-rgb), .07); }
+
+.order-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    font-size: 30px;
+    color: #f4eef8;
+    background: radial-gradient(circle at 50% 40%, rgba(var(--tint-rgb), .2), transparent 72%);
+}
+.order-main { display: flex; flex-direction: column; flex: 1; gap: 2px; min-width: 0; }
+.order-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .9rem; font-weight: 600; }
+.order-time { display: flex; align-items: center; gap: 4px; font-size: .72rem; color: var(--ink-3); }
+.order-time .ic { font-size: 11px; stroke-width: 2.4; }
+
+.tag {
+    overflow: hidden;
+    padding: 1px 9px;
+    border-radius: 8px;
+    background: var(--fill-2);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--ink-2);
+}
+.me-chip {
+    padding: 0 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--pink-rgb), .4);
+    font-size: .66rem;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--pink);
+}
+.order-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.order-price { font-size: .92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.btn-delete {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--ink-3);
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.btn-delete .ic { stroke-width: 2.6; }
+.btn-delete:hover { background: var(--pink); border-color: var(--pink); color: #1a1020; }
+
+/* 空状态：一张线稿 + 一句话，说明下一步 */
+.empty-state { padding: 26px 16px; text-align: center; }
+.empty-state .empty-icon { display: block; margin-bottom: 8px; font-size: 52px; opacity: .55; }
+.empty-state p { font-size: .84rem; font-weight: 500; color: var(--ink-3); }
+
+/* ---------- 9. 提示条 / 弹窗 / Toast ---------- */
+.schedule-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 12px 15px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: var(--fill-1);
+    font-size: .8rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+}
+.schedule-banner[hidden] { display: none; }
+.sb-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    font-size: 18px;
+    color: var(--ink-2);
+    background: var(--fill-2);
+}
+.sb-title { display: block; font-weight: 700; color: var(--ink); }
+.sb-sub { font-size: .73rem; color: var(--ink-3); }
+.schedule-banner b { font-weight: 700; color: var(--pink); }
+.schedule-banner.is-open   { border-color: rgba(var(--cyan-rgb), .28); background: rgba(var(--cyan-rgb), .07); }
+.schedule-banner.is-open .sb-title { color: var(--cyan); }
+.schedule-banner.is-open .sb-icon  { color: var(--cyan); background: rgba(var(--cyan-rgb), .12); }
+.schedule-banner.is-closed { border-color: rgba(var(--pink-rgb), .35); background: rgba(var(--pink-rgb), .08); }
+.schedule-banner.is-closed .sb-title { color: var(--pink); }
+.schedule-banner.is-closed .sb-icon  { color: var(--pink); background: rgba(var(--pink-rgb), .14); }
+
+.modal { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal[hidden] { display: none; }
+.modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(3, 3, 8, .72);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    animation: fade .18s ease;
+}
+.modal-box {
+    position: relative;
+    width: min(340px, 100%);
+    padding: 24px 22px 20px;
+    border-radius: 20px;
+    border: 1px solid rgba(var(--pink-rgb), .4);
+    background: var(--panel-raised);
+    box-shadow: 0 0 0 1px rgba(var(--pink-rgb), .08), 0 24px 70px rgba(0, 0, 0, .7), 0 0 40px rgba(var(--pink-rgb), .1);
+    text-align: center;
+    animation: modal-in .24s var(--spring);
+}
+.modal-icon {
+    display: grid;
+    place-items: center;
+    width: 44px; height: 44px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--pink-rgb), .3);
+    background: rgba(var(--pink-rgb), .1);
+    box-shadow: 0 0 20px rgba(var(--pink-rgb), .2);
+    font-size: 20px;
+    color: var(--pink);
+}
+.modal-title { font-size: .98rem; font-weight: 700; letter-spacing: 2px; }
+.modal-desc { margin-top: 7px; font-size: .82rem; line-height: 1.65; color: var(--ink-2); }
+.modal-desc b { font-weight: 700; color: var(--pink); }
+.modal-actions { display: flex; gap: 9px; margin-top: 18px; }
+.modal-btn { flex: 1; padding: 12px; font-size: .86rem; letter-spacing: 1px; }
+.modal-btn:active { transform: scale(.98); }
+.modal-cancel { color: var(--ink-2); background: var(--fill-1); border: 1px solid var(--line); }
+.modal-cancel:hover { color: var(--ink); border-color: rgba(var(--pink-rgb), .4); }
+.modal-confirm { color: var(--pink); background: rgba(var(--pink-rgb), .14); border: 1px solid rgba(var(--pink-rgb), .45); }
+.modal-confirm:hover { background: rgba(var(--pink-rgb), .24); box-shadow: 0 0 22px rgba(var(--pink-rgb), .25); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+
+#toast {
+    position: fixed;
+    top: max(env(safe-area-inset-top, 16px), 16px);
+    left: 50%;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    max-width: calc(100vw - 32px);
+    padding: 9px 18px 9px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: var(--panel-raised);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .5);
+    font-size: .84rem;
+    font-weight: 600;
+    color: #fff;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-50%) translateY(-14px);
+    transition: opacity .22s ease, transform .22s ease, visibility .22s;
+}
+#toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+.toast-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    font-size: 14px;
+    color: var(--cyan);
+    background: rgba(var(--cyan-rgb), .14);
+}
+#toast.error { color: #ffb8cf; border-color: rgba(255, 184, 207, .25); background: #2a0f1c; }
+#toast.error .toast-icon { color: #ff9fc0; background: rgba(var(--pink-rgb), .16); }
+#toast.hint  { color: #d9c7ff; border-color: rgba(217, 199, 255, .22); background: #1a1426; }
+#toast.hint .toast-icon { color: var(--lilac); background: rgba(var(--lilac-rgb), .16); }
+
+footer {
+    margin-top: 24px;
+    padding-bottom: 24px;
+    text-align: center;
+    font-size: .76rem;
+    line-height: 1.8;
+    color: var(--ink-3);
+}
+footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; color: var(--pink); fill: rgba(var(--pink-rgb), .3); }
+
+/* 描边补偿：图标按 24 / 48 栅格缩放，尺寸越小线越细，小图标要加粗，大插画要减细 */
+.section-icon .ic, .label-icon .ic, .sb-icon .ic, .toast-icon .ic,
+.deck-toggle .ic, .btn-copy .ic, .btn .ic, .chars-head .hint .ic { stroke-width: 2.3; }
+.empty-state .empty-icon .ic { stroke-width: 1.1; }
+.food-cell-icon .ic-food, .order-icon .ic-food { stroke-width: 2.6; }
+
+/* ---------- 10. 响应式 ---------- */
+@media (max-width: 420px) {
+    .status-bar { padding: 6px 11px; font-size: .72rem; }
+    .char-card { flex-basis: 118px; }
+}
+
+@media (max-width: 380px) {
+    .card { padding: 18px 14px; border-radius: 18px; }
+    .header h1 { font-size: 1.45rem; letter-spacing: 3px; }
+    .food-grid { gap: 6px; }
+    .food-item { padding: 10px 6px 9px; border-radius: 12px; }
+    .food-icon { width: 52px; height: 52px; font-size: 38px; }
+    .food-name { font-size: .82rem; }
+    .char-card { flex-basis: 104px; }
+}
+
+/* 手机：吸底按钮要避开 iPhone 的 Home 指示条，菜单区补下内边距让最后一行能滚到按钮上方 */
+@media (max-width: 899px) {
+    .submit-dock {
+        bottom: env(safe-area-inset-bottom, 0px);
+        padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .card-order .food-grid { padding-bottom: 34px; }
+    .card-order .food-grid:not(.is-collapsed) { padding-bottom: 26px; }
+}
+
+/* 桌面：左边点餐、右边数据 */
+@media (min-width: 900px) {
+    body {
+        padding: max(36px, env(safe-area-inset-top))
+                 max(32px, env(safe-area-inset-right))
+                 max(48px, env(safe-area-inset-bottom))
+                 max(32px, env(safe-area-inset-left));
+    }
+    .container {
+        display: grid;
+        max-width: 1180px;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+        grid-template-areas:
+            "status status"
+            "hero   hero"
+            "chars  chars"
+            "order  summary"
+            "order  records"
+            "footer footer";
+        gap: 20px;
+        align-items: start;
+    }
+    /* 提示条显示时才多开一行；隐藏时不开，免得凭空多出一段间距。
+       不支持 :has() 的旧浏览器会把提示条放到页脚后面，只是位置不理想，不影响使用 */
+    .container:has(> .schedule-banner:not([hidden])) {
+        grid-template-areas:
+            "status status"
+            "hero   hero"
+            "chars  chars"
+            "banner banner"
+            "order  summary"
+            "order  records"
+            "footer footer";
+    }
+    .status-bar-wrap { grid-area: status; margin-bottom: 0; }
+    .hero { grid-area: hero; aspect-ratio: 21 / 7; margin-bottom: 0; }
+    .chars { grid-area: chars; margin-bottom: 0; }
+    .schedule-banner { grid-area: banner; margin-bottom: 0; }
+    .card-order { grid-area: order; }
+    .card-summary { grid-area: summary; }
+    .card-records { grid-area: records; }
+    footer { grid-area: footer; margin-top: 4px; }
+
+    .card { margin-bottom: 0; padding: 28px 26px; }
+    .header h1 { font-size: 1.8rem; }
+
+    /* 四张人物卡铺满一行，不用横滑 */
+    .char-row { overflow: visible; margin: 0; padding: 0; gap: 14px; }
+    .char-card { flex: 1 1 0; }
+    .char-card:hover { border-color: rgba(var(--pink-rgb), .4); transform: translateY(-2px); }
+    .chars-head .hint { display: none; }
+    .hero-text { left: 26px; bottom: 20px; }
+    .hero-text .title { font-size: 1.5rem; letter-spacing: 5px; }
+    .hero-text .kicker { font-size: .7rem; }
+    .hero-text .sub { font-size: .78rem; }
+
+    /* 桌面左栏更宽，13 个餐品改 3 列 */
+    .food-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .food-item { padding: 14px 8px 12px; }
+    .food-icon { width: 66px; height: 66px; font-size: 48px; }
+    .order-row { padding: 12px 16px 12px 12px; }
+
+    /* 点餐卡片本身就在视口里，不需要吸附 */
+    .submit-dock { position: static; margin-top: 18px; padding: 18px 0 0; background: none; border-top: 1px solid var(--line); }
+    .card-order .food-grid, .card-order .food-grid:not(.is-collapsed) { padding-bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
     </style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+  <linearGradient id="g-tri" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="44" y2="44">
+    <stop offset="0" stop-color="#ff91bd"/><stop offset=".55" stop-color="#d9a2ff"/><stop offset="1" stop-color="#ffe29a"/>
+  </linearGradient>
 
-<!-- 撤销确认弹窗：替代原生 confirm（原生弹窗在深色霓虹界面里突兀，且无法定制） -->
+  <!-- ===== 公共部件（48 栅格）===== -->
+  <g id="p-steam" class="k-a" opacity=".8" stroke-width="1.6">
+    <path d="M18.5 9.5c-2-1.8 2-3.5 0-5.5"/><path d="M24 8.5c-2-1.8 2-3.5 0-5.5"/><path d="M29.5 9.5c-2-1.8 2-3.5 0-5.5"/>
+  </g>
+  <g id="p-bowl-flat">
+    <path d="M7 27h34a17 12 0 0 1-34 0z"/><path d="M19 38.4v4h10v-4"/>
+  </g>
+  <g id="p-bowl-soup">
+    <path d="M7 26a17 4 0 0 1 5-2.8M36 23.2a17 4 0 0 1 5 2.8"/>
+    <path d="M7 26a17 4 0 0 0 34 0"/><path d="M7 26a17 13 0 0 0 34 0"/><path d="M19 38.8v3.7h10v-3.7"/>
+  </g>
+  <g id="p-egg">
+    <path class="k-egg" d="M31.4 10.6c-.9-3.7 2.3-6.2 5.4-5.3 2.9-1.2 6.4.8 6 4.5.9 3-1.7 6-5.8 6s-6.5-2.4-5.6-5.2z"/>
+    <circle class="k-yolk" cx="37.3" cy="10.4" r="2.7"/>
+  </g>
+</defs>
+
+<!-- ===== 餐品图标（48 栅格，描边 2）===== -->
+<!-- 白饭 -->
+<symbol id="f-rice" viewBox="0 0 48 48">
+  <use href="#p-steam"/>
+  <path class="k-af" d="M10.5 27c0-7.5 5.8-13 13.5-13s13.5 5.5 13.5 13z"/>
+  <path class="k-a" stroke-width="1.6" d="M19 20l1.8 1.8M26.5 18.5l1.8 1.8M30.5 23.5l1.8 1.8M15.5 24l1.8 1.8"/>
+  <use href="#p-bowl-flat"/>
+  <path class="k-b" stroke-width="1.6" d="M12 32h24"/>
+</symbol>
+
+<!-- 炒饭 -->
+<symbol id="f-fried-rice" viewBox="0 0 48 48">
+  <use href="#p-steam"/>
+  <path class="k-af" d="M10.5 27c0-7.5 5.8-13 13.5-13s13.5 5.5 13.5 13z"/>
+  <circle class="k-as" cx="17.5" cy="22.5" r="1.6"/><circle class="k-bs" cx="25" cy="18.5" r="1.6"/>
+  <circle class="k-as" cx="31" cy="21.5" r="1.6"/><circle class="k-bs" cx="22" cy="24.2" r="1.4"/>
+  <circle class="k-cs" cx="28" cy="24.6" r="1.4"/><circle class="k-cs" cx="20" cy="18" r="1.2"/>
+  <use href="#p-bowl-flat"/>
+  <path class="k-b" stroke-width="1.6" d="M12 32h24"/>
+</symbol>
+
+<!-- 饭（套餐饭）-->
+<symbol id="f-rice-plate" viewBox="0 0 48 48">
+  <use href="#p-steam" transform="translate(-6 6)"/>
+  <ellipse cx="24" cy="35" rx="20" ry="7"/>
+  <path class="k-af" d="M8 33c0-8 5-14 11-14s11 6 11 14z"/>
+  <path class="k-a" stroke-width="1.6" d="M15 25l1.7 1.7M21.5 23.5l1.7 1.7M12 29.5l1.5 1.5"/>
+  <path class="k-bf" d="M30.5 33c.6-4 3.4-6.6 6.8-6.6s6 2.6 6.4 6.6z"/>
+  <path class="k-c" stroke-width="1.7" d="M36.5 26.4c-.3-3 1.4-5 4.4-5.4.3 3-1.4 5.2-4.4 5.4z"/>
+</symbol>
+
+<!-- 汤粉 -->
+<symbol id="f-soup-noodle" viewBox="0 0 48 48">
+  <use href="#p-steam"/>
+  <path class="k-af" d="M11 26c0-6.5 5.8-11 13-11s13 4.5 13 11z"/>
+  <path class="k-a" stroke-width="1.6" d="M16 20q1.75-3 3.5 0t3.5 0 3.5 0 3.5 0"/>
+  <path class="k-a" stroke-width="1.6" d="M13.5 24q1.9-3 3.8 0t3.8 0 3.8 0 3.8 0 3.8 0"/>
+  <use href="#p-bowl-soup"/>
+  <circle class="k-bs" cx="33.5" cy="28" r="1.5"/>
+</symbol>
+
+<!-- 面 -->
+<symbol id="f-noodle" viewBox="0 0 48 48">
+  <path class="k-af" d="M12 26c0-5.5 5-9.5 12-9.5s12 4 12 9.5z"/>
+  <path class="k-a" stroke-width="1.6" d="M17 20q1.6-2.8 3.2 0t3.2 0 3.2 0 3.2 0"/>
+  <path class="k-a" stroke-width="1.6" d="M14.5 24q1.8-2.8 3.6 0t3.6 0 3.6 0 3.6 0 3.6 0"/>
+  <use href="#p-bowl-soup"/>
+  <path d="M32 3L22 21.5M37 6L27 23.5"/>
+</symbol>
+
+<!-- 拌面 -->
+<symbol id="f-mix-noodle" viewBox="0 0 48 48">
+  <path class="k-af" d="M10.5 27c0-6.5 5.8-11 13.5-11s13.5 4.5 13.5 11z"/>
+  <path class="k-a" stroke-width="1.6" d="M14 23.5q2-3 4 0t4 0 4 0 4 0 4 0"/>
+  <path class="k-a" stroke-width="1.6" d="M17.5 19.8q1.75-2.8 3.5 0t3.5 0 3.5 0 3.5 0"/>
+  <circle class="k-bs" cx="24" cy="14.5" r="3.2"/>
+  <path class="k-c" stroke-width="1.7" d="M16.5 14.5l2.2 1.2M30.5 13.2l2.3-1M29 17.2l2.2.8"/>
+  <use href="#p-bowl-flat"/>
+  <path class="k-b" stroke-width="1.6" d="M12 32h24"/>
+</symbol>
+
+<!-- 拌粉 -->
+<symbol id="f-mix-vermicelli" viewBox="0 0 48 48">
+  <path class="k-af" d="M11 27c0-6.5 5.5-11 13-11s13 4.5 13 11z"/>
+  <path class="k-a" stroke-width="1.4" d="M14.5 26c1-4.5 4.7-7.5 9.5-7.5s8.5 3 9.5 7.5M18 26c.8-3 3-4.8 6-4.8s5.2 1.8 6 4.8M12.5 23.5c4-1 7 2 11.5 0s7-3 11.5-.5"/>
+  <path class="k-bs" d="M29.5 11.2c3-1.4 7-.4 8.4 3.2-3.4 1.2-7.1.2-8.4-3.2z"/>
+  <path class="k-b" stroke-width="1.6" d="M29.5 11.2l-1.8-1.6"/>
+  <circle class="k-cs" cx="19.5" cy="14.5" r="1.3"/><circle class="k-cs" cx="24.5" cy="12.8" r="1.3"/>
+  <use href="#p-bowl-flat"/>
+  <path class="k-b" stroke-width="1.6" d="M12 32h24"/>
+</symbol>
+
+<!-- 炒粉 -->
+<symbol id="f-fried-noodle" viewBox="0 0 48 48">
+  <ellipse cx="24" cy="36" rx="20" ry="7"/>
+  <path class="k-af" d="M9 35c0-7 6-12 15-12s15 5 15 12z"/>
+  <path class="k-a" stroke-width="1.8" d="M12 31.5c0-3 4-3 4 0s4 3 4 0 4-3 4 0 4 3 4 0 4-3 4 0 4 3 4 0"/>
+  <path class="k-a" stroke-width="1.8" d="M16 26.5c0-2.6 3.6-2.6 3.6 0s3.6 2.6 3.6 0 3.6-2.6 3.6 0 3.6 2.6 3.6 0"/>
+  <circle class="k-bs" cx="19" cy="20.5" r="1.6"/><circle class="k-bs" cx="30" cy="19.5" r="1.6"/><circle class="k-bs" cx="25" cy="15.5" r="1.4"/>
+  <path class="k-c" stroke-width="1.7" d="M33 25l2 1.6M13 27.5l2 1.2"/>
+</symbol>
+
+<!-- 炒河粉 -->
+<symbol id="f-hofan" viewBox="0 0 48 48">
+  <ellipse cx="24" cy="37" rx="20" ry="7"/>
+  <path class="k-a" stroke-width="5.4" opacity=".6" d="M10 34c1-9 7-14 13-12s3 8 8 7 6-5 9-4"/>
+  <path class="k-a" stroke-width="5.4" opacity=".6" d="M14 36c4-4 9-4 12-1s8 0 11-3"/>
+  <path stroke-width="1.5" d="M10 34c1-9 7-14 13-12s3 8 8 7 6-5 9-4M14 36c4-4 9-4 12-1s8 0 11-3"/>
+  <circle class="k-bs" cx="19" cy="18.5" r="1.7"/><circle class="k-bs" cx="33" cy="23" r="1.7"/>
+  <path class="k-c" stroke-width="1.7" d="M26 17.5l2.2 1.6M12 27l2-1.2"/>
+</symbol>
+
+<!-- 水饺 -->
+<symbol id="f-dumpling" viewBox="0 0 48 48">
+  <use href="#p-steam" transform="translate(0 -1)"/>
+  <path class="k-af" d="M4 31C7 22 14 16 24 16s17 6 20 15c-4 5-12 7-20 7S8 36 4 31z"/>
+  <path class="k-a" stroke-width="1.7" d="M11.6 23.6l2 3.2M17 19.4l1.2 4M24 17.6v4.2M31 19.4l-1.2 4M36.6 23.6l-2 3.2"/>
+  <path d="M7 41.5c4 2.2 10 3 17 3s13-.8 17-3"/>
+</symbol>
+
+<!-- 混沌（馄饨）-->
+<symbol id="f-wonton" viewBox="0 0 48 48">
+  <use href="#p-steam"/>
+  <path class="k-af" d="M12 25c0-4.8 3-8.5 7-8.5s7 3.7 7 8.5c-2.4 1.6-11.6 1.6-14 0z"/>
+  <path class="k-af" d="M25 25c0-4.4 2.6-7.5 6.5-7.5s6.5 3.1 6.5 7.5c-2.2 1.4-10.8 1.4-13 0z"/>
+  <path class="k-a" d="M12.2 24.4c-2-.2-3.6-1.4-4.2-3.4M37.8 24.2c1.8-.2 3.2-1.2 3.8-3"/>
+  <path class="k-a" stroke-width="1.5" d="M15.5 21.5c2.2 1 4.4 1 7 0"/>
+  <use href="#p-bowl-soup"/>
+  <circle class="k-cs" cx="19" cy="28.6" r="1.2"/><circle class="k-cs" cx="29.5" cy="29" r="1.2"/>
+</symbol>
+
+<!-- ===== Logo ===== -->
+<symbol id="logo" viewBox="0 0 48 48">
+  <g stroke="url(#g-tri)" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.5 27c0-7.5 5.8-13 13.5-13s13.5 5.5 13.5 13z" fill="url(#g-tri)" fill-opacity=".2"/>
+    <path d="M7 27h34a17 12 0 0 1-34 0z"/><path d="M19 38.4v4h10v-4"/>
+    <path d="M15.5 10c-2-1.8 2-3.5 0-5.5M21.5 9c-2-1.8 2-3.5 0-5.5" stroke-width="1.8"/>
+    <path d="M33 4.5L26.5 19M38 7.5L31.5 21.5" stroke-width="1.8"/>
+  </g>
+  <path d="M8 6c.3 2.4 1.1 3.2 3.5 3.5-2.4.3-3.2 1.1-3.5 3.5-.3-2.4-1.1-3.2-3.5-3.5C6.9 9.2 7.7 8.4 8 6z" fill="url(#g-tri)" stroke="none"/>
+</symbol>
+
+<!-- ===== 界面图标（24 栅格，描边 2）===== -->
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.7-6.5 7.5-6.5s6.9 2.5 7.5 6.5"/></symbol>
+<symbol id="i-utensils" viewBox="0 0 24 24"><path d="M7 3v5.5a3 3 0 0 0 6 0V3M10 3v18M18 21V3c-2.4 1.4-3.5 4.2-3.5 7.2 0 1.8 1.2 2.8 3.5 2.8"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><rect x="3.5" y="12" width="4" height="8.5" rx="1.2"/><rect x="10" y="3.5" width="4" height="17" rx="1.2"/><rect x="16.5" y="8.5" width="4" height="12" rx="1.2"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3c.6 4.8 2.2 6.4 7 7-4.8.6-6.4 2.2-7 7-.6-4.8-2.2-6.4-7-7 4.8-.6 6.4-2.2 7-7z"/><path d="M19 16v4M17 18h4"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8L2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7.5 4.5 4.5 0 0 1 20 10c0 5.7-8 10.5-8 10.5z"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><g fill="currentColor" stroke="none"><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/></g></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="i-swipe" viewBox="0 0 24 24"><path d="M3 12h18M7.5 7.5L3 12l4.5 4.5M16.5 7.5L21 12l-4.5 4.5"/></symbol>
+<symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8.5A3.5 3.5 0 0 1 8.5 5h7A3.5 3.5 0 0 1 19 8.5V11"/><path d="M3 13.5a2.2 2.2 0 0 1 4.4 0V15h9.2v-1.5a2.2 2.2 0 0 1 4.4 0V19H3z"/><path d="M6 19v1.8M18 19v1.8"/></symbol>
+</svg>
+
+
+<!-- 撤销确认弹窗：替代原生 confirm，样式可控、焦点管理正确 -->
 <div class="modal" id="modal" hidden>
-    <div class="modal-backdrop" data-close></div>
-    <div class="modal-box" role="alertdialog" aria-modal="true"
-         aria-labelledby="modalTitle" aria-describedby="modalDesc">
-        <div class="modal-icon" aria-hidden="true">↩</div>
-        <div class="modal-title" id="modalTitle">撤销订单</div>
-        <div class="modal-desc" id="modalDesc"></div>
+    <div class="modal-backdrop"></div>
+    <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+        <div class="modal-icon" aria-hidden="true"><svg class="ic"><use href="#i-undo"/></svg></div>
+        <h2 class="modal-title" id="modalTitle">撤销订单</h2>
+        <p class="modal-desc" id="modalDesc"></p>
         <div class="modal-actions">
             <button class="btn modal-btn modal-cancel" id="modalCancel" type="button">再想想</button>
             <button class="btn modal-btn modal-confirm" id="modalConfirm" type="button">确认撤销</button>
@@ -1377,12 +1211,13 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<div class="container">
-    <!-- 状态栏 -->
+<main class="container">
+    <!-- 状态栏：data-state = connecting | ok | error -->
     <div class="status-bar-wrap">
-        <div class="status-bar">
-            <span id="syncDot" class="sync-dot" aria-hidden="true"></span>
+        <div class="status-bar" id="statusBar" data-state="connecting">
+            <span class="sync-dot" aria-hidden="true"></span>
             <span id="syncText" role="status" aria-live="polite">正在连接…</span>
+            <svg class="ic sync-heart" aria-hidden="true"><use href="#i-heart"/></svg>
         </div>
     </div>
 
@@ -1400,7 +1235,7 @@
     <section class="chars" aria-label="幻想乡人物">
         <div class="chars-head">
             <span class="kicker">CHARACTERS</span>
-            <span class="hint">左右滑动</span>
+            <span class="hint"><svg class="ic" aria-hidden="true"><use href="#i-swipe"/></svg>左右滑动</span>
         </div>
         <div class="char-row">
             <figure class="char-card c-pink">
@@ -1422,43 +1257,39 @@
         </div>
     </section>
 
-    <!-- 点单时段状态：封盘时在这里说明原因和下次开放时间 -->
+    <!-- 点单时段：封盘时说明原因和下次开放时间 -->
     <div class="schedule-banner" id="scheduleBanner" hidden></div>
 
-    <!-- 点餐卡片 -->
-    <div class="card card-order">
+    <!-- 点餐 -->
+    <section class="card card-order">
         <div class="header">
-            <span class="header-emoji" aria-hidden="true">🍱</span>
-            <h1>点饭<span class="accent">系统</span></h1>
+            <svg class="ic logo" aria-hidden="true"><use href="#logo"/></svg>
+            <h1>点饭系统</h1>
             <div class="subtitle">今天想吃什么呀 ～</div>
         </div>
 
         <div class="form-group">
             <div class="form-label" id="nameLabel">
-                <span class="label-icon" aria-hidden="true">👤</span>
+                <span class="label-icon" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span>
                 你的名字
             </div>
-            <!-- 原来是一个原生 select。团队点餐场景下手机端展开下拉、滚动、再点确认太重，
-                 改成一眼看全、单击即选的头像格子。 -->
             <div class="name-grid" id="nameGrid" role="group" aria-labelledby="nameLabel"></div>
         </div>
 
         <div class="form-group">
             <div class="deck-head">
                 <div class="form-label" id="foodLabel">
-                    <span class="label-icon" aria-hidden="true">🍽️</span>
+                    <span class="label-icon" aria-hidden="true"><svg class="ic"><use href="#i-utensils"/></svg></span>
                     想吃什么呢
                 </div>
                 <div class="deck-actions">
                     <button class="deck-toggle" id="randomBtn" type="button" title="随机选一个">
                         <span>随机</span>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"></circle></svg>
+                        <svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg>
                     </button>
-                    <button class="deck-toggle" id="deckToggle" type="button"
-                            aria-expanded="false" aria-controls="foodGrid"
-                            title="展开/收起菜单">
+                    <button class="deck-toggle" id="deckToggle" type="button" aria-expanded="false" aria-controls="foodGrid" title="展开/收起菜单">
                         <span id="deckToggleText">全部 13 项</span>
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg class="ic chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
                     </button>
                 </div>
             </div>
@@ -1466,995 +1297,842 @@
         </div>
 
         <div class="submit-dock">
-            <button class="btn btn-submit" id="submitBtn" type="button">✨ 提交订单</button>
+            <button class="btn btn-submit" id="submitBtn" type="button">
+                <svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg><span>提交订单</span>
+            </button>
         </div>
-    </div>
+    </section>
 
-    <!-- 汇总卡片 -->
-    <div class="card card-summary">
+    <!-- 实时汇总 -->
+    <section class="card card-summary">
         <div class="section-header">
-            <div class="section-title">
-                <span class="section-icon" aria-hidden="true">📊</span>
+            <h2 class="section-title">
+                <span class="section-icon" aria-hidden="true"><svg class="ic"><use href="#i-chart"/></svg></span>
                 实时汇总
-            </div>
+            </h2>
             <button class="btn-copy" id="copyBtn" type="button">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                复制
+                <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>复制
             </button>
         </div>
         <div class="table-wrap">
             <table>
-                <thead>
-                <tr><th>餐品</th><th>数量</th><th>小计</th></tr>
-                </thead>
+                <thead><tr><th>餐品</th><th>数量</th><th>小计</th></tr></thead>
                 <tbody id="summaryBody">
-                <tr><td colspan="3"><div class="empty-state"><p>加载中…</p></div></td></tr>
+                    <tr><td colspan="3"><div class="empty-state"><p>加载中…</p></div></td></tr>
                 </tbody>
             </table>
         </div>
-        <!-- 合计条：站点 .stat 的呈现方式，把总额单独拉出来 -->
         <div class="total-row">
             <span class="total-label">合计</span>
             <span class="total-count" id="totalCount"></span>
             <span class="total-amount" id="totalPrice">¥0</span>
         </div>
-    </div>
+    </section>
 
-    <!-- 订单记录 -->
-    <div class="card card-records">
+    <!-- 点单记录 -->
+    <section class="card card-records">
         <div class="section-header">
-            <div class="section-title">
-                <span class="section-icon" aria-hidden="true">📋</span>
+            <h2 class="section-title">
+                <span class="section-icon" aria-hidden="true"><svg class="ic"><use href="#i-receipt"/></svg></span>
                 点单记录
-            </div>
+            </h2>
         </div>
         <div id="orderDetailList" role="list" aria-live="polite">
-            <div class="empty-state">
-                <span class="empty-icon" aria-hidden="true">🍱</span>
-                <p>加载中…</p>
-            </div>
+            <div class="empty-state"><p>加载中…</p></div>
         </div>
-    </div>
+    </section>
 
     <footer>
-        Code with <span class="heart" aria-hidden="true">♥</span> by Simile夏绘&Aumiko<br>
+        Code with <svg class="ic heart" aria-hidden="true"><use href="#i-heart"/></svg> by Simile夏绘&amp;Aumiko<br>
         © 2026 205点饭系统
     </footer>
-</div>
+</main>
 
 <script>
-    // ============ 配置 ============
-    const CONFIG = {
-        API_URL: 'https://api.yukiom.us.ci/',
-        REFRESH_INTERVAL: 15000,
-        NAMES: ['周', '陈', '袁', '范', '祝', '何', '黄', '宋', '朱'],
-        MENU: [
-            { name: '饭', price: 6, icon: '🍛' },
-            { name: '汤粉', price: 5, icon: '🍲' },
-            { name: '炒饭', price: 6, icon: '🍚' },
-            { name: '炒粉', price: 7, icon: '🍜' },
-            { name: '炒河粉', price: 6, icon: '🍝' },
-            { name: '面', price: 5, icon: '🍜' },
-            { name: '面+蛋', price: 6, icon: '🍜' },
-            { name: '汤粉+蛋', price: 6, icon: '🍲' } ,
-            { name: '白饭', price: 2, icon: '🍚' },
-            { name: '拌面', price: 6, icon: '🍜' },
-            { name: '拌粉', price: 6, icon: '🍜' },
-            { name: '水饺', price: 6, icon: '🥟' },
-            { name: '混沌', price: 6, icon: '🍜' },
-        ]
-    };
+(() => {
+'use strict';
 
-    // 折叠态预览几行（手机 2 列 × 2 行 = 4；桌面 3 列 × 2 行 = 6）
-    const PREVIEW_ROWS = 2;
+/* =====================================================================
+   205 点饭系统 · 逻辑
+   目录：1 配置  2 工具  3 状态  4 接口  5 提示与弹窗  6 餐品格子
+         7 名字与提交  8 汇总与记录  9 时段与同步  10 核心流程  11 初始化
+   ===================================================================== */
 
-    // ============ 设备标识 ============
-    let deviceToken = localStorage.getItem('deviceToken');
-    if (!deviceToken) {
-        deviceToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
-        localStorage.setItem('deviceToken', deviceToken);
+/* ---------- 1. 配置 ---------- */
+const CONFIG = {
+    API_URL: 'https://api.yukiom.us.ci/',
+    REFRESH_INTERVAL: 15000,
+    PREVIEW_ROWS: 2,   // 折叠态预览几行（手机 2 列 × 2 行 = 4；桌面 3 列 × 2 行 = 6）
+    NAMES: ['周', '陈', '袁', '范', '祝', '何', '黄', '宋', '朱'],
+};
+
+// icon 对应精灵图里的 #f-xxx；extra 是叠加部件（#p-xxx）；
+// kind 决定配色：rice 金 / soup 青 / fry 粉 / dumpling 紫
+const MENU = [
+    { name: '饭',     price: 6, icon: 'rice-plate',     kind: 'rice' },
+    { name: '汤粉',   price: 5, icon: 'soup-noodle',    kind: 'soup' },
+    { name: '炒饭',   price: 6, icon: 'fried-rice',     kind: 'rice' },
+    { name: '炒粉',   price: 7, icon: 'fried-noodle',   kind: 'fry' },
+    { name: '炒河粉', price: 6, icon: 'hofan',          kind: 'fry' },
+    { name: '面',     price: 5, icon: 'noodle',         kind: 'soup' },
+    { name: '面+蛋',  price: 6, icon: 'noodle',         kind: 'soup', extra: 'egg' },
+    { name: '汤粉+蛋', price: 6, icon: 'soup-noodle',   kind: 'soup', extra: 'egg' },
+    { name: '白饭',   price: 2, icon: 'rice',           kind: 'rice' },
+    { name: '拌面',   price: 6, icon: 'mix-noodle',     kind: 'fry' },
+    { name: '拌粉',   price: 6, icon: 'mix-vermicelli', kind: 'fry' },
+    { name: '水饺',   price: 6, icon: 'dumpling',       kind: 'dumpling' },
+    { name: '混沌',   price: 6, icon: 'wonton',         kind: 'soup' },
+];
+
+/* ---------- 2. 工具 ---------- */
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, '0');
+const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 同时转义引号：结果会被拼进 data-name="..." 这类属性里
+const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => HTML_ESC[c]);
+
+// 重新触发一次 CSS 动画：先移除类，强制重排，再加回去
+function replay(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+}
+
+// 手机上点选没有物理回馈，加一段极短振动（仅 Android Chrome 支持，其余静默跳过）
+function tap(ms = 8) {
+    // 用户还没触摸过页面时 Chrome 会拒绝振动并在控制台报错，所以先看有没有过交互
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) { /* 不支持就算了 */ }
+}
+
+// SVG 图标：精灵图在 body.html 顶部
+const icon = (name, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const foodIcon = (item) =>
+    `<svg class="ic ic-food" viewBox="0 0 48 48" aria-hidden="true"><use href="#f-${item.icon}"/>` +
+    `${item.extra ? `<use href="#p-${item.extra}"/>` : ''}</svg>`;
+const logoIcon = '<svg class="ic" aria-hidden="true"><use href="#logo"/></svg>';
+
+// localStorage 在隐私模式、被禁用时会抛错，统一兜住
+const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* 写不进去就只在内存里活着 */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (_) { /* 同上 */ } },
+};
+
+// 本机已点餐的名字：非空表示本机已锁定
+const me = {
+    get name() { return store.get('myOrderName'); },
+    set name(v) { if (v) store.set('myOrderName', v); else store.del('myOrderName'); },
+};
+
+function getDeviceToken() {
+    let t = store.get('deviceToken');
+    if (!t) {
+        t = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        store.set('deviceToken', t);
     }
+    return t;
+}
+const deviceToken = getDeviceToken();
 
-    // ============ 状态 ============
-    const state = {
-        orders: [],
-        selectedFoodIdx: null,
-        selectedName: null,
-        isSubmitting: false,
-        // 上一次渲染所用的订单指纹，用来判断轮询结果是否真的变了
-        ordersSig: null,
-        // 上一次菜单排列的指纹，避免顺序没变时重建餐品节点
-        deckOrderSig: null,
-        // 名字格子的指纹，避免每次轮询都重建
-        nameGridSig: null,
-        // 是否首次成功拉到数据（首屏不该弹出「谁谁点了什么」）
-        firstLoad: true
-    };
+// 配色固定为深色霓虹，与幻想乡站点一致；站点其他页面可能读取这个键，所以保留写入
+store.set('theme', 'dark');
 
-    // ============ 触感反馈 ============
-    // 手机上点选没有物理回馈，加一段极短振动。仅 Android Chrome 支持，
-    // iOS Safari 不支持 vibrate，静默跳过即可。
-    function tapFeedback(ms = 8) {
-        try {
-            if (navigator.vibrate) navigator.vibrate(ms);
-        } catch (_) { /* 用户未授权或浏览器不支持，忽略 */ }
-    }
+/* ---------- 3. 状态 ---------- */
+const state = {
+    orders: [],
+    prevOrders: [],
+    schedule: null,
+    selectedFoodIdx: null,
+    selectedName: null,
+    submitting: false,
+    firstLoad: true,      // 首屏不该弹出「谁谁点了什么」
+    polling: false,
+    // 上一次渲染所用的指纹：没变就不重建 DOM，避免轮询时整页闪一下
+    sig: { orders: null, deck: null, names: null },
+};
 
-    // 订单指纹：只要成员或餐品有变化就算变了。
-    // 用来避免每 15 秒轮询都把两张列表整个重建一遍。
-    function ordersSignature(orders) {
-        return orders
-            .map(o => `${o.name}|${o.food}|${o.price}`)
-            .sort()
-            .join(';');
-    }
+const menuItem = (name) => MENU.find((m) => m.name === name);
+const isClosed = () => !!(state.schedule && state.schedule.enabled && !state.schedule.open);
 
-    // ============ 主题 ============
-    // 配色固定为深色霓虹、对齐幻想乡站点，不提供浅色主题。
-    // 若将来要加主题，注意四张角色立绘与站点一致是暗调的，浅色底会压不住。
-    const THEME = 'dark';
+function foodCounts() {
+    const counts = new Map();
+    state.orders.forEach((o) => counts.set(o.food, (counts.get(o.food) || 0) + 1));
+    return counts;
+}
 
-    function applyTheme() {
-        document.documentElement.setAttribute('data-theme', THEME);
-        localStorage.setItem('theme', THEME);
-    }
+// 只要成员或餐品有变化指纹就不同
+const ordersSignature = (orders) =>
+    orders.map((o) => `${o.name}|${o.food}|${o.price}`).sort().join(';');
 
-    // ============ 工具函数 ============
-    // 用 textContent 而不是 innerHTML：msg 里可能带服务端返回的错误文本
-    // type: 'ok'（默认）| 'error' | 'hint'（中性提示）
-    function showToast(msg, type = 'ok') {
-        const toast = document.getElementById('toast');
-        toast.textContent = '';
+function formatTime(ts) {
+    return ts ? hhmm(new Date(ts)) : '未知';
+}
 
-        const icon = document.createElement('span');
-        icon.className = 'toast-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = type === 'error' ? '⚠️' : type === 'hint' ? '💡' : '✅';
+/* ---------- 4. 接口 ---------- */
+// 定时状态在响应头 X-Rice-Schedule 里，响应体仍是裸数组。
+// 后端没更新时只会拿不到 schedule，不会崩。
+async function fetchOrders() {
+    try {
+        const res = await fetch(CONFIG.API_URL);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const orders = await res.json();
 
-        const text = document.createElement('span');
-        text.textContent = msg;
-
-        toast.append(icon, text);
-        toast.classList.toggle('error', type === 'error');
-        toast.classList.toggle('hint', type === 'hint');
-        toast.classList.add('show');
-        clearTimeout(toast._timer);
-        toast._timer = setTimeout(() => toast.classList.remove('show'), 3000);
-    }
-
-    function formatTime(timestamp) {
-        if (!timestamp) return '未知';
-        const d = new Date(timestamp);
-        return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
-    }
-
-    function escapeHtml(text) {
-        const d = document.createElement('div');
-        d.textContent = text;
-        return d.innerHTML;
-    }
-
-    // ============ API ============
-    // 返回 { orders, schedule }。
-    // 定时状态由后端放在响应头 X-Rice-Schedule 里 —— 响应体仍是裸数组，
-    // 这样即使后端还没更新（或前端先部署），也只会拿不到 schedule 而不会崩。
-    async function fetchOrders() {
-        try {
-            const res = await fetch(CONFIG.API_URL);
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-
-            const orders = await res.json();
-
-            let schedule = null;
-            const raw = res.headers.get('X-Rice-Schedule');
-            if (raw) {
-                try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) { /* 头部损坏就当没有 */ }
-            }
-
-            return { orders, schedule };
-        } catch (e) {
-            console.error('Fetch error:', e);
-            return null;
+        let schedule = null;
+        const raw = res.headers.get('X-Rice-Schedule');
+        if (raw) {
+            try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) { /* 头部损坏就当没有 */ }
         }
+        return { orders, schedule };
+    } catch (e) {
+        console.error('Fetch error:', e);
+        return null;
     }
+}
 
-    // POST / DELETE 的差异只有 method、body 和兜底错误文案，
-    // 「发请求 + 失败时取出服务端错误信息」这段逻辑原本两边各写了一遍。
-    async function sendOrder(method, body, fallbackMsg) {
-        const res = await fetch(CONFIG.API_URL, {
-            method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
-        if (res.ok) return;
-        let errMsg = fallbackMsg;
-        try { const e = await res.json(); errMsg = e.error || errMsg; } catch (_) { /* 响应不是 JSON，用兜底文案 */ }
-        throw new Error(errMsg);
-    }
+// POST / DELETE 只差 method、body 和兜底文案
+async function sendOrder(method, body, fallbackMsg) {
+    const res = await fetch(CONFIG.API_URL, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    if (res.ok) return;
+    let msg = fallbackMsg;
+    try { msg = (await res.json()).error || msg; } catch (_) { /* 响应不是 JSON，用兜底文案 */ }
+    throw new Error(msg);
+}
+const submitOrderToServer = (data) => sendOrder('POST', data, '提交失败');
+const deleteOrderFromServer = (name) => sendOrder('DELETE', { name, token: deviceToken }, '撤销失败');
 
-    function submitOrderToServer(data) {
-        return sendOrder('POST', data, '提交失败');
-    }
+/* ---------- 5. 提示与弹窗 ---------- */
+const TOAST_ICON = { ok: 'check-circle', error: 'alert', hint: 'bulb' };
 
-    function deleteOrderFromServer(name) {
-        return sendOrder('DELETE', { name, token: deviceToken }, '撤销失败');
-    }
+// type: 'ok'（默认）| 'error' | 'hint'。msg 可能带服务端错误文本，所以用 textContent
+function showToast(msg, type = 'ok') {
+    const el = $('toast');
+    el.innerHTML = `<span class="toast-icon" aria-hidden="true">${icon(TOAST_ICON[type] || TOAST_ICON.ok)}</span>`;
+    const text = document.createElement('span');
+    text.textContent = msg;
+    el.append(text);
+    el.classList.toggle('error', type === 'error');
+    el.classList.toggle('hint', type === 'hint');
+    el.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => el.classList.remove('show'), 3000);
+}
 
-    // ============ 渲染 ============
-    // 折叠态只有前几个位置是「黄金位」。按今天点得最多的排，
-    // 让最可能被点的餐品出现在折叠可见区，而不是永远按菜单固定顺序。
-    //
-    // 结果按「订单内容 + 自己的订单」缓存：这个函数在 resize、折叠切换等
-    // 路径上会被反复调用，每次都重扫订单并排序没必要。
-    let deckOrderCache = { key: null, order: null };
+// 确认弹窗：替代原生 confirm。焦点给「再想想」，误触回车不会直接执行破坏性操作
+const modal = { resolve: null, lastFocus: null };
 
-    function deckOrder() {
-        const mine = localStorage.getItem('myOrderName');
-        const key = ordersSignature(state.orders) + '#' + mine;
-        if (deckOrderCache.key === key) return deckOrderCache.order;
+function closeModal(result) {
+    const el = $('modal');
+    if (el.hidden) return;
+    el.hidden = true;
+    document.documentElement.style.removeProperty('overflow');
+    if (modal.lastFocus && modal.lastFocus.focus) modal.lastFocus.focus();
+    const resolve = modal.resolve;
+    modal.resolve = null;
+    if (resolve) resolve(result);
+}
 
-        const counts = new Map();
-        state.orders.forEach(o => counts.set(o.food, (counts.get(o.food) || 0) + 1));
-        const myFood = state.orders.find(o => o.name === mine)?.food;
+function askConfirm(descHtml, confirmText = '确认撤销') {
+    $('modalDesc').innerHTML = descHtml;
+    $('modalConfirm').textContent = confirmText;
+    modal.lastFocus = document.activeElement;
+    $('modal').hidden = false;
+    document.documentElement.style.overflow = 'hidden';   // 锁住背景滚动
+    requestAnimationFrame(() => $('modalCancel').focus());
+    return new Promise((resolve) => { modal.resolve = resolve; });
+}
 
-        const order = CONFIG.MENU
-            .map((item, i) => ({
-                i,
-                // 自己点过的那项放最前，方便回头核对
-                mineRank: myFood && item.name === myFood ? 0 : 1,
-                count: counts.get(item.name) || 0
-            }))
-            .sort((a, b) =>
-                a.mineRank - b.mineRank ||   // 先我自己点的
-                b.count - a.count ||          // 再今天点得多的
-                a.i - b.i                     // 最后保持菜单原序，避免同份数抖动
-            )
-            .map(x => x.i);
-
-        deckOrderCache = { key, order };
-        return order;
-    }
-
-    // 只在顺序真的变了、或首次渲染时才重建节点。
-    // 选餐只切 class 不重建：重建会让 13 个格子的入场动画集体重放，看起来就是「闪一下」。
-    function renderFoodGrid() {
-        const grid = document.getElementById('foodGrid');
-        const order = deckOrder();
-        const sig = order.join(',');
-
-        if (sig === state.deckOrderSig && grid.children.length) {
-            syncFoodSelection();
-            return;
+function initModal() {
+    $('modalCancel').addEventListener('click', () => closeModal(false));
+    $('modalConfirm').addEventListener('click', () => closeModal(true));
+    $('modal').querySelector('.modal-backdrop').addEventListener('click', () => closeModal(false));
+    document.addEventListener('keydown', (e) => {
+        if ($('modal').hidden) return;
+        if (e.key === 'Escape') return closeModal(false);
+        if (e.key === 'Tab') {
+            // 焦点只在弹窗的两个按钮之间循环
+            const btns = [$('modalCancel'), $('modalConfirm')];
+            const at = btns.indexOf(document.activeElement);
+            const next = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + btns.length) % btns.length;
+            btns[next].focus();
+            e.preventDefault();
         }
-        state.deckOrderSig = sig;
+    });
+}
 
-        grid.innerHTML = '';
-        order.forEach(i => {
-            const item = CONFIG.MENU[i];
-            const div = document.createElement('div');
-            div.className = 'food-item';
-            div.dataset.idx = String(i);
-            div.setAttribute('role', 'button');
-            div.setAttribute('tabindex', '0');
-            div.setAttribute('aria-pressed', 'false');
-            div.innerHTML = `
-                <div class="checkmark" aria-hidden="true">✓</div>
-                <div class="food-count" aria-hidden="true"></div>
-                <span class="food-icon" aria-hidden="true">${item.icon}</span>
-                <span class="food-name">${escapeHtml(item.name)}</span>
-                <span class="food-price">¥${item.price}</span>
-            `;
-            grid.appendChild(div);
-        });
+/* ---------- 6. 餐品格子 ---------- */
+// 折叠态只有前几个位置是「黄金位」：自己点的排最前，其次按今天被点的份数排，
+// 最后保持菜单原序避免同份数抖动。结果按「订单内容 + 自己的订单」缓存。
+let deckCache = { key: null, order: null };
 
-        updateFoodCounts();
-        // 节点是新建的，.is-hidden 标记会丢失，必须重新打一遍
-        applyPreviewCount();
+function deckOrder() {
+    const mine = me.name;
+    const key = ordersSignature(state.orders) + '#' + mine;
+    if (deckCache.key === key) return deckCache.order;
+
+    const counts = foodCounts();
+    const myFood = (state.orders.find((o) => o.name === mine) || {}).food;
+    const order = MENU
+        .map((m, i) => ({ i, mine: myFood && m.name === myFood ? 0 : 1, n: counts.get(m.name) || 0 }))
+        .sort((a, b) => a.mine - b.mine || b.n - a.n || a.i - b.i)
+        .map((x) => x.i);
+
+    deckCache = { key, order };
+    return order;
+}
+
+// 只在顺序真的变了、或首次渲染时重建节点；选餐只切 class，不重建
+function renderFoodGrid() {
+    const grid = $('foodGrid');
+    const order = deckOrder();
+    const sig = order.join(',');
+
+    if (sig === state.sig.deck && grid.children.length) {
+        syncFoodSelection();
+        return;
+    }
+    state.sig.deck = sig;
+
+    grid.innerHTML = order.map((i) => {
+        const m = MENU[i];
+        return `<button type="button" class="food-item" data-idx="${i}" data-kind="${m.kind}" aria-pressed="false">
+            <span class="food-count" aria-hidden="true"></span>
+            <span class="food-check" aria-hidden="true">${icon('check')}</span>
+            <span class="food-icon" aria-hidden="true">${foodIcon(m)}</span>
+            <span class="food-name">${esc(m.name)}</span>
+            <span class="food-price">¥${m.price}</span>
+        </button>`;
+    }).join('');
+
+    updateFoodCounts();
+    applyPreviewCount();   // 节点是新建的，.is-hidden 要重新打一遍
+    syncFoodSelection();
+}
+
+// 在被点的餐品角上标出「已点 N」；只在数量变化时才动 DOM，避免每轮轮询都触发徽标动画
+function updateFoodCounts() {
+    const counts = foodCounts();
+    const animate = !reducedMotion();
+    $('foodGrid').querySelectorAll('.food-item').forEach((el) => {
+        const n = counts.get(MENU[Number(el.dataset.idx)].name) || 0;
+        const badge = el.querySelector('.food-count');
+        const next = n > 0 ? `已点 ${n}` : '';
+        if (badge.textContent === next) return;
+        badge.textContent = next;
+        if (n > 0 && animate) replay(badge, 'pop');
+    });
+}
+
+// 原地同步选中态：只动 class 和 aria，不碰节点结构
+function syncFoodSelection() {
+    $('foodGrid').querySelectorAll('.food-item').forEach((el) => {
+        const on = state.selectedFoodIdx === Number(el.dataset.idx);
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-pressed', String(on));
+    });
+}
+
+function selectFood(i) {
+    // 已点过餐时点餐品要有反馈，否则用户会以为界面卡住了
+    if (me.name) return showToast('已经点过餐啦，想改请先撤销订单', 'hint');
+    if (isClosed() || state.selectedFoodIdx === i) return;   // CSS 只拦鼠标和触摸，键盘要在这里拦
+
+    state.selectedFoodIdx = i;
+    syncFoodSelection();
+    tap(8);
+
+    const el = $('foodGrid').querySelector(`.food-item[data-idx="${i}"]`);
+    if (el && !reducedMotion()) {
+        replay(el, 'just-picked');
+        el.addEventListener('animationend', () => el.classList.remove('just-picked'), { once: true });
+    }
+}
+
+/* 菜单折叠：可见数量由实际列数算出，再由 JS 给范围外的餐品打 .is-hidden。
+   让 JS 决定「哪些可见」而不是让 CSS 去数，是为了避开 nth-child(n + var(...))，
+   那种写法浏览器能跑，但 VS Code 的 CSS 解析器会报错。 */
+function getPreviewCount() {
+    let cols = 2;
+    try {
+        const tpl = getComputedStyle($('foodGrid')).gridTemplateColumns || '';
+        const tracks = tpl.split(/\s+/).filter((t) => /\d/.test(t));   // 未布局时是 'none'，会被误算成 1 列
+        if (tracks.length >= 2) cols = tracks.length;
+    } catch (_) { /* 取不到就退回 2 列 */ }
+    return Math.min(CONFIG.PREVIEW_ROWS * cols, MENU.length);
+}
+
+function applyPreviewCount() {
+    const n = getPreviewCount();
+    // 按渲染顺序（而不是 data-idx）取前 n 个，和用户看到的顺序一致
+    Array.from($('foodGrid').children).forEach((el, i) => el.classList.toggle('is-hidden', i >= n));
+    return n;
+}
+
+// 折叠态下真正可见的菜单下标：排列后的前 N 个
+function visibleIndices(count) {
+    const n = typeof count === 'number' ? count : applyPreviewCount();
+    return new Set(deckOrder().slice(0, n));
+}
+
+function updateDeckToggle() {
+    const collapsed = $('foodGrid').classList.contains('is-collapsed');
+    const preview = applyPreviewCount();   // 先落到 DOM，再拼 aria-label，顺序反了会读到上次的值
+    const btn = $('deckToggle');
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.setAttribute('aria-label', collapsed ? `展开全部 ${MENU.length} 项菜单` : `收起菜单，只显示前 ${preview} 项`);
+    $('deckToggleText').textContent = collapsed ? `全部 ${MENU.length} 项` : '收起';
+}
+
+function setDeckCollapsed(collapsed) {
+    const preview = applyPreviewCount();
+
+    // 收起时若选中的餐品会被藏起来，必须清掉选择，否则用户会提交一个自己看不到的餐品。
+    // 可见与否看「排列后的位置」，不是菜单下标，重排之后两者不是一回事。
+    let cleared = null;
+    if (collapsed && state.selectedFoodIdx !== null && !visibleIndices(preview).has(state.selectedFoodIdx)) {
+        cleared = MENU[state.selectedFoodIdx];
+        state.selectedFoodIdx = null;
         syncFoodSelection();
     }
 
-    // 在被点的餐品角上标出「已点 N 次」。
-    // 只在数量变化时才动 DOM，避免每轮轮询都触发徽标动画。
-    function updateFoodCounts() {
-        const counts = new Map();
-        state.orders.forEach(o => counts.set(o.food, (counts.get(o.food) || 0) + 1));
+    $('foodGrid').classList.toggle('is-collapsed', collapsed);
+    updateDeckToggle();
+    if (cleared) showToast(`已取消「${cleared.name}」的选择（它被收起了）`, 'hint');
+}
 
-        document.querySelectorAll('#foodGrid .food-item').forEach(el => {
-            const item = CONFIG.MENU[Number(el.dataset.idx)];
-            const n = counts.get(item.name) || 0;
-            const badge = el.querySelector('.food-count');
-            if (!badge) return;
-            const next = n > 0 ? `已点 ${n}` : '';
-            if (badge.textContent === next) return;
-            badge.textContent = next;
-            if (n > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                badge.classList.remove('pop');
-                void badge.offsetWidth;
-                badge.classList.add('pop');
-            }
-        });
+// 治选择困难：只在「当前看得见」的餐品里随机
+function randomPickFood() {
+    if (me.name) return showToast('已经点过餐啦～', 'error');
+    const pool = [...visibleIndices()];
+    if (pool.length < 2) return;
+
+    // 别连着两次抽到同一项，否则会让人以为按钮坏了
+    let pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick === state.selectedFoodIdx) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+
+    selectFood(pick);
+
+    if (!reducedMotion()) {
+        replay($('randomBtn'), 'spin');
+        const el = $('foodGrid').querySelector(`.food-item[data-idx="${pick}"]`);
+        if (el) replay(el, 'rolled');
+    }
+    tap(12);
+}
+
+/* ---------- 7. 名字与提交 ---------- */
+// 头像格子而不是原生 select：手机端一眼看全、单击即选，还能直接显示「谁点了什么」
+function renderNameGrid() {
+    const grid = $('nameGrid');
+    const myName = me.name;
+    const byName = new Map(state.orders.map((o) => [o.name, o]));
+
+    const sig = CONFIG.NAMES.join('|') + '#' + state.orders.map((o) => o.name + o.food).sort().join(',') + '#' + myName;
+    if (sig !== state.sig.names || !grid.children.length) {
+        state.sig.names = sig;
+        grid.innerHTML = CONFIG.NAMES.map((name) => {
+            const info = byName.get(name);
+            return `<button type="button" class="name-btn" data-name="${esc(name)}">
+                <span class="nm">${esc(name)}</span><span class="nf">${info ? esc(info.food) : ''}</span>${icon('check', 'nb-check')}
+            </button>`;
+        }).join('');
     }
 
-    // 原地同步选中态：只动 class 和 aria，不碰节点结构
-    function syncFoodSelection() {
-        const grid = document.getElementById('foodGrid');
-        grid.querySelectorAll('.food-item').forEach(el => {
-            const on = state.selectedFoodIdx === Number(el.dataset.idx);
-            el.classList.toggle('active', on);
-            el.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-    }
+    // 状态每轮都可能变（别人点了餐），这部分每次都要同步
+    grid.querySelectorAll('.name-btn').forEach((btn) => {
+        const name = btn.dataset.name;
+        const info = byName.get(name);
+        // active 是「当前点选的人」（selectedName），不是「已提交订单的人」（myName），
+        // 两者必须分开判断，混用会导致点选后格子不亮
+        const picked = state.selectedName === name;
+        const isMine = myName === name;
+        const taken = !!info && !isMine;
 
-    function selectFood(i) {
-        if (localStorage.getItem('myOrderName')) return;
-        // CSS 的 pointer-events 只能拦住鼠标和触摸，键盘 Enter 仍会走到这里
-        if (state.schedule && state.schedule.enabled && !state.schedule.open) return;
-        if (state.selectedFoodIdx === i) return;
-
-        const grid = document.getElementById('foodGrid');
-        state.selectedFoodIdx = i;
-        syncFoodSelection();
-        tapFeedback(8);
-
-        // 只让「这一次刚选中」的那个抖一下，而不是每次重建都集体重放动画
-        const el = grid.querySelector(`.food-item[data-idx="${i}"]`);
-        if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            el.classList.remove('just-picked');
-            void el.offsetWidth; // 强制重排，让动画可以重复触发
-            el.classList.add('just-picked');
-            el.addEventListener('animationend', () => el.classList.remove('just-picked'), { once: true });
-        }
-    }
-
-    // ============ 菜单折叠 ============
-    // 折叠态可见数量由实际列数算出（手机 2 列 × 2 行 = 4；桌面 3 列 × 2 行 = 6，
-    // 正好铺满整行不留孤格），然后由 JS 给范围外的餐品打 .is-hidden 标记。
-    // 让 JS 决定「哪些可见」而不是让 CSS 去数数，是为了避免在选择器里用
-    // nth-child(n + var(...)) —— 那写法浏览器能跑，但 VS Code 的 CSS 解析器会报错。
-    function getPreviewCount() {
-        const grid = document.getElementById('foodGrid');
-        let cols = 2;
-        try {
-            const tpl = getComputedStyle(grid).gridTemplateColumns || '';
-            // 未布局时这里会是 'none'，会被误算成 1 列，所以只认真正的轨道值
-            const tracks = tpl.split(/\s+/).filter(t => /\d/.test(t));
-            if (tracks.length >= 2) cols = tracks.length;
-        } catch (_) { /* 计算样式取不到时退回 2 列 */ }
-        return Math.min(PREVIEW_ROWS * cols, CONFIG.MENU.length);
-    }
-
-    // 把当前可见数量落到 DOM 上，并返回该数量
-    function applyPreviewCount() {
-        const grid = document.getElementById('foodGrid');
-        const n = getPreviewCount();
-        // 按渲染顺序（而不是 data-idx）取前 n 个，与用户的视觉顺序一致
-        Array.prototype.forEach.call(grid.children, (el, i) => {
-            el.classList.toggle('is-hidden', i >= n);
-        });
-        return n;
-    }
-
-    // 折叠态下真正可见的菜单下标集合：排列后的前 N 个。
-    // 传入 count 时复用调用方已经算好的可见数量，避免同一次操作里重复遍历节点。
-    function visibleIndices(count) {
-        const n = (typeof count === 'number') ? count : applyPreviewCount();
-        return new Set(deckOrder().slice(0, n));
-    }
-
-    function updateDeckToggle() {
-        const grid = document.getElementById('foodGrid');
-        const btn = document.getElementById('deckToggle');
-        const txt = document.getElementById('deckToggleText');
-        const collapsed = grid.classList.contains('is-collapsed');
-        // 先把可见数量落到 DOM 上，再用它拼 aria-label（顺序反了会读到上次的值）
-        const preview = applyPreviewCount();
-
-        btn.classList.toggle('is-expanded', !collapsed);
-        btn.setAttribute('aria-expanded', String(!collapsed));
-        btn.setAttribute('aria-label', collapsed
-            ? `展开全部 ${CONFIG.MENU.length} 项菜单`
-            : `收起菜单，只显示前 ${preview} 项`);
-        txt.textContent = collapsed ? `全部 ${CONFIG.MENU.length} 项` : '收起';
-    }
-
-    function setDeckCollapsed(collapsed) {
-        const grid = document.getElementById('foodGrid');
-        // 可见数量只算一次，后面判断选择是否被藏起来直接复用
-        const preview = applyPreviewCount();
-
-        // 要收起、而当前选中的餐品会被藏起来 —— 必须清掉选择。
-        // 否则用户会提交一个自己在界面上根本看不到的餐品。
-        // 注意：可见与否取决于「排列后的位置」，而不是菜单下标 ——
-        // 重排之后两者不是一回事。
-        let cleared = null;
-        if (collapsed && state.selectedFoodIdx !== null && !visibleIndices(preview).has(state.selectedFoodIdx)) {
-            cleared = CONFIG.MENU[state.selectedFoodIdx];
-            state.selectedFoodIdx = null;
-            syncFoodSelection();
-        }
-
-        grid.classList.toggle('is-collapsed', collapsed);
-        updateDeckToggle();
-
-        if (cleared) showToast(`已取消「${cleared.name}」的选择（它被收起了）`, 'hint');
-    }
-
-    function toggleDeck() {
-        const grid = document.getElementById('foodGrid');
-        setDeckCollapsed(!grid.classList.contains('is-collapsed'));
-    }
-
-    // ============ 随机挑选 ============
-    // 治选择困难。只在「当前看得见」的餐品里随机，
-    // 否则可能选中一个收缩在下面、用户根本看不到的项。
-    function randomPickFood() {
-        if (localStorage.getItem('myOrderName')) {
-            return showToast('已经点过餐啦～', 'error');
-        }
-        const pool = [...visibleIndices()];
-        if (pool.length < 2) return;
-
-        // 别连着两次抽到同一项，否则会让人以为按钮坏了
-        let pick = pool[Math.floor(Math.random() * pool.length)];
-        if (pool.length > 1 && pick === state.selectedFoodIdx) {
-            pick = pool[(pool.indexOf(pick) + 1) % pool.length];
-        }
-
-        selectFood(pick);
-
-        const btn = document.getElementById('randomBtn');
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            btn.classList.remove('spin');
-            void btn.offsetWidth;
-            btn.classList.add('spin');
-            const el = document.querySelector(`#foodGrid .food-item[data-idx="${pick}"]`);
-            if (el) {
-                el.classList.remove('rolled');
-                void el.offsetWidth;
-                el.classList.add('rolled');
-            }
-        }
-        tapFeedback(12);
-    }
-
-    // ============ 名字点选 ============
-    // 做成头像格子而不是原生 select：手机端一眼看全、单击即选，
-    // 而且能直接在格子上显示「谁已经点过了、点的什么」。
-    function renderNameGrid() {
-        const grid = document.getElementById('nameGrid');
-        const myName = localStorage.getItem('myOrderName');
-        const byName = new Map(state.orders.map(o => [o.name, o]));
-
-        const sig = CONFIG.NAMES.join('|') + '#' + state.orders.map(o => o.name + o.food).sort().join(',') + '#' + myName;
-        if (sig !== state.nameGridSig || !grid.children.length) {
-            state.nameGridSig = sig;
-            grid.innerHTML = '';
-            CONFIG.NAMES.forEach(name => {
-                const orderInfo = byName.get(name);
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'name-btn';
-                btn.dataset.name = name;
-                btn.innerHTML = `<span class="nm">${escapeHtml(name)}</span>
-                                 <span class="nf">${orderInfo ? escapeHtml(orderInfo.food) : ''}</span>`;
-                grid.appendChild(btn);
-            });
-        }
-
-        // 状态每轮都可能变（别人点了餐），这部分必须每次都同步
-        grid.querySelectorAll('.name-btn').forEach(btn => {
-            const name = btn.dataset.name;
-            const orderInfo = byName.get(name);
-            // 高亮的是「当前点选的人」（state.selectedName），
-            // 不是「已提交订单的人」（myOrderName）。两者必须分开判断，
-            // 混用会导致点选后格子不亮、点了没有任何反馈。
-            const picked = (state.selectedName === name);
-            const isMineOrder = (myName === name);
-            const isTaken = !!orderInfo && !isMineOrder;
-            btn.classList.toggle('active', picked || isMineOrder);
-            btn.classList.toggle('taken', isTaken);
-            // 刻意不用 disabled：disabled 的按钮不派发 click，
-            // 用户点下去会毫无反馈。改用 aria-disabled 表示语义，
-            // 真正的拦截交给 selectName()，它还能顺带弹一句「换一个名字吧」。
-            btn.disabled = false;
-            if (isTaken) {
-                // 不可操作时移除 aria-pressed —— aria-disabled 与 aria-pressed
-                // 同时出现会让辅助技术给出矛盾描述
-                btn.removeAttribute('aria-pressed');
-                btn.setAttribute('aria-disabled', 'true');
-                btn.setAttribute('aria-label', `${name}，已点${orderInfo.food}，不可选择`);
-                btn.title = `${name} 已点 ${orderInfo.food}`;
-            } else {
-                btn.removeAttribute('aria-disabled');
-                btn.setAttribute('aria-pressed', picked ? 'true' : 'false');
-                btn.setAttribute('aria-label', picked ? `${name}，已选择` : `选择 ${name}`);
-                btn.removeAttribute('title');
-            }
-        });
-        updateSubmitButton();
-    }
-
-    function selectName(name) {
-        if (localStorage.getItem('myOrderName')) return;
-
-        // 已被人占用的名字：格子是 disabled，事件委托这里再兜一层。
-        // 否则点下去毫无反应，用户会以为界面卡住了。
-        const taken = state.orders.find(o => o.name === name);
+        btn.classList.toggle('active', picked || isMine);
+        btn.classList.toggle('taken', taken);
+        // 刻意不用 disabled：disabled 的按钮不派发 click，用户点下去会毫无反馈。
+        // 语义交给 aria-disabled，真正的拦截在 selectName()，它还能提示「换一个名字吧」。
         if (taken) {
-            showToast(`${name} 已经点了 ${taken.food}，换一个名字吧～`, 'hint');
-            return;
-        }
-        if (state.selectedName === name) return;
-        state.selectedName = name;
-        tapFeedback(8);
-        renderNameGrid();
-    }
-
-    // 主按钮承载两种动作：未点餐 = 提交；已点餐 = 撤销。
-    // 撤销放在主按钮上，是为了避免用户为了改单而去记录列表里找那个小 ×。
-    function updateSubmitButton() {
-        const btn = document.getElementById('submitBtn');
-        const myName = localStorage.getItem('myOrderName');
-        const closed = !!(state.schedule && state.schedule.enabled && !state.schedule.open);
-
-        btn.disabled = false;
-        if (myName) {
-            // 已点过的人仍要能撤销 —— 封盘不该把人锁死在自己的错误里
-            btn.classList.add('danger');
-            btn.textContent = '↩ 撤销我的订单（' + myName + '）';
-            btn.setAttribute('aria-label', `撤销 ${myName} 的订单`);
-        } else if (closed) {
-            btn.classList.remove('danger');
-            btn.disabled = true;
-            btn.textContent = '🌙 ' + (state.schedule.message || '当前不在点单时间内');
-            btn.removeAttribute('aria-label');
+            btn.removeAttribute('aria-pressed');   // 与 aria-disabled 同时出现会让读屏给出矛盾描述
+            btn.setAttribute('aria-disabled', 'true');
+            btn.setAttribute('aria-label', `${name}，已点${info.food}，不可选择`);
+            btn.title = `${name} 已点 ${info.food}`;
         } else {
-            btn.classList.remove('danger');
-            btn.disabled = state.isSubmitting;
-            btn.textContent = state.isSubmitting ? '⏳ 提交中…' : '✨ 提交订单';
-            btn.removeAttribute('aria-label');
+            btn.removeAttribute('aria-disabled');
+            btn.setAttribute('aria-pressed', String(picked));
+            btn.setAttribute('aria-label', picked ? `${name}，已选择` : `选择 ${name}`);
+            btn.removeAttribute('title');
         }
+    });
+    updateSubmitButton();
+}
+
+function selectName(name) {
+    if (me.name) return;
+    const taken = state.orders.find((o) => o.name === name);
+    if (taken) return showToast(`${name} 已经点了 ${taken.food}，换一个名字吧～`, 'hint');
+    if (state.selectedName === name) return;
+    state.selectedName = name;
+    tap(8);
+    renderNameGrid();
+}
+
+// 主按钮承载两种动作：未点餐 = 提交；已点餐 = 撤销。
+// 撤销放在主按钮上，免得用户为了改单去记录列表里找那个小 ×
+function setSubmit({ icon: name, text, danger = false, disabled = false, label = null, spin = false }) {
+    const btn = $('submitBtn');
+    btn.classList.toggle('danger', danger);
+    btn.disabled = disabled;
+    btn.innerHTML = `${icon(name, spin ? 'ic-spin' : '')}<span></span>`;
+    btn.lastElementChild.textContent = text;   // text 里可能带名字或服务端文案
+    if (label) btn.setAttribute('aria-label', label); else btn.removeAttribute('aria-label');
+}
+
+function updateSubmitButton() {
+    const myName = me.name;
+    if (myName) {
+        // 已点过的人仍要能撤销：封盘不该把人锁死在自己的错误里
+        setSubmit({ icon: 'undo', text: `撤销我的订单（${myName}）`, danger: true, label: `撤销 ${myName} 的订单` });
+    } else if (isClosed()) {
+        setSubmit({ icon: 'moon', text: state.schedule.message || '当前不在点单时间内', disabled: true });
+    } else if (state.submitting) {
+        setSubmit({ icon: 'loader', text: '提交中…', disabled: true, spin: true });
+    } else {
+        setSubmit({ icon: 'spark', text: '提交订单' });
     }
+}
 
-    async function handlePrimaryAction() {
-        if (localStorage.getItem('myOrderName')) {
-            await cancelPersonalOrder(localStorage.getItem('myOrderName'));
-        } else {
-            await submitOrder();
-        }
-    }
+/* ---------- 8. 汇总与记录 ---------- */
+function renderSummary() {
+    const counts = foodCounts();
+    let total = 0, totalCount = 0;
+    const rows = [];
+    // 两趟处理：先拿到总数才能算占比条宽度
+    MENU.forEach((m) => {
+        const count = counts.get(m.name) || 0;
+        if (!count) return;
+        total += count * m.price;
+        totalCount += count;
+        rows.push({ m, count });
+    });
 
-    function renderSummary() {
-        const body = document.getElementById('summaryBody');
-        let total = 0, totalCount = 0;
-        // 先收集有份数的项，两趟处理：第一趟拿到总数才能算占比条宽度
-        const rows = [];
-        CONFIG.MENU.forEach(m => {
-            const count = state.orders.filter(o => o.food === m.name).length;
-            if (count > 0) {
-                const sub = count * m.price;
-                total += sub;
-                totalCount += count;
-                rows.push({ m, count, sub });
-            }
-        });
-
-        body.innerHTML = '';
-        if (!rows.length) {
-            body.innerHTML = `<tr><td colspan="3">
-                <div class="empty-state">
-                    <span class="empty-icon" aria-hidden="true">🛋️</span>
-                    <p>还没人点餐，快来抢沙发！</p>
+    const maxCount = Math.max(0, ...rows.map((r) => r.count));
+    $('summaryBody').innerHTML = rows.length
+        ? rows.map(({ m, count }) => `<tr>
+            <td>
+                <div class="food-cell" data-kind="${m.kind}">
+                    <span class="food-cell-icon" aria-hidden="true">${foodIcon(m)}</span>
+                    <span class="food-cell-body">
+                        <span class="food-cell-name">${esc(m.name)}</span>
+                        <span class="share-bar${count === maxCount ? ' lead' : ''}"><i style="width:${Math.round(count * 100 / totalCount)}%"></i></span>
+                    </span>
                 </div>
-            </td></tr>`;
-        } else {
-            const maxCount = Math.max(...rows.map(r => r.count));
-            rows.forEach(({ m, count, sub }) => {
-                const pct = Math.round(count * 100 / totalCount);
-                const isLead = count === maxCount;
-                body.innerHTML += `<tr>
-                    <td>
-                        <div class="food-cell">
-                            <span class="food-cell-icon" aria-hidden="true">${m.icon}</span>
-                            <span class="food-cell-body">
-                                <span class="food-cell-name">${escapeHtml(m.name)}</span>
-                                <span class="share-bar${isLead ? ' lead' : ''}"><i style="width:${pct}%"></i></span>
-                            </span>
-                        </div>
-                    </td>
-                    <td><span class="count-badge">${count}</span></td>
-                    <td class="sub-amount">¥${sub}</td>
-                </tr>`;
-            });
-        }
-        document.getElementById('totalPrice').textContent = `¥${total}`;
-        document.getElementById('totalCount').textContent = totalCount ? `共 ${totalCount} 份` : '';
+            </td>
+            <td><span class="count-badge">${count}</span></td>
+            <td class="sub-amount">¥${count * m.price}</td>
+        </tr>`).join('')
+        : `<tr><td colspan="3"><div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">${icon('sofa')}</span>
+                <p>还没人点餐，快来抢沙发！</p>
+           </div></td></tr>`;
+
+    $('totalPrice').textContent = `¥${total}`;
+    $('totalCount').textContent = totalCount ? `共 ${totalCount} 份` : '';
+}
+
+function renderOrderList() {
+    const list = $('orderDetailList');
+    if (!state.orders.length) {
+        list.innerHTML = `<div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">${logoIcon}</span>
+            <p>暂无订单，快来点餐吧～</p>
+        </div>`;
+        return;
     }
 
-    function renderOrderList() {
-        const list = document.getElementById('orderDetailList');
-
-        if (!state.orders.length) {
-            list.innerHTML = `
-                <div class="empty-state">
-                    <span class="empty-icon">🍱</span>
-                    <p>暂无订单，快来点餐吧～</p>
-                </div>`;
-            return;
-        }
-
-        const myName = localStorage.getItem('myOrderName');
-
-        list.innerHTML = '';
-        const sorted = [...state.orders].sort((a, b) => (b.time || 0) - (a.time || 0));
-        sorted.forEach(o => {
-            const isMyOrder = (myName === o.name);
-            const row = document.createElement('div');
-            row.className = 'order-row' + (isMyOrder ? ' is-mine' : '');
-            row.setAttribute('role', 'listitem');
-            row.innerHTML = `
+    const myName = me.name;
+    list.innerHTML = [...state.orders]
+        .sort((a, b) => (b.time || 0) - (a.time || 0))
+        .map((o) => {
+            const m = menuItem(o.food);   // 服务端可能有菜单里没有的餐品，退回通用餐具图标
+            const mine = myName === o.name;
+            return `<div class="order-row${mine ? ' is-mine' : ''}" role="listitem">
+                <span class="order-icon" data-kind="${m ? m.kind : ''}" aria-hidden="true">${m ? foodIcon(m) : icon('utensils')}</span>
                 <div class="order-main">
-                    <span class="order-name">
-                        ${escapeHtml(o.name)}
-                        <span class="tag">${escapeHtml(o.food)}</span>
-                    </span>
-                    <span class="order-time">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                        ${formatTime(o.time)}
-                    </span>
+                    <span class="order-name">${esc(o.name)}<span class="tag">${esc(o.food)}</span>${mine ? '<span class="me-chip">我</span>' : ''}</span>
+                    <span class="order-time">${icon('clock')}${formatTime(o.time)}</span>
                 </div>
                 <div class="order-right">
                     <span class="order-price">¥${o.price || 0}</span>
-                    ${isMyOrder ? `
-                    <button class="btn-delete" type="button" data-name="${escapeHtml(o.name)}" title="撤销" aria-label="撤销 ${escapeHtml(o.name)} 的订单">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                    </button>
-                    ` : ''}
+                    ${mine ? `<button class="btn-delete" type="button" data-name="${esc(o.name)}" title="撤销" aria-label="撤销 ${esc(o.name)} 的订单">${icon('x')}</button>` : ''}
                 </div>
-            `;
-            list.appendChild(row);
-        });
-    }
+            </div>`;
+        }).join('');
+}
 
-    function refreshUI() {
-        renderSummary();
-        renderOrderList();
-    }
+function refreshUI() {
+    renderSummary();
+    renderOrderList();
+}
 
-    function updateSyncStatus(ok) {
-        const dot = document.getElementById('syncDot');
-        const txt = document.getElementById('syncText');
-        if (ok) {
-            dot.className = 'sync-dot active';
-            const now = new Date();
-            txt.textContent = `同步 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')} ♡`;
-        } else {
-            dot.className = 'sync-dot error';
-            txt.textContent = '离线 (╥_╥)';
-        }
-    }
+/* ---------- 9. 时段与同步 ---------- */
+function updateSyncStatus(ok) {
+    $('statusBar').dataset.state = ok ? 'ok' : 'error';
+    $('syncText').textContent = ok ? `同步 ${hhmm(new Date())}` : '离线 (╥_╥)';
+}
 
-    // ============ 点单时段 ============
-    // 后端在响应头里给出 open / openTime / closeTime / nextChangeAt。
-    // 前端只负责显示与拦截提示，真正的拒绝在后端（避免只靠前端被绕过）。
-    function applySchedule(schedule) {
-        if (!schedule) return;
+/** 把时间戳说成「约 2 小时 15 分后」这种 */
+function untilText(ts) {
+    const mins = Math.round(Math.max(0, ts - Date.now()) / 60000);
+    if (mins < 1) return '马上';
+    if (mins < 60) return `约 ${mins} 分钟后`;
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return m ? `约 ${h} 小时 ${m} 分钟后` : `约 ${h} 小时后`;
+}
 
-        const changed = state.schedule?.open !== schedule.open
-            || state.schedule?.openTime !== schedule.openTime
-            || state.schedule?.closeTime !== schedule.closeTime;
-        state.schedule = schedule;
+// 后端在响应头给出 open / openTime / closeTime / nextChangeAt。
+// 前端只负责显示与拦截提示，真正的拒绝在后端，避免只靠前端被绕过。
+function applySchedule(schedule) {
+    if (!schedule) return;
 
-        const banner = document.getElementById('scheduleBanner');
-        const grid = document.getElementById('foodGrid');
+    const prev = state.schedule;
+    const changed = !prev || prev.open !== schedule.open
+        || prev.openTime !== schedule.openTime || prev.closeTime !== schedule.closeTime;
+    state.schedule = schedule;
 
-        if (!schedule.enabled) {
-            // 没启用时段限制：不显示横幅，免得占地方，也不置灰菜单
-            banner.hidden = true;
-            grid.classList.remove('is-closed');
-        } else {
-            banner.hidden = false;
-            banner.classList.toggle('is-open', schedule.open);
-            banner.classList.toggle('is-closed', !schedule.open);
-            grid.classList.toggle('is-closed', !schedule.open);
+    const banner = $('scheduleBanner');
+    const grid = $('foodGrid');
 
-            if (schedule.open) {
-                banner.innerHTML =
-                    `<span class="sb-icon" aria-hidden="true">🕐</span>
-                     <span><span class="sb-title">可以点单</span>
-                     <span class="sb-sub">时段 <b>${escapeHtml(schedule.openTime)} – ${escapeHtml(schedule.closeTime)}</b>` +
-                     `${schedule.nextChangeAt ? '，' + untilText(schedule.nextChangeAt) + '截止' : ''}</span></span>`;
-            } else {
-                banner.innerHTML =
-                    `<span class="sb-icon" aria-hidden="true">🌙</span>
-                     <span><span class="sb-title">${escapeHtml(schedule.message || '当前不在点单时间内')}</span>
-                     <span class="sb-sub">点单时段 <b>${escapeHtml(schedule.openTime)} – ${escapeHtml(schedule.closeTime)}</b>` +
-                     `${schedule.nextChangeAt ? '，' + untilText(schedule.nextChangeAt) + '开放' : ''}</span></span>`;
-            }
+    if (!schedule.enabled) {
+        // 没启用时段限制：不显示横幅，也不置灰菜单
+        banner.hidden = true;
+        grid.classList.remove('is-closed');
+    } else {
+        const open = !!schedule.open;
+        banner.hidden = false;
+        banner.classList.toggle('is-open', open);
+        banner.classList.toggle('is-closed', !open);
+        grid.classList.toggle('is-closed', !open);
 
-            // 封盘时已选中的餐品要清掉，否则按钮会以“已选好”的样子出现却点不动
-            if (!schedule.open && state.selectedFoodIdx !== null) {
-                state.selectedFoodIdx = null;
-                syncFoodSelection();
-            }
-        }
+        const range = `<b>${esc(schedule.openTime)} – ${esc(schedule.closeTime)}</b>`;
+        const next = schedule.nextChangeAt ? `，${untilText(schedule.nextChangeAt)}${open ? '截止' : '开放'}` : '';
+        banner.innerHTML = `<span class="sb-icon" aria-hidden="true">${icon(open ? 'clock' : 'moon')}</span>
+            <span><span class="sb-title">${open ? '可以点单' : esc(schedule.message || '当前不在点单时间内')}</span>
+            <span class="sb-sub">${open ? '时段' : '点单时段'} ${range}${next}</span></span>`;
 
-        // 统一收尾：按钮状态只在这里更新一次
-        updateSubmitButton();
-        if (changed) tapFeedback(6);
-    }
-
-    /** 把时间戳说成「约 2 小时 15 分后」这种 */
-    function untilText(ts) {
-        const ms = Math.max(0, ts - Date.now());
-        const mins = Math.round(ms / 60000);
-        if (mins < 1) return '马上';
-        if (mins < 60) return `约 ${mins} 分钟后`;
-        const h = Math.floor(mins / 60);
-        const m = mins % 60;
-        return m ? `约 ${h} 小时 ${m} 分钟后` : `约 ${h} 小时后`;
-    }
-
-    // ============ 核心逻辑 ============
-    // 返回 true 表示本机锁定状态发生了变化（需要重排菜单）
-    function checkDeviceLock() {
-        const myName = localStorage.getItem('myOrderName');
-        // 自己的订单在服务端不存在了（被清空或换了一天），解除本机锁定
-        if (myName && !state.orders.some(o => o.name === myName)) {
-            localStorage.removeItem('myOrderName');
+        // 封盘时已选中的餐品要清掉，否则按钮会以「已选好」的样子出现却点不动
+        if (!open && state.selectedFoodIdx !== null) {
             state.selectedFoodIdx = null;
-            state.selectedName = null;
             syncFoodSelection();
-            return true;
         }
-        return false;
     }
 
-    async function fetchData() {
-        const result = await fetchOrders();
+    updateSubmitButton();   // 按钮状态只在这里统一更新一次
+    if (changed) tap(6);
+}
 
+/* ---------- 10. 核心流程 ---------- */
+// 自己的订单在服务端不存在了（被清空或换了一天）就解除本机锁定。返回 true 表示状态变了
+function checkDeviceLock() {
+    const myName = me.name;
+    if (myName && !state.orders.some((o) => o.name === myName)) {
+        me.name = null;
+        state.selectedFoodIdx = null;
+        state.selectedName = null;
+        syncFoodSelection();
+        return true;
+    }
+    return false;
+}
+
+async function fetchData() {
+    state.polling = true;
+    try {
+        const result = await fetchOrders();
         if (result === null) {
-            // 取数失败：只更新连接状态，保留上一次的数据继续展示
-            updateSyncStatus(false);
+            updateSyncStatus(false);   // 取数失败：只改连接状态，保留上次数据继续展示
             return;
         }
 
-        const data = result.orders;
         applySchedule(result.schedule);
-
-        state.orders = data;
+        state.orders = result.orders;
         const unlocked = checkDeviceLock();
 
-        // 只有订单内容真的变了才重建两张列表：轮询每 15 秒一次，
-        // 无条件重建会让正在读记录的会员看到列表整体闪一下。
+        // 只有订单内容真的变了才重建列表：轮询每 15 秒一次，无条件重建会让人看到记录整体闪一下
         const sig = ordersSignature(state.orders);
-        if (sig !== state.ordersSig) {
-            const isFirst = state.firstLoad;
-            const prevNames = new Set((state.ordersPrev || []).map(o => o.name));
-            state.ordersSig = sig;
+        if (sig !== state.sig.orders) {
+            const prevNames = new Set(state.prevOrders.map((o) => o.name));
+            state.sig.orders = sig;
             refreshUI();
-            // 菜单顺序和「已点 N 次」都跟着新数据走
-            renderFoodGrid();
-            // 首屏不弹通知，只有后续轮询发现新订单才提示
-            if (!isFirst) notifyNewOrders(prevNames, state.orders);
-            state.ordersPrev = [...state.orders];
+            renderFoodGrid();   // 菜单顺序和「已点 N」都跟着新数据走
+            if (!state.firstLoad) notifyNewOrders(prevNames, state.orders);   // 首屏不弹通知
+            state.prevOrders = [...state.orders];
         } else if (unlocked) {
-            // 内容没变但本机解锁了，只需要把锁定的餐品恢复
             updateSubmitButton();
         }
 
         renderNameGrid();
         updateSyncStatus(true);
         state.firstLoad = false;
+    } finally {
+        state.polling = false;
     }
+}
 
-    // 轮询发现别人新点了餐，弹一条提示。
-    // 这是「实时」感受的来源：数据变了如果只是静默重排，用户察觉不到有人刚点单。
-    function notifyNewOrders(prevNames, orders) {
-        const fresh = orders.filter(o => !prevNames.has(o.name));
-        if (!fresh.length) return;
-        if (fresh.length === 1) {
-            showToast(`${fresh[0].name} 点了 ${fresh[0].food}`);
-        } else {
-            showToast(`新增 ${fresh.length} 份订单：${fresh.map(o => `${o.name}·${o.food}`).join('、')}`);
-        }
-    }
+// 轮询发现别人新点了餐就弹一条提示，「实时」的感受来自这里
+function notifyNewOrders(prevNames, orders) {
+    // 自己刚提交的订单不用通知，否则会盖掉「点餐成功」那条提示
+    const fresh = orders.filter((o) => !prevNames.has(o.name) && o.name !== me.name);
+    if (!fresh.length) return;
+    showToast(fresh.length === 1
+        ? `${fresh[0].name} 点了 ${fresh[0].food}`
+        : `新增 ${fresh.length} 份订单：${fresh.map((o) => `${o.name}·${o.food}`).join('、')}`);
+}
 
-    async function submitOrder() {
-        if (state.isSubmitting) return;
-        // 封盘时先拦住，省得白跑一次请求（后端同样会拒）
-        if (state.schedule && state.schedule.enabled && !state.schedule.open) {
-            return showToast(state.schedule.message || '当前不在点单时间内', 'error');
-        }
-        if (localStorage.getItem('myOrderName')) {
-            return showToast('已经点过餐啦～', 'error');
-        }
-        const name = state.selectedName;
-        if (!name) return showToast('先选名字哦 (｡•́︿•̀｡)', 'error');
-        if (state.selectedFoodIdx === null) return showToast('还没选餐品呢～', 'error');
+async function submitOrder() {
+    if (state.submitting) return;
+    if (isClosed()) return showToast(state.schedule.message || '当前不在点单时间内', 'error');   // 后端同样会拒
+    if (me.name) return showToast('已经点过餐啦～', 'error');
 
-        const food = CONFIG.MENU[state.selectedFoodIdx];
-        state.isSubmitting = true;
-        updateSubmitButton();
+    const name = state.selectedName;
+    if (!name) return showToast('先选名字哦 (｡•́︿•̀｡)', 'error');
+    if (state.selectedFoodIdx === null) return showToast('还没选餐品呢～', 'error');
 
-        try {
-            await submitOrderToServer({
-                name, food: food.name, price: food.price, time: Date.now(), token: deviceToken
-            });
-            showToast(`点餐成功！${food.icon} ${food.name}`);
-            localStorage.setItem('myOrderName', name);
-            await fetchData();
-        } catch (e) {
-            showToast(e.message || '提交失败了 (╥_╥)', 'error');
-        } finally {
-            state.isSubmitting = false;
-            updateSubmitButton();
-        }
-    }
+    const food = MENU[state.selectedFoodIdx];
+    state.submitting = true;
+    updateSubmitButton();
 
-    // ============ 确认弹窗 ============
-    // 替代原生 confirm：样式可定制、不打断整页观感，且能把焦点管理做对。
-    let modalResolve = null;
-
-    function closeModal(result) {
-        const modal = document.getElementById('modal');
-        if (modal.hidden) return;
-        modal.hidden = true;
-        document.documentElement.style.removeProperty('overflow');
-        const resolve = modalResolve;
-        modalResolve = null;
-        if (resolve) resolve(result);
-    }
-
-    function askConfirm(descHtml, confirmText = '确认撤销') {
-        const modal = document.getElementById('modal');
-        document.getElementById('modalDesc').innerHTML = descHtml;
-        document.getElementById('modalConfirm').textContent = confirmText;
-        modal.hidden = false;
-        // 锁定背景滚动，避免弹窗开着时页面还在滚
-        document.documentElement.style.overflow = 'hidden';
-        // 焦点给「再想想」而不是「确认」：误触回车时不会直接执行破坏性操作
-        requestAnimationFrame(() => document.getElementById('modalCancel').focus());
-
-        return new Promise(resolve => { modalResolve = resolve; });
-    }
-
-    function initModal() {
-        const modal = document.getElementById('modal');
-        document.getElementById('modalCancel').addEventListener('click', () => closeModal(false));
-        document.getElementById('modalConfirm').addEventListener('click', () => closeModal(true));
-        // 点遮罩关闭
-        modal.querySelector('.modal-backdrop').addEventListener('click', () => closeModal(false));
-        // Esc 关闭
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !modal.hidden) closeModal(false);
-        });
-    }
-
-    async function cancelPersonalOrder(name) {
-        if (!name) return;
-        const ok = await askConfirm(
-            `确定撤销 <b>${escapeHtml(name)}</b> 的订单吗？<br>撤销后需要重新点餐。`
-        );
-        if (!ok) return;
-        try {
-            await deleteOrderFromServer(name);
-            showToast(`已撤销 ${name} 的订单 ♪`);
-            // 撤销后回到「还没点」的状态，而不是把界面锁死
-            if (localStorage.getItem('myOrderName') === name) {
-                localStorage.removeItem('myOrderName');
-                state.selectedFoodIdx = null;
-                state.selectedName = null;
-                syncFoodSelection();
-                renderNameGrid();
-            }
-            await fetchData();
-        } catch (e) {
-            showToast(e.message || '撤销失败了～', 'error');
-        }
-    }
-
-    function copySummaryText() {
-        if (!state.orders.length) return showToast('还没有数据哦～', 'error');
-
-        const now = new Date();
-        const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
-
-        let text = `📋 今日点饭汇总 (${timeStr})\n═══════════════════\n`;
-        let totalAll = 0, totalCount = 0;
-
-        CONFIG.MENU.forEach(m => {
-            const count = state.orders.filter(o => o.food === m.name).length;
-            if (count > 0) {
-                const sub = count * m.price;
-                totalAll += sub; totalCount += count;
-                text += `${m.icon} ${m.name} × ${count}份 = ¥${sub}\n`;
-            }
-        });
-
-        text += `───────────────────\n💰 总金额: ¥${totalAll}（共${totalCount}份）\n\n👤 详细：\n`;
-        const sorted = [...state.orders].sort((a, b) => (b.time || 0) - (a.time || 0));
-        sorted.forEach(o => text += `  ${o.name} → ${o.food}\n`);
-
-        const doFallback = () => {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.cssText = 'position:fixed;left:-9999px;';
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand('copy'); showToast('复制成功 ♡'); }
-            catch(_) { showToast('复制失败...', 'error'); }
-            ta.remove();
-        };
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text)
-                .then(() => showToast('复制成功！(◕‿◕✿)'))
-                .catch(doFallback);
-        } else {
-            doFallback();
-        }
-    }
-
-    // ============ 初始化 ============
-    async function init() {
-        applyTheme();
-        renderFoodGrid();
-        initModal();
-
-        document.getElementById('submitBtn').addEventListener('click', handlePrimaryAction);
-        document.getElementById('copyBtn').addEventListener('click', copySummaryText);
-        document.getElementById('deckToggle').addEventListener('click', () => {
-            tapFeedback(6);
-            toggleDeck();
-        });
-        document.getElementById('randomBtn').addEventListener('click', randomPickFood);
-
-        // 名字点选：事件委托，单击即选
-        document.getElementById('nameGrid').addEventListener('click', (e) => {
-            const btn = e.target.closest('.name-btn');
-            if (btn && !btn.disabled) selectName(btn.dataset.name);
-        });
-
-        // 菜单默认折叠：初始只展示前 PREVIEW_ROWS 行
-        setDeckCollapsed(true);
-
-        // 跨断点改列数时，可见数量会从 4 变成 6，必须重新同步给 CSS
-        window.addEventListener('resize', () => {
-            applyPreviewCount();
-            // 列数变少时，原本可见的项可能被挤到预览范围外，同步一下选择状态
-            if (state.selectedFoodIdx !== null
-                && document.getElementById('foodGrid').classList.contains('is-collapsed')
-                && !visibleIndices().has(state.selectedFoodIdx)) {
-                setDeckCollapsed(true);
-            }
-        });
-
-        // 餐品选择用事件委托 + 键盘支持：
-        // 事件委托让格子重建后不必重新绑定，键盘支持让 Enter/Space 也能选。
-        const grid = document.getElementById('foodGrid');
-        grid.addEventListener('click', (e) => {
-            const item = e.target.closest('.food-item');
-            if (item) selectFood(Number(item.dataset.idx));
-        });
-        grid.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            const item = e.target.closest('.food-item');
-            if (!item) return;
-            e.preventDefault();
-            selectFood(Number(item.dataset.idx));
-        });
-
-        document.getElementById('orderDetailList').addEventListener('click', (e) => {
-            const btn = e.target.closest('.btn-delete');
-            if (btn) cancelPersonalOrder(btn.dataset.name);
-        });
-
+    try {
+        await submitOrderToServer({ name, food: food.name, price: food.price, time: Date.now(), token: deviceToken });
+        showToast(`点餐成功！${food.name}`);
+        me.name = name;
         await fetchData();
-        setInterval(fetchData, CONFIG.REFRESH_INTERVAL);
+    } catch (e) {
+        showToast(e.message || '提交失败了 (╥_╥)', 'error');
+    } finally {
+        state.submitting = false;
+        updateSubmitButton();
     }
+}
 
-    document.addEventListener('DOMContentLoaded', init);
+async function cancelPersonalOrder(name) {
+    if (!name) return;
+    const ok = await askConfirm(`确定撤销 <b>${esc(name)}</b> 的订单吗？<br>撤销后需要重新点餐。`);
+    if (!ok) return;
+    try {
+        await deleteOrderFromServer(name);
+        showToast(`已撤销 ${name} 的订单`);
+        // 撤销后回到「还没点」的状态，而不是把界面锁死
+        if (me.name === name) {
+            me.name = null;
+            state.selectedFoodIdx = null;
+            state.selectedName = null;
+            syncFoodSelection();
+            renderNameGrid();
+        }
+        await fetchData();
+    } catch (e) {
+        showToast(e.message || '撤销失败了～', 'error');
+    }
+}
+
+const handlePrimaryAction = () => (me.name ? cancelPersonalOrder(me.name) : submitOrder());
+
+// 复制出去的是纯文字，放不进 SVG，所以这里不用图标
+function copySummaryText() {
+    if (!state.orders.length) return showToast('还没有数据哦～', 'error');
+
+    const counts = foodCounts();
+    let total = 0, totalCount = 0;
+    let text = `今日点饭汇总 (${hhmm(new Date())})\n═══════════════════\n`;
+    MENU.forEach((m) => {
+        const count = counts.get(m.name) || 0;
+        if (!count) return;
+        total += count * m.price;
+        totalCount += count;
+        text += `${m.name} × ${count}份 = ¥${count * m.price}\n`;
+    });
+    text += `───────────────────\n总金额: ¥${total}（共${totalCount}份）\n\n详细：\n`;
+    [...state.orders].sort((a, b) => (b.time || 0) - (a.time || 0))
+        .forEach((o) => { text += `  ${o.name} → ${o.food}\n`; });
+
+    const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('复制成功'); }
+        catch (_) { showToast('复制失败...', 'error'); }
+        ta.remove();
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast('复制成功！(◕‿◕✿)')).catch(fallback);
+    } else {
+        fallback();
+    }
+}
+
+/* ---------- 11. 初始化 ---------- */
+function init() {
+    initModal();
+    renderFoodGrid();
+    renderNameGrid();          // 名字不依赖网络，先画出来，断网时也能看到
+    setDeckCollapsed(true);    // 菜单默认折叠：只展示前 PREVIEW_ROWS 行
+
+    $('submitBtn').addEventListener('click', handlePrimaryAction);
+    $('copyBtn').addEventListener('click', copySummaryText);
+    $('randomBtn').addEventListener('click', randomPickFood);
+    $('deckToggle').addEventListener('click', () => {
+        tap(6);
+        setDeckCollapsed(!$('foodGrid').classList.contains('is-collapsed'));
+    });
+
+    // 事件委托：节点重建后不必重新绑定。餐品是 <button>，Enter / 空格由浏览器处理
+    $('foodGrid').addEventListener('click', (e) => {
+        const item = e.target.closest('.food-item');
+        if (item) selectFood(Number(item.dataset.idx));
+    });
+    $('nameGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.name-btn');
+        if (btn) selectName(btn.dataset.name);
+    });
+    $('orderDetailList').addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-delete');
+        if (btn) cancelPersonalOrder(btn.dataset.name);
+    });
+
+    // 列数只在 900px 断点变化（2 列 ↔ 3 列），可见数量要重新同步；
+    // 列数变少时原本可见的选中项可能被挤出预览范围，要顺带清掉选择
+    const wide = matchMedia('(min-width: 900px)');
+    const onBreakpoint = () => {
+        applyPreviewCount();
+        if (state.selectedFoodIdx !== null
+            && $('foodGrid').classList.contains('is-collapsed')
+            && !visibleIndices().has(state.selectedFoodIdx)) {
+            setDeckCollapsed(true);
+        }
+    };
+    if (wide.addEventListener) wide.addEventListener('change', onBreakpoint);
+    else wide.addListener(onBreakpoint);   // 旧版 Safari
+
+    // 标签页在后台时不轮询；切回来立刻刷新一次
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchData(); });
+    setInterval(() => { if (!document.hidden && !state.polling) fetchData(); }, CONFIG.REFRESH_INTERVAL);
+    fetchData();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+})();
+
 </script>
 </body>
 </html>
