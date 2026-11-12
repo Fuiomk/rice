@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0b0711">
+    <!-- 在首次绘制前套用上次选的角色主题，避免先闪一下默认粉色 -->
+    <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
     <title>205点饭系统</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='4' y1='4' x2='44' y2='44'%3E%3Cstop offset='0' stop-color='%23ff91bd'/%3E%3Cstop offset='.55' stop-color='%23d9a2ff'/%3E%3Cstop offset='1' stop-color='%23ffe29a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='11' fill='%230b0711'/%3E%3Cg fill='none' stroke='url%28%23g%29' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 27c0-7.5 5.8-13 13.5-13s13.5 5.5 13.5 13z'/%3E%3Cpath d='M7 27h34a17 12 0 0 1-34 0z'/%3E%3Cpath d='M19 38.4v4h10v-4'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,6 +62,10 @@
     --gold: #ffe29a;   --gold-rgb: 255, 226, 154;
     --grad: linear-gradient(90deg, var(--pink), var(--lilac), var(--gold));
 
+    /* 强调色：跟随当前选中的角色（html[data-accent]），默认是博丽灵梦的粉 */
+    --accent: var(--pink);
+    --accent-rgb: var(--pink-rgb);
+
     /* 文字 */
     --ink: #f1ecf5;
     --ink-2: #a8a0b0;
@@ -94,6 +100,17 @@
 [data-kind="soup"]     { --ic-2: var(--cyan);  --ic-3: var(--pink); --tint: var(--cyan);  --tint-rgb: var(--cyan-rgb); }
 [data-kind="fry"]      { --ic-2: var(--pink);  --ic-3: var(--gold); --tint: var(--pink);  --tint-rgb: var(--pink-rgb); }
 [data-kind="dumpling"] { --ic-2: var(--lilac); --ic-3: var(--gold); --tint: var(--lilac); --tint-rgb: var(--lilac-rgb); }
+
+/* 角色主题：换强调色，同时换夜空光晕的底色。
+   用 data-accent 而不是 data-char：后者已经用在角色卡片上，同名会让卡片自己也被覆盖。 */
+[data-accent="reimu"]  { --accent: var(--pink);  --accent-rgb: var(--pink-rgb);  --bg-2: #2a1430; }
+[data-accent="cirno"]  { --accent: var(--cyan);  --accent-rgb: var(--cyan-rgb);  --bg-2: #10243a; }
+[data-accent="marisa"] { --accent: var(--gold);  --accent-rgb: var(--gold-rgb);  --bg-2: #2c2410; }
+[data-accent="yuyuko"] { --accent: var(--lilac); --accent-rgb: var(--lilac-rgb); --bg-2: #26143c; }
+
+/* 注册成颜色类型后背景光晕才能平滑过渡（不支持的浏览器会直接切换，不影响使用） */
+@property --bg-2 { syntax: '<color>'; inherits: true; initial-value: #25142c; }
+html { transition: --bg-2 .6s ease; }
 
 /* ---------- 2. 基础 ---------- */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -144,7 +161,7 @@ body::before {
 
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
-::selection { background: rgba(var(--pink-rgb), .3); }
+::selection { background: rgba(var(--accent-rgb), .3); }
 
 :focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
 
@@ -167,7 +184,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 .card {
-    --tone-rgb: var(--pink-rgb);
+    --tone-rgb: var(--accent-rgb);
     position: relative;
     margin-bottom: 16px;
     padding: 24px 20px;
@@ -186,9 +203,9 @@ a { color: inherit; text-decoration: none; }
     height: 1px;
     background: var(--grad);
     opacity: .55;
-    box-shadow: 0 0 14px rgba(var(--pink-rgb), .35);
+    box-shadow: 0 0 14px rgba(var(--accent-rgb), .35);
 }
-.card-order   { --tone-rgb: var(--pink-rgb); }
+.card-order   { --tone-rgb: var(--accent-rgb); }
 .card-summary { --tone-rgb: var(--gold-rgb); }
 .card-records { --tone-rgb: var(--lilac-rgb); }
 
@@ -328,7 +345,9 @@ a { color: inherit; text-decoration: none; }
     border: 1px solid var(--line);
     background: linear-gradient(160deg, #20132b, #0b0810);
     scroll-snap-align: start;
-    transition: border-color .22s ease, transform .22s ease;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
 }
 .char-card img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
 .char-card::after {
@@ -359,10 +378,17 @@ a { color: inherit; text-decoration: none; }
     box-shadow: 0 0 8px currentColor;
 }
 .char-card .name span { color: #fff; }
-.c-pink   { --c: var(--pink); }
-.c-cyan   { --c: var(--cyan); }
-.c-gold   { --c: var(--gold); }
-.c-purple { --c: var(--lilac); }
+.char-card img { filter: saturate(.75) brightness(.82); transition: filter .3s ease; }
+.char-card:active { transform: scale(.98); }
+.char-card[aria-pressed="true"] {
+    border-color: var(--c);
+    box-shadow: 0 0 0 1px var(--c), 0 0 26px rgba(var(--c-rgb), .32);
+}
+.char-card[aria-pressed="true"] img { filter: none; }
+.c-pink { --c: var(--pink); --c-rgb: var(--pink-rgb); }
+.c-cyan { --c: var(--cyan); --c-rgb: var(--cyan-rgb); }
+.c-gold { --c: var(--gold); --c-rgb: var(--gold-rgb); }
+.c-purple { --c: var(--lilac); --c-rgb: var(--lilac-rgb); }
 
 /* ---------- 5. 点餐表单 ---------- */
 .header { margin-bottom: 24px; text-align: center; }
@@ -370,7 +396,7 @@ a { color: inherit; text-decoration: none; }
     display: block;
     margin: 0 auto 8px;
     font-size: 58px;
-    filter: drop-shadow(0 0 18px rgba(var(--pink-rgb), .42));
+    filter: drop-shadow(0 0 18px rgba(var(--accent-rgb), .42));
 }
 .header h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: 4px; line-height: 1.25; }
 .header .subtitle { margin-top: 8px; font-size: .8rem; letter-spacing: 2px; color: var(--ink-2); }
@@ -393,7 +419,7 @@ a { color: inherit; text-decoration: none; }
     font-weight: 600;
     transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .12s ease;
 }
-.name-btn:hover { border-color: rgba(var(--pink-rgb), .4); }
+.name-btn:hover { border-color: rgba(var(--accent-rgb), .4); }
 .name-btn:active { transform: scale(.95); }
 .name-btn .nm { line-height: 1.2; }
 .name-btn .nf {
@@ -409,16 +435,16 @@ a { color: inherit; text-decoration: none; }
     position: absolute;
     top: 4px; right: 4px;
     font-size: 11px;
-    color: var(--pink);
+    color: var(--accent);
     stroke-width: 3;
     opacity: 0;
     transform: scale(.6);
     transition: opacity .16s ease, transform .16s var(--spring);
 }
 .name-btn.active {
-    border-color: var(--pink);
-    background: rgba(var(--pink-rgb), .14);
-    box-shadow: 0 0 18px rgba(var(--pink-rgb), .25);
+    border-color: var(--accent);
+    background: rgba(var(--accent-rgb), .14);
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), .25);
 }
 .name-btn.active .nb-check { opacity: 1; transform: scale(1); }
 
@@ -426,15 +452,15 @@ a { color: inherit; text-decoration: none; }
 .name-btn.taken { cursor: not-allowed; background: rgba(255, 255, 255, .02); border-color: transparent; opacity: .55; }
 .name-btn.taken:active { transform: none; }
 .name-btn.taken .nm { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
-.name-btn.taken .nf { color: var(--pink); }
+.name-btn.taken .nf { color: var(--accent); }
 .name-btn.taken::before {
     content: '';
     position: absolute;
     top: 6px; right: 6px;
     width: 4px; height: 4px;
     border-radius: 50%;
-    background: var(--pink);
-    box-shadow: 0 0 6px rgba(var(--pink-rgb), .5);
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(var(--accent-rgb), .5);
 }
 
 /* 菜单工具按钮（随机 / 展开） */
@@ -452,7 +478,7 @@ a { color: inherit; text-decoration: none; }
     color: var(--ink-2);
     transition: border-color .2s ease, color .2s ease;
 }
-.deck-toggle:hover { border-color: rgba(var(--pink-rgb), .4); color: var(--pink); }
+.deck-toggle:hover { border-color: rgba(var(--accent-rgb), .4); color: var(--accent); }
 .deck-toggle:active { transform: scale(.96); }
 .deck-toggle .ic { font-size: 13px; }
 .deck-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
@@ -598,13 +624,13 @@ a { color: inherit; text-decoration: none; }
     padding: 15px;
     letter-spacing: 2px;
     color: #fff;
-    background: linear-gradient(180deg, rgba(var(--pink-rgb), .22), rgba(var(--pink-rgb), .08));
-    border: 1px solid rgba(var(--pink-rgb), .45);
-    box-shadow: 0 0 32px rgba(var(--pink-rgb), .13), inset 0 1px 0 rgba(255, 255, 255, .08);
+    background: linear-gradient(180deg, rgba(var(--accent-rgb), .22), rgba(var(--accent-rgb), .08));
+    border: 1px solid rgba(var(--accent-rgb), .45);
+    box-shadow: 0 0 32px rgba(var(--accent-rgb), .13), inset 0 1px 0 rgba(255, 255, 255, .08);
 }
 .btn-submit:hover:not(:disabled) {
-    background: linear-gradient(180deg, rgba(var(--pink-rgb), .3), rgba(var(--pink-rgb), .12));
-    box-shadow: 0 0 34px rgba(var(--pink-rgb), .26), inset 0 1px 0 rgba(255, 255, 255, .1);
+    background: linear-gradient(180deg, rgba(var(--accent-rgb), .3), rgba(var(--accent-rgb), .12));
+    box-shadow: 0 0 34px rgba(var(--accent-rgb), .26), inset 0 1px 0 rgba(255, 255, 255, .1);
     transform: translateY(-1px);
 }
 .btn-submit:active:not(:disabled) { transform: scale(.99); }
@@ -616,12 +642,12 @@ a { color: inherit; text-decoration: none; }
     box-shadow: none;
 }
 .btn-submit.danger {
-    color: var(--pink);
+    color: var(--accent);
     background: transparent;
-    border-color: rgba(var(--pink-rgb), .4);
+    border-color: rgba(var(--accent-rgb), .4);
     box-shadow: none;
 }
-.btn-submit.danger:hover:not(:disabled) { background: rgba(var(--pink-rgb), .12); border-color: var(--pink); }
+.btn-submit.danger:hover:not(:disabled) { background: rgba(var(--accent-rgb), .12); border-color: var(--accent); }
 
 .btn-copy {
     display: flex;
@@ -729,7 +755,7 @@ td[colspan] { border-radius: 14px; background: transparent; }
     /* 刻意不加入场动画：列表每次轮询都会重建，入场动画会让记录每 15 秒闪一次 */
 }
 .order-row:hover { border-color: var(--line); }
-.order-row.is-mine { border-color: rgba(var(--pink-rgb), .4); background: rgba(var(--pink-rgb), .07); }
+.order-row.is-mine { border-color: rgba(var(--accent-rgb), .4); background: rgba(var(--accent-rgb), .07); }
 
 .order-icon {
     display: grid;
@@ -760,11 +786,11 @@ td[colspan] { border-radius: 14px; background: transparent; }
 .me-chip {
     padding: 0 7px;
     border-radius: 999px;
-    border: 1px solid rgba(var(--pink-rgb), .4);
+    border: 1px solid rgba(var(--accent-rgb), .4);
     font-size: .66rem;
     font-weight: 700;
     line-height: 1.6;
-    color: var(--pink);
+    color: var(--accent);
 }
 .order-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .order-price { font-size: .92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -780,7 +806,7 @@ td[colspan] { border-radius: 14px; background: transparent; }
     transition: background .2s ease, color .2s ease, border-color .2s ease;
 }
 .btn-delete .ic { stroke-width: 2.6; }
-.btn-delete:hover { background: var(--pink); border-color: var(--pink); color: #1a1020; }
+.btn-delete:hover { background: var(--accent); border-color: var(--accent); color: #1a1020; }
 
 /* 空状态：一张线稿 + 一句话，说明下一步 */
 .empty-state { padding: 26px 16px; text-align: center; }
@@ -814,7 +840,7 @@ td[colspan] { border-radius: 14px; background: transparent; }
 }
 .sb-title { display: block; font-weight: 700; color: var(--ink); }
 .sb-sub { font-size: .73rem; color: var(--ink-3); }
-.schedule-banner b { font-weight: 700; color: var(--pink); }
+.schedule-banner b { font-weight: 700; color: var(--accent); }
 .schedule-banner.is-open   { border-color: rgba(var(--cyan-rgb), .28); background: rgba(var(--cyan-rgb), .07); }
 .schedule-banner.is-open .sb-title { color: var(--cyan); }
 .schedule-banner.is-open .sb-icon  { color: var(--cyan); background: rgba(var(--cyan-rgb), .12); }
@@ -837,9 +863,9 @@ td[colspan] { border-radius: 14px; background: transparent; }
     width: min(340px, 100%);
     padding: 24px 22px 20px;
     border-radius: 20px;
-    border: 1px solid rgba(var(--pink-rgb), .4);
+    border: 1px solid rgba(var(--accent-rgb), .4);
     background: var(--panel-raised);
-    box-shadow: 0 0 0 1px rgba(var(--pink-rgb), .08), 0 24px 70px rgba(0, 0, 0, .7), 0 0 40px rgba(var(--pink-rgb), .1);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .08), 0 24px 70px rgba(0, 0, 0, .7), 0 0 40px rgba(var(--accent-rgb), .1);
     text-align: center;
     animation: modal-in .24s var(--spring);
 }
@@ -849,22 +875,22 @@ td[colspan] { border-radius: 14px; background: transparent; }
     width: 44px; height: 44px;
     margin: 0 auto 12px;
     border-radius: 50%;
-    border: 1px solid rgba(var(--pink-rgb), .3);
-    background: rgba(var(--pink-rgb), .1);
-    box-shadow: 0 0 20px rgba(var(--pink-rgb), .2);
+    border: 1px solid rgba(var(--accent-rgb), .3);
+    background: rgba(var(--accent-rgb), .1);
+    box-shadow: 0 0 20px rgba(var(--accent-rgb), .2);
     font-size: 20px;
-    color: var(--pink);
+    color: var(--accent);
 }
 .modal-title { font-size: .98rem; font-weight: 700; letter-spacing: 2px; }
 .modal-desc { margin-top: 7px; font-size: .82rem; line-height: 1.65; color: var(--ink-2); }
-.modal-desc b { font-weight: 700; color: var(--pink); }
+.modal-desc b { font-weight: 700; color: var(--accent); }
 .modal-actions { display: flex; gap: 9px; margin-top: 18px; }
 .modal-btn { flex: 1; padding: 12px; font-size: .86rem; letter-spacing: 1px; }
 .modal-btn:active { transform: scale(.98); }
 .modal-cancel { color: var(--ink-2); background: var(--fill-1); border: 1px solid var(--line); }
-.modal-cancel:hover { color: var(--ink); border-color: rgba(var(--pink-rgb), .4); }
-.modal-confirm { color: var(--pink); background: rgba(var(--pink-rgb), .14); border: 1px solid rgba(var(--pink-rgb), .45); }
-.modal-confirm:hover { background: rgba(var(--pink-rgb), .24); box-shadow: 0 0 22px rgba(var(--pink-rgb), .25); }
+.modal-cancel:hover { color: var(--ink); border-color: rgba(var(--accent-rgb), .4); }
+.modal-confirm { color: var(--accent); background: rgba(var(--accent-rgb), .14); border: 1px solid rgba(var(--accent-rgb), .45); }
+.modal-confirm:hover { background: rgba(var(--accent-rgb), .24); box-shadow: 0 0 22px rgba(var(--accent-rgb), .25); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
 
@@ -997,8 +1023,8 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     /* 四张人物卡铺满一行，不用横滑 */
     .char-row { overflow: visible; margin: 0; padding: 0; gap: 14px; }
     .char-card { flex: 1 1 0; }
-    .char-card:hover { border-color: rgba(var(--pink-rgb), .4); transform: translateY(-2px); }
-    .chars-head .hint { display: none; }
+    .char-card:hover { border-color: rgba(var(--c-rgb), .5); transform: translateY(-2px); }
+    .hint-swipe { display: none; }
     .hero-text { left: 26px; bottom: 20px; }
     .hero-text .title { font-size: 1.5rem; letter-spacing: 5px; }
     .hero-text .kicker { font-size: .7rem; }
@@ -1235,25 +1261,26 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     <section class="chars" aria-label="幻想乡人物">
         <div class="chars-head">
             <span class="kicker">CHARACTERS</span>
-            <span class="hint"><svg class="ic" aria-hidden="true"><use href="#i-swipe"/></svg>左右滑动</span>
+            <span class="hint"><svg class="ic hint-swipe" aria-hidden="true"><use href="#i-swipe"/></svg><span class="hint-swipe">左右滑动 · </span>点击角色换主题色</span>
         </div>
-        <div class="char-row">
-            <figure class="char-card c-pink">
-                <img src="../img/reimu.webp" alt="博丽灵梦" width="640" height="819" loading="lazy" decoding="async">
-                <figcaption class="name"><i aria-hidden="true"></i><span>博丽灵梦</span></figcaption>
-            </figure>
-            <figure class="char-card c-cyan">
-                <img src="../img/cirno.webp" alt="琪露诺" width="640" height="1034" loading="lazy" decoding="async">
-                <figcaption class="name"><i aria-hidden="true"></i><span>琪露诺</span></figcaption>
-            </figure>
-            <figure class="char-card c-gold">
-                <img src="../img/marisa.webp" alt="雾雨魔理沙" width="640" height="792" loading="lazy" decoding="async">
-                <figcaption class="name"><i aria-hidden="true"></i><span>雾雨魔理沙</span></figcaption>
-            </figure>
-            <figure class="char-card c-purple">
-                <img src="../img/yuyuko.webp" alt="西行寺幽幽子" width="640" height="934" loading="lazy" decoding="async">
-                <figcaption class="name"><i aria-hidden="true"></i><span>西行寺幽幽子</span></figcaption>
-            </figure>
+        <!-- 角色卡是按钮：点击切换整页强调色，aria-pressed 表示当前主题 -->
+        <div class="char-row" id="charRow" role="group" aria-label="选择主题角色">
+            <button type="button" class="char-card c-pink" data-char="reimu" aria-pressed="true">
+                <img src="../img/reimu.webp" alt="" width="640" height="819" loading="lazy" decoding="async">
+                <span class="name"><i aria-hidden="true"></i><span>博丽灵梦</span></span>
+            </button>
+            <button type="button" class="char-card c-cyan" data-char="cirno" aria-pressed="false">
+                <img src="../img/cirno.webp" alt="" width="640" height="1034" loading="lazy" decoding="async">
+                <span class="name"><i aria-hidden="true"></i><span>琪露诺</span></span>
+            </button>
+            <button type="button" class="char-card c-gold" data-char="marisa" aria-pressed="false">
+                <img src="../img/marisa.webp" alt="" width="640" height="792" loading="lazy" decoding="async">
+                <span class="name"><i aria-hidden="true"></i><span>雾雨魔理沙</span></span>
+            </button>
+            <button type="button" class="char-card c-purple" data-char="yuyuko" aria-pressed="false">
+                <img src="../img/yuyuko.webp" alt="" width="640" height="934" loading="lazy" decoding="async">
+                <span class="name"><i aria-hidden="true"></i><span>西行寺幽幽子</span></span>
+            </button>
         </div>
     </section>
 
@@ -1355,7 +1382,7 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
 /* =====================================================================
    205 点饭系统 · 逻辑
    目录：1 配置  2 工具  3 状态  4 接口  5 提示与弹窗  6 餐品格子
-         7 名字与提交  8 汇总与记录  9 时段与同步  10 核心流程  11 初始化
+         7 名字与提交  8 汇总与记录  9 时段与同步  10 核心流程  11 角色主题  12 初始化
    ===================================================================== */
 
 /* ---------- 1. 配置 ---------- */
@@ -2081,9 +2108,34 @@ function copySummaryText() {
     }
 }
 
-/* ---------- 11. 初始化 ---------- */
+/* ---------- 11. 角色主题 ---------- */
+// 点角色卡切换整页强调色（CSS 里的 html[data-accent]），选择记在 localStorage。
+// 首次绘制前的套用由 <head> 里的内联脚本完成，这里只负责同步按钮状态和响应点击。
+const CHAR_IDS = ['reimu', 'cirno', 'marisa', 'yuyuko'];
+
+function applyCharTheme(id) {
+    document.documentElement.dataset.accent = id;
+    document.querySelectorAll('#charRow .char-card').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.char === id));
+    });
+}
+
+function initCharTheme() {
+    const saved = store.get('charTheme');
+    applyCharTheme(CHAR_IDS.includes(saved) ? saved : 'reimu');
+    $('charRow').addEventListener('click', (e) => {
+        const btn = e.target.closest('.char-card');
+        if (!btn || btn.dataset.char === document.documentElement.dataset.accent) return;
+        applyCharTheme(btn.dataset.char);
+        store.set('charTheme', btn.dataset.char);
+        tap(8);
+    });
+}
+
+/* ---------- 12. 初始化 ---------- */
 function init() {
     initModal();
+    initCharTheme();
     renderFoodGrid();
     renderNameGrid();          // 名字不依赖网络，先画出来，断网时也能看到
     setDeckCollapsed(true);    // 菜单默认折叠：只展示前 PREVIEW_ROWS 行
