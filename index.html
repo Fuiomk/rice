@@ -1,577 +1,930 @@
-<!doctype html>
-<html lang="zh-CN">
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
-<title>幻想乡 · 弹幕演舞</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./src/gensokyo.css">
-<style>
-:root{--pink:#ff8fbd;--cyan:#8deaff;--gold:#ffe29a;--bg:#05050b;--accent:#ff8fbd;--accent-rgb:255,145,189}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#eee;font-family:"Segoe UI","Noto Sans SC",sans-serif}
-button{font:inherit}
-.gensokyo-petals{z-index:11}
-#app{position:fixed;inset:0;z-index:1;background:radial-gradient(circle at 50% 15%,#25142c 0,#0b0711 42%,#030308 100%)}
-#game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 310px;opacity:1;pointer-events:auto;transition:opacity .25s}
-#game.active{opacity:1;pointer-events:auto}
-#stageWrap{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#120a1b 0,#030308 75%)}
-canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78vw * 1.282));max-width:900px;max-height:100vh;aspect-ratio:0.78;border-left:1px solid #ff91bd28;border-right:1px solid #ff91bd28;box-shadow:0 0 42px #ff91bd14;background:#05050b;touch-action:none}
-#hud{position:absolute;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;pointer-events:none;font-size:12px;text-shadow:0 2px 5px #000}
-.hudCol{display:flex;gap:16px;align-items:center}.label{color:#9d96a4}.value{color:#fff}.pink{color:var(--pink)}.cyan{color:var(--cyan)}.gold{color:var(--gold)}
-#bossHud{position:absolute;left:13%;right:13%;top:40px;pointer-events:none;text-align:center}
-#bossName{font-size:10px;letter-spacing:4px;color:#f5d9e8;text-shadow:0 1px 5px #000}
-#bossBar{height:5px;margin-top:7px;border-radius:5px;background:#ffffff13;overflow:hidden;box-shadow:0 0 12px #ff78ae22}
-#bossBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5b94,#d9a2ff,#ffdf9a);transition:width .08s}
-#spellTimer{font-size:10px;color:#b9afba;margin-top:5px}
-#side{position:relative;padding:22px 20px;background:linear-gradient(180deg,#0b0810f2,#07060cf2);border-left:1px solid #ffffff10;box-shadow:-20px 0 70px #0006;overflow:auto}
-#side h1{font-size:15px;letter-spacing:4px;margin:0 0 4px}
-#side .sub{font-size:10px;color:#8f8792;letter-spacing:2px;margin-bottom:22px}
-.panel{border:1px solid #ffffff12;background:#ffffff05;border-radius:15px;padding:13px;margin-bottom:11px}
-.panel h2{font-size:10px;letter-spacing:3px;color:#d9ccd9;margin:0 0 10px}
-.stat{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a9a1ac;padding:4px 0}.stat b{color:#fff;font-weight:600}
-.bar{height:5px;background:#ffffff0e;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--pink)}
-#powerBar i{background:var(--gold)}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px}.key{border:1px solid #ffffff14;background:#ffffff06;border-radius:8px;padding:6px;color:#bdb4c0;font-size:10px}.key b{color:#fff}
-.action{width:100%;border:1px solid #ffffff16;background:#ffffff08;color:#eee;border-radius:10px;padding:9px;margin-top:7px;cursor:pointer}.action:hover{background:#ff91bd16;border-color:#ff91bd44}
-#startScreen,#pauseScreen,#resultScreen{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#020207bb;backdrop-filter:blur(7px)}
-.overlayBox{position:relative;overflow:hidden;width:min(520px,90vw);padding:26px 28px 24px;border:1px solid #ff91bd38;border-radius:24px;background:linear-gradient(180deg,rgba(18,12,28,.96),rgba(9,6,15,.96));box-shadow:0 30px 100px #000,0 0 40px #ff91bd18}
-.overlay-banner{margin:-26px -28px 18px;height:86px;background:linear-gradient(to bottom,rgba(11,8,18,.25),rgba(11,8,18,.95)),url("./img/intro.webp") center 32%/cover no-repeat;display:flex;align-items:flex-end;justify-content:space-between;padding:10px 22px;border-bottom:1px solid #ffffff10}
-.overlay-emblem{width:46px;height:46px;border-radius:50%;border:1.5px solid #ff91bd99;box-shadow:0 0 18px #ff91bd44;overflow:hidden;background:#140f1d}
-.overlay-emblem img{width:100%;height:100%;object-fit:cover;display:block}
-.overlayBox h2{font-size:24px;letter-spacing:4px;margin:0 0 8px;font-family:"Noto Serif SC","Songti SC",serif}
-.overlayBox p{font-size:12px;color:#b4aab8;line-height:1.85}
-.jp-divider{display:flex;align-items:center;gap:10px;margin:14px 0 8px;color:#ff91bd88;font-size:10px;letter-spacing:3px}
-.jp-divider::before,.jp-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#ff91bd44,transparent)}
-.portal-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #ffffff10}
-.portal-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid #ffffff16;background:#ffffff08;color:#d8cfe0;text-decoration:none;font-size:11px;font-weight:600;transition:border-color .2s,color .2s,background .2s}
-.portal-chip:hover{border-color:#ff91bd77;color:#ff91bd;background:#ff91bd14}
-.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0}.modeBtn{padding:12px 8px;border-radius:11px;border:1px solid #ffffff15;background:#ffffff07;color:#ddd;cursor:pointer;font-size:11px}.modeBtn.active{border-color:#ff91bd77;background:#ff91bd14;color:#fff}
-.primary{border:1px solid #ff91bd66;background:#ff91bd19;color:#fff;border-radius:999px;padding:11px 26px;cursor:pointer}.primary:hover{background:#ff91bd2b;box-shadow:0 0 30px #ff91bd1f}
-#resultScreen,#pauseScreen{display:none}
-#mobileHint,#mobileBomb{display:none}
-@media(max-width:850px){
- #game{grid-template-columns:1fr}#side{display:none}
- canvas{width:min(78vw,100vh * .78);height:min(100vh,78vw * 1.282)}
- #mobileHint{display:block;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:#ffffff55;pointer-events:none;white-space:nowrap}
- #mobileBomb{display:block;position:absolute;right:14px;bottom:28px;z-index:5;padding:9px 14px;border-radius:999px;border:1px solid #ffe29a66;background:#140f1cdd;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;backdrop-filter:blur(6px)}
- #mobileBomb:active{transform:scale(.94)}
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0711">
+    <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
+    <title>幻想乡 · Dream Portal</title>
+    <meta name="description" content="幻想乡门户 — 205 点饭系统、弹幕演舞 STG 与 fuiomk 个人终端。">
+    <link rel="icon" href="./img/intro.webp" type="image/webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./src/gensokyo.css">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-0: #030308;
+            --bg-1: #0b0711;
+            --bg-2: #2a1430;
+
+            --pink: #ff91bd;   --pink-rgb: 255, 145, 189;
+            --lilac: #d9a2ff;  --lilac-rgb: 217, 162, 255;
+            --cyan: #8deaff;   --cyan-rgb: 141, 234, 255;
+            --gold: #ffe29a;   --gold-rgb: 255, 226, 154;
+            --grad: linear-gradient(90deg, var(--pink), var(--lilac), var(--gold));
+
+            --accent: var(--pink);
+            --accent-rgb: var(--pink-rgb);
+
+            --ink: #f4eff8;
+            --ink-2: #ada4b8;
+            --ink-3: #837a8e;
+
+            --panel: rgba(14, 10, 22, 0.84);
+            --panel-solid: #0e0a16;
+            --line: rgba(255, 255, 255, 0.08);
+            --ease: cubic-bezier(.22, 1, .36, 1);
+        }
+
+        [data-accent="reimu"]  { --accent: var(--pink);  --accent-rgb: var(--pink-rgb);  --bg-2: #2a1430; }
+        [data-accent="cirno"]  { --accent: var(--cyan);  --accent-rgb: var(--cyan-rgb);  --bg-2: #10243a; }
+        [data-accent="marisa"] { --accent: var(--gold);  --accent-rgb: var(--gold-rgb);  --bg-2: #2c2410; }
+        [data-accent="yuyuko"] { --accent: var(--lilac); --accent-rgb: var(--lilac-rgb); --bg-2: #26143c; }
+
+        @property --bg-2 { syntax: '<color>'; inherits: true; initial-value: #2a1430; }
+        html { scroll-behavior: smooth; transition: --bg-2 .6s ease; }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: radial-gradient(circle at 50% 10%, var(--bg-2) 0%, var(--bg-1) 44%, var(--bg-0) 100%);
+            background-attachment: fixed;
+            color: var(--ink);
+            font-family: 'Noto Sans SC', 'Segoe UI', sans-serif;
+            line-height: 1.65;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px);
+            background-size: 38px 38px;
+            -webkit-mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
+            mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
+        }
+        a { color: inherit; text-decoration: none; }
+        button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        /* 顶部吸顶导航栏 */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: rgba(9, 6, 15, 0.72);
+            border-bottom: 1px solid var(--line);
+        }
+        .header-inner {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 10px max(16px, env(safe-area-inset-left));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid rgba(var(--accent-rgb), 0.65);
+            box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.3);
+        }
+        .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+        .brand-title {
+            font-family: 'Noto Serif SC', 'Songti SC', serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        .brand-domain {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--ink-3);
+        }
+
+        /* 主容器 */
+        .page-main {
+            position: relative;
+            z-index: 1;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
+            display: flex;
+            flex-direction: column;
+            gap: 34px;
+        }
+
+        /* Section 1: 英雄封面舞台 */
+        .hero-stage {
+            position: relative;
+            overflow: hidden;
+            border-radius: 26px;
+            border: 1px solid rgba(var(--accent-rgb), 0.24);
+            background: linear-gradient(135deg, rgba(20, 12, 32, 0.9), rgba(9, 7, 15, 0.94));
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            padding: 34px 30px;
+        }
+        .hero-backdrop {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.2;
+            filter: blur(22px) saturate(1.2);
+            transform: scale(1.08);
+            background-size: cover;
+            background-position: center 25%;
+            transition: background-image .4s ease, opacity .4s ease;
+        }
+        .hero-watermark {
+            position: absolute;
+            right: 26px;
+            top: 20px;
+            z-index: 0;
+            pointer-events: none;
+            writing-mode: vertical-rl;
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(3.4rem, 7vw, 5.4rem);
+            font-weight: 900;
+            letter-spacing: 10px;
+            color: rgba(255, 255, 255, 0.035);
+            user-select: none;
+        }
+        .hero-grid {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+            gap: 30px;
+            align-items: center;
+        }
+
+        .hero-kicker-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .kicker-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--gold);
+            background: rgba(255, 226, 154, 0.09);
+            border: 1px solid rgba(255, 226, 154, 0.28);
+        }
+        .hero-title {
+            font-family: 'Noto Serif SC', 'Songti SC', serif;
+            font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+            font-weight: 900;
+            line-height: 1.16;
+            letter-spacing: 3px;
+            margin-bottom: 14px;
+        }
+        .hero-title .accent-grad {
+            background: var(--grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-desc {
+            font-size: 0.94rem;
+            color: var(--ink-2);
+            max-width: 520px;
+            line-height: 1.8;
+            margin-bottom: 18px;
+        }
+
+        /* 205 实时点单胶囊 */
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--ink);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line);
+            margin-bottom: 22px;
+            transition: border-color .2s ease, background .2s ease, transform .15s ease;
+        }
+        .live-pill:hover {
+            border-color: rgba(var(--accent-rgb), 0.5);
+            background: rgba(var(--accent-rgb), 0.1);
+            transform: translateY(-1px);
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--ink-3);
+            flex-shrink: 0;
+        }
+        .live-pill[data-state="open"] .live-dot {
+            background: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan);
+        }
+        .live-pill[data-state="closed"] .live-dot {
+            background: var(--pink);
+            box-shadow: 0 0 10px var(--pink);
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .cta-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            transition: transform .16s ease, box-shadow .22s ease, background .22s ease, border-color .22s ease;
+        }
+        .cta-btn:active { transform: scale(0.97); }
+        .cta-primary {
+            color: #fff;
+            background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.12));
+            border: 1px solid rgba(var(--accent-rgb), 0.55);
+            box-shadow: 0 6px 26px rgba(var(--accent-rgb), 0.22);
+        }
+        .cta-primary:hover {
+            background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.38), rgba(var(--accent-rgb), 0.18));
+            box-shadow: 0 8px 34px rgba(var(--accent-rgb), 0.34);
+            transform: translateY(-2px);
+        }
+        .cta-secondary {
+            color: var(--ink);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .cta-secondary:hover {
+            border-color: rgba(var(--accent-rgb), 0.5);
+            color: var(--accent);
+            transform: translateY(-2px);
+        }
+
+        /* 右侧立绘框 */
+        .hero-art-frame {
+            position: relative;
+            aspect-ratio: 4 / 5;
+            max-width: 390px;
+            width: 100%;
+            margin: 0 auto;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid rgba(var(--accent-rgb), 0.38);
+            background: #120c1d;
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 38px rgba(var(--accent-rgb), 0.16);
+        }
+        .hero-art-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
+            transition: transform .5s var(--ease), opacity .3s ease;
+        }
+        .hero-art-frame:hover img { transform: scale(1.03); }
+        .hero-art-frame::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(to top, rgba(6, 4, 12, 0.94) 0%, rgba(6, 4, 12, 0.35) 38%, transparent 72%);
+        }
+        .hero-art-caption {
+            position: absolute;
+            left: 18px;
+            right: 18px;
+            bottom: 16px;
+            z-index: 2;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .art-name {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 2px;
+        }
+        .art-sub {
+            font-size: 0.74rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* 区块标题 */
+        .sec-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .sec-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.28rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+        .sec-sub {
+            font-size: 0.76rem;
+            color: var(--ink-3);
+            letter-spacing: 1px;
+        }
+
+        /* Section 2: 4 张传送门卡片 */
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .portal-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 20px;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+            transition: transform .25s var(--ease), border-color .25s ease, box-shadow .25s ease;
+        }
+        .portal-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(var(--accent-rgb), 0.5);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6), 0 0 28px rgba(var(--accent-rgb), 0.14);
+        }
+        .portal-art {
+            position: relative;
+            height: 156px;
+            overflow: hidden;
+            background: #140f1e;
+        }
+        .portal-art img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 22%;
+            display: block;
+            filter: saturate(0.9) brightness(0.88);
+            transition: transform .45s var(--ease), filter .3s ease;
+        }
+        .portal-card:hover .portal-art img {
+            transform: scale(1.06);
+            filter: saturate(1.05) brightness(0.96);
+        }
+        .portal-art::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, var(--panel-solid) 0%, rgba(14, 10, 22, 0.25) 55%, transparent 100%);
+        }
+        .portal-seal-pos {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 2;
+        }
+        .portal-body {
+            padding: 16px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex: 1;
+        }
+        .portal-tag {
+            align-self: flex-start;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            color: var(--accent);
+            background: rgba(var(--accent-rgb), 0.12);
+            border: 1px solid rgba(var(--accent-rgb), 0.28);
+        }
+        .portal-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: #fff;
+        }
+        .portal-desc {
+            font-size: 0.83rem;
+            color: var(--ink-2);
+            line-height: 1.65;
+        }
+        .portal-enter {
+            margin-top: auto;
+            padding-top: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 1px;
+        }
+
+        /* Section 3: 角色画廊与对话气泡 */
+        .gallery-section {
+            border-radius: 24px;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            padding: 24px;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+        }
+        .gallery-row {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .gal-card {
+            position: relative;
+            aspect-ratio: 3 / 4;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            background: #140f1f;
+            text-align: left;
+            transition: transform .22s var(--ease), border-color .22s ease, box-shadow .22s ease;
+        }
+        .gal-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
+            filter: saturate(0.76) brightness(0.8);
+            transition: filter .25s ease, transform .35s var(--ease);
+        }
+        .gal-card:hover { transform: translateY(-3px); border-color: rgba(var(--c-rgb), 0.55); }
+        .gal-card:hover img { filter: saturate(0.95) brightness(0.94); transform: scale(1.04); }
+        .gal-card[aria-pressed="true"] {
+            border-color: var(--c);
+            box-shadow: 0 0 0 1px var(--c), 0 0 24px rgba(var(--c-rgb), 0.3);
+        }
+        .gal-card[aria-pressed="true"] img { filter: none; }
+        .gal-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(to top, rgba(6, 4, 12, 0.92) 0%, transparent 62%);
+        }
+        .gal-meta {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            bottom: 9px;
+            z-index: 2;
+        }
+        .gal-name {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        .gal-role {
+            display: block;
+            font-size: 0.66rem;
+            color: var(--c);
+            font-weight: 600;
+        }
+        .c-pink   { --c: var(--pink);  --c-rgb: var(--pink-rgb); }
+        .c-cyan   { --c: var(--cyan);  --c-rgb: var(--cyan-rgb); }
+        .c-gold   { --c: var(--gold);  --c-rgb: var(--gold-rgb); }
+        .c-purple { --c: var(--lilac); --c-rgb: var(--lilac-rgb); }
+
+        .portal-dialogue {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 1px solid rgba(var(--accent-rgb), 0.3);
+            background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.1), rgba(14, 10, 22, 0.88) 70%);
+            text-align: left;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        .portal-dialogue:hover {
+            border-color: rgba(var(--accent-rgb), 0.55);
+            box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.15);
+        }
+        .pd-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center 22%;
+            border: 1.5px solid rgba(var(--accent-rgb), 0.68);
+            flex-shrink: 0;
+        }
+        .pd-body { flex: 1; min-width: 0; }
+        .pd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; flex-wrap: wrap; }
+        .pd-name { font-family: 'Noto Serif SC', serif; font-size: 0.86rem; font-weight: 700; color: var(--accent); }
+        .pd-hint { font-size: 0.68rem; color: var(--ink-3); }
+        .pd-line { font-size: 0.84rem; color: var(--ink); }
+
+        .site-footer {
+            text-align: center;
+            font-size: 0.76rem;
+            color: var(--ink-3);
+            padding-top: 8px;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 880px) {
+            .hero-stage { padding: 24px 18px; }
+            .hero-grid { grid-template-columns: 1fr; gap: 22px; }
+            .hero-art-frame { aspect-ratio: 4 / 3; max-width: 100%; }
+            .portal-grid { grid-template-columns: 1fr; }
+            .gallery-row {
+                display: flex;
+                overflow-x: auto;
+                scrollbar-width: none;
+                scroll-snap-type: x proximity;
+                padding-bottom: 4px;
+            }
+            .gallery-row::-webkit-scrollbar { display: none; }
+            .gal-card { flex: 0 0 132px; scroll-snap-align: start; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
 </head>
 <body>
-<div id="app">
-  <div id="game">
-    <div id="stageWrap">
-      <canvas id="cv" width="700" height="900"></canvas>
-      <div id="hud">
-        <div class="hudCol"><span class="label">SCORE</span><span id="score" class="value">00000000</span><span class="label">HI</span><span id="hi" class="value">00000000</span></div>
-        <div class="hudCol"><span class="pink" id="lives">♥♥♥</span><span class="gold" id="bombs">☆ ☆ ☆</span><span class="cyan" id="graze">GRAZE 000</span></div>
-      </div>
-      <div id="bossHud"><div id="bossName"></div><div id="bossBar"><i></i></div><div id="spellTimer"></div></div>
-      <button id="mobileBomb" type="button">BOMB ☆</button>
-      <div id="mobileHint">触屏拖动移动并自动射击 · 点击 BOMB 释放 · 键盘 WASD / Z / X</div>
 
-      <div id="startScreen">
-        <div class="overlayBox jp-card-deco">
-          <div class="overlay-banner">
-            <div class="overlay-emblem"><img src="./img/reimu-avatar.webp" alt=""></div>
-            <span class="jp-seal">弾幕演舞</span>
-          </div>
-          <h2>幻想乡 · 弹幕演舞</h2>
-          <p>博丽结界之夜，单文件 STG 弹幕演舞。资源从 <code>./th_res/</code> 加载。<br>固定 Pattern、擦弹、残机、Bomb、道中、Boss 符卡与和风魔方阵演舞。</p>
-          <div class="jp-divider">❖ SELECT MODE ❖</div>
-          <div class="modes">
-            <button class="modeBtn active" data-mode="stage">道中</button>
-            <button class="modeBtn" data-mode="free">自由</button>
-            <button class="modeBtn" data-mode="boss">符卡战</button>
-          </div>
-          <button class="primary" id="startBtn">开启演舞</button>
-          <div class="portal-links">
-            <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
-            <a class="portal-chip" href="./src/admin.html">🏮 后台御札</a>
-            <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
-          </div>
-        </div>
-      </div>
-      <div id="pauseScreen"><div class="overlayBox jp-card-deco"><h2>PAUSE · 结界暂歇</h2><p>按 ESC 或点击下方按钮继续演舞。</p><button class="primary" id="resumeBtn">继续</button></div></div>
-      <div id="resultScreen"><div class="overlayBox jp-card-deco"><h2 id="resultTitle">MISS</h2><p id="resultText"></p><button class="primary" id="retryBtn">再来一次</button></div></div>
+<header class="site-header">
+    <div class="header-inner">
+        <a class="brand" href="./index.html">
+            <img class="brand-avatar" src="./img/intro-avatar.webp" alt="幻想乡">
+            <span class="brand-text">
+                <span class="brand-title">幻想乡 · 夜樱门户</span>
+                <span class="brand-domain">yukiom.us.ci</span>
+            </span>
+        </a>
+        <nav class="gensokyo-nav" aria-label="幻想乡全站导航">
+            <a class="gnav-link is-active" href="./index.html"><span class="gnav-dot"></span>主站</a>
+            <a class="gnav-link" href="./src/main.html"><span class="gnav-dot"></span>205点饭</a>
+            <a class="gnav-link" href="./game.html"><span class="gnav-dot"></span>弹幕演舞</a>
+            <a class="gnav-link" href="./src/admin.html"><span class="gnav-dot"></span>后台御札</a>
+            <a class="gnav-link" href="./Web/intro.html"><span class="gnav-dot"></span>个人终端</a>
+        </nav>
     </div>
+</header>
 
-    <aside id="side">
-      <h1 class="serif-title">幻想乡 · 演舞</h1><div class="sub">GENSOKYO DANMAKU ENGINE</div>
-      <div class="panel">
-        <h2>GENSOKYO PORTAL</h2>
-        <div class="portal-links" style="margin-top:0;padding-top:0;border-top:0">
-          <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
-          <a class="portal-chip" href="./src/admin.html">🏮 后台御札</a>
-          <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>PLAYER</h2>
-        <div class="stat"><span>POWER</span><b id="powerText">1.00</b></div><div class="bar" id="powerBar"><i></i></div>
-        <div class="stat"><span>POSITION</span><b id="posText">350 / 760</b></div>
-        <div class="stat"><span>FOCUS</span><b id="focusText">OFF</b></div>
-      </div>
-      <div class="panel">
-        <h2>STAGE</h2>
-        <div class="stat"><span>MODE</span><b id="modeText">道中</b></div>
-        <div class="stat"><span>TIME</span><b id="timeText">00:00</b></div>
-        <div class="stat"><span>PHASE</span><b id="phaseText">1</b></div>
-      </div>
-      <div class="panel">
-        <h2>CONTROL</h2>
-        <div class="keys">
-          <div class="key"><b>WASD</b><br>移动</div><div class="key"><b>SHIFT</b><br>低速 / 判定点</div>
-          <div class="key"><b>Z</b><br>射击</div><div class="key"><b>X</b><br>Bomb</div>
-          <div class="key"><b>ESC</b><br>暂停</div><div class="key"><b>R</b><br>重开</div>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>RESOURCE MAP</h2>
-        <div class="stat"><span>PLAYER</span><b>th_res/pl00/pl00.png</b></div>
-        <div class="stat"><span>SHOT</span><b>se_gun00.wav</b></div>
-        <div class="stat"><span>GRAZE</span><b>se_graze.wav</b></div>
-        <div class="stat"><span>DAMAGE</span><b>se_damage00.wav</b></div>
-        <div class="stat"><span>DEAD</span><b>se_pldead00.wav</b></div>
-      </div>
-    </aside>
-  </div>
-</div>
+<main class="page-main">
+    <!-- 1. 英雄封面 -->
+    <section class="hero-stage jp-card-deco">
+        <div class="hero-backdrop" id="heroBackdrop" style="background-image:url('./img/intro.webp')"></div>
+        <div class="hero-watermark" aria-hidden="true">幻想郷</div>
+        <div class="hero-grid">
+            <div class="hero-copy">
+                <div class="hero-kicker-row">
+                    <span class="kicker-pill">❖ GENSOKYO · DREAM PORTAL</span>
+                    <span class="jp-seal" id="heroSeal">红魔</span>
+                </div>
+                <h1 class="hero-title">
+                    幻想乡<br>
+                    <span class="accent-grad">夜樱与结界之扉</span>
+                </h1>
+                <p class="hero-desc">
+                    欢迎来到 205 寝室点饭与东方二次元小站。这里集合了实时同步的寝室点饭系统、60fps 单文件东方弹幕演舞，以及个人开发终端。
+                </p>
+                <a class="live-pill" id="liveOrderPill" href="./src/main.html" data-state="loading">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span id="liveOrderText">正在感知博丽结界点单状态…</span>
+                </a>
+                <div class="hero-actions">
+                    <a class="cta-btn cta-primary" href="./src/main.html">🍚 进入 205 点饭</a>
+                    <a class="cta-btn cta-secondary" href="./game.html">✨ 开启弹幕演舞</a>
+                </div>
+            </div>
 
+            <div class="hero-art-frame">
+                <img id="heroArtImg" src="./img/intro.webp" alt="幻想乡封面立绘">
+                <div class="hero-art-caption">
+                    <div>
+                        <div class="art-name" id="heroArtName">芙兰朵露 · 斯卡蕾特</div>
+                        <div class="art-sub" id="heroArtSub">红魔馆地下室的恶魔之妹</div>
+                    </div>
+                    <span class="jp-seal" id="heroArtSeal">紅魔</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. 四大传送门 -->
+    <section aria-label="站点入口">
+        <div class="sec-head">
+            <h2 class="sec-title"><span>❖</span> 结界传送门</h2>
+            <span class="sec-sub">PORTAL DIRECTORY</span>
+        </div>
+        <div class="portal-grid">
+            <a class="portal-card jp-card-deco" href="./src/main.html">
+                <div class="portal-art">
+                    <img src="./img/yuyuko.webp" alt="205 点饭系统" loading="lazy">
+                    <span class="jp-seal portal-seal-pos">点餐</span>
+                </div>
+                <div class="portal-body">
+                    <span class="portal-tag">实时同步 · 抽签选菜</span>
+                    <div class="portal-title">205 点饭系统</div>
+                    <p class="portal-desc">手机打开选名字、挑菜品、一键提交与撤销。支持四角色主题色切换、御神签抽签和实时汇总。</p>
+                    <span class="portal-enter">前往点饭 →</span>
+                </div>
+            </a>
+
+            <a class="portal-card jp-card-deco" href="./game.html">
+                <div class="portal-art">
+                    <img src="./img/reimu.webp" alt="幻想乡弹幕演舞" style="transform:scale(1.1)" loading="lazy">
+                    <span class="jp-seal portal-seal-pos">演舞</span>
+                </div>
+                <div class="portal-body">
+                    <span class="portal-tag">60FPS STG · 符卡战</span>
+                    <div class="portal-title">幻想乡 · 弹幕演舞</div>
+                    <p class="portal-desc">支持道中波次、自由练习与红魔馆 Boss 符卡战。自带擦弹、阴阳玉火力升级、Bomb 消弹与触屏操作。</p>
+                    <span class="portal-enter">启动演舞 →</span>
+                </div>
+            </a>
+
+            <a class="portal-card jp-card-deco" href="./src/admin.html">
+                <div class="portal-art">
+                    <img src="./img/cirno.webp" alt="后台管理御札" loading="lazy">
+                    <span class="jp-seal portal-seal-pos">管理</span>
+                </div>
+                <div class="portal-body">
+                    <span class="portal-tag">报单汇总 · 时段控制</span>
+                    <div class="portal-title">后台管理御札</div>
+                    <p class="portal-desc">管饭同学专用控制台：一键复制老板报单、催单还没点的人、代点补单、设置定时开关与近期账单统计。</p>
+                    <span class="portal-enter">打开后台 →</span>
+                </div>
+            </a>
+
+            <a class="portal-card jp-card-deco" href="./Web/intro.html">
+                <div class="portal-art">
+                    <img src="./img/marisa.webp" alt="fuiomk 个人终端" loading="lazy">
+                    <span class="jp-seal portal-seal-pos">端末</span>
+                </div>
+                <div class="portal-body">
+                    <span class="portal-tag">KOTLIN · DEV WORKSPACE</span>
+                    <div class="portal-title">fuiomk 个人终端</div>
+                    <p class="portal-desc">仿终端风格的个人简介空间，展示 Kotlin / Spring Boot 技术栈、开发理念与随想记录。</p>
+                    <span class="portal-enter">进入终端 →</span>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <!-- 3. 幻想乡主题角色画廊 -->
+    <section class="gallery-section jp-card-deco" aria-label="角色主题画廊">
+        <div class="sec-head">
+            <h2 class="sec-title"><span>🌸</span> 主题角色共鸣</h2>
+            <span class="sec-sub">点击切换全站主题配色与飘落粒子</span>
+        </div>
+        <div class="gallery-row" id="galleryRow" role="group" aria-label="选择主题角色">
+            <button type="button" class="gal-card c-pink" data-hero="flandre" data-accent="reimu" aria-pressed="true">
+                <img src="./img/intro.webp" alt="芙兰朵露" loading="lazy">
+                <span class="gal-meta"><span class="gal-name">芙兰朵露</span><span class="gal-role">红魔之夜</span></span>
+            </button>
+            <button type="button" class="gal-card c-pink" data-hero="reimu" data-accent="reimu" aria-pressed="false">
+                <img src="./img/reimu.webp" alt="博丽灵梦" style="transform:scale(1.1)" loading="lazy">
+                <span class="gal-meta"><span class="gal-name">博丽灵梦</span><span class="gal-role">夜樱巫女</span></span>
+            </button>
+            <button type="button" class="gal-card c-cyan" data-hero="cirno" data-accent="cirno" aria-pressed="false">
+                <img src="./img/cirno.webp" alt="琪露诺" loading="lazy">
+                <span class="gal-meta"><span class="gal-name">琪露诺</span><span class="gal-role">雾湖冰晶</span></span>
+            </button>
+            <button type="button" class="gal-card c-gold" data-hero="marisa" data-accent="marisa" aria-pressed="false">
+                <img src="./img/marisa.webp" alt="雾雨魔理沙" loading="lazy">
+                <span class="gal-meta"><span class="gal-name">雾雨魔理沙</span><span class="gal-role">星尘魔炮</span></span>
+            </button>
+            <button type="button" class="gal-card c-purple" data-hero="yuyuko" data-accent="yuyuko" aria-pressed="false">
+                <img src="./img/yuyuko.webp" alt="西行寺幽幽子" loading="lazy">
+                <span class="gal-meta"><span class="gal-name">西行寺幽幽子</span><span class="gal-role">幽冥夜蝶</span></span>
+            </button>
+        </div>
+
+        <button type="button" class="portal-dialogue" id="portalDialogue" aria-label="点击切换角色台词">
+            <img class="pd-avatar" id="pdAvatar" src="./img/intro-avatar.webp" alt="">
+            <div class="pd-body">
+                <div class="pd-head">
+                    <span class="pd-name" id="pdName">芙兰朵露 · 斯卡蕾特</span>
+                    <span class="pd-hint">点击切换台词</span>
+                </div>
+                <div class="pd-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～」</div>
+            </div>
+            <span class="jp-seal" id="pdSeal">紅魔</span>
+        </button>
+    </section>
+
+    <footer class="site-footer">
+        幻想乡夜樱门户 · 205 点饭系统 &amp; 弹幕演舞<br>
+        © 2026 fuiomk @ BNE
+    </footer>
+</main>
+
+<script src="./src/config.js"></script>
 <script src="./src/gensokyo.js"></script>
 <script>
-"use strict";
-const C=document.getElementById("cv"),ctx=C.getContext("2d"),W=700,H=900;
-const A="./th_res/audio/",IMG="./th_res/pl00/pl00.png";
-const SFX={shoot:"se_gun00.wav",bullet:["se_tan00.wav","se_tan01.wav","se_tan02.wav"],graze:"se_graze.wav",damage:["se_damage00.wav","se_damage01.wav"],dead:"se_pldead00.wav",enemy:"se_enep00.wav",card:"se_cardget.wav",timeout:"se_timeout.wav",extend:"se_extend.wav",power:"se_powerup.wav",plstart:"se_plst00.wav",pause:"se_pause.wav",ok:"se_ok00.wav",select:"se_select00.wav",cancel:"se_cancel00.wav",laser:["se_lazer00.wav","se_lazer01.wav"]};
-const audio={};
-for(const [k,v] of Object.entries(SFX)){if(Array.isArray(v))audio[k]=v.map(x=>new Audio(A+x));else audio[k]=new Audio(A+v)}
-function snd(k,vol=.42){const x=audio[k];if(!x)return;if(Array.isArray(x)){const a=x[Math.floor(Math.random()*x.length)];a.volume=vol;a.currentTime=0;a.play().catch(()=>{});return}x.volume=vol;x.currentTime=0;x.play().catch(()=>{})}
-const playerImg=new Image();playerImg.src=IMG;
-const keys=new Set();
-addEventListener("keydown",e=>{
- const k=e.key.toLowerCase();keys.add(k);
- if(["arrowup","arrowdown","arrowleft","arrowright"," ","shift"].includes(k))e.preventDefault();
- if(k==="escape"){if(state.running)pause();else if(state.paused)resume()}
- if(k==="r" && !state.running)start();
-});
-addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+(() => {
+    'use strict';
 
-let selectedMode="stage";
-document.querySelectorAll(".modeBtn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".modeBtn").forEach(x=>x.classList.remove("active"));b.classList.add("active");selectedMode=b.dataset.mode;snd("select",.2)});
-document.getElementById("startBtn").onclick=()=>{snd("ok",.35);start()};
-document.getElementById("retryBtn").onclick=()=>{snd("ok",.35);start()};
-document.getElementById("resumeBtn").onclick=()=>resume();
+    const HERO_CARDS = {
+        flandre: {
+            accent: 'reimu',
+            art: './img/intro.webp',
+            avatar: './img/intro-avatar.webp',
+            name: '芙兰朵露 · 斯卡蕾特',
+            sub: '红魔馆地下室的恶魔之妹',
+            seal: '紅魔',
+            quotes: [
+                '今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～',
+                '禁忌「Four of a Kind」，一口气把菜单全看一遍吧！',
+                '和大家一起玩的弹幕演舞，比待在地下室开心多啦～',
+            ],
+        },
+        reimu: {
+            accent: 'reimu',
+            art: './img/reimu.webp',
+            avatar: './img/reimu-avatar.webp',
+            name: '博丽灵梦',
+            sub: '乐园的巫女 · 博丽神社',
+            seal: '博丽',
+        },
+        cirno: {
+            accent: 'cirno',
+            art: './img/cirno.webp',
+            avatar: './img/cirno-avatar.webp',
+            name: '琪露诺',
+            sub: '湖上的冰精 · 最强 ⑨',
+            seal: '氷精',
+        },
+        marisa: {
+            accent: 'marisa',
+            art: './img/marisa.webp',
+            avatar: './img/marisa.webp',
+            name: '雾雨魔理沙',
+            sub: '普通的魔法使 · 八卦炉',
+            seal: '魔理',
+        },
+        yuyuko: {
+            accent: 'yuyuko',
+            art: './img/yuyuko.webp',
+            avatar: './img/yuyuko-avatar.webp',
+            name: '西行寺幽幽子',
+            sub: '冥界的亡灵公主 · 白玉楼',
+            seal: '幽冥',
+        },
+    };
 
-const hiKey="gensokyo_danmaku_hi";
-let hi=Number(localStorage.getItem(hiKey)||0);
-const state={running:false,paused:false,mode:"stage",score:0,lives:3,bombs:3,power:1,grazes:0,time:0,frame:0,phase:1,bannerText:"",bannerTimer:0};
-let p,bullets,enemies,shots,particles,lasers,boss,stage,spawnTimer,last=0,acc=0,raf=0,bombVisual=0;
-const pointer={active:false,id:null,x:0,y:0};
+    const $ = (id) => document.getElementById(id);
+    let activeHero = 'flandre';
+    let quoteIndex = 0;
 
-const bulletColors={pink:"#ff8fbd",red:"#ff657f",blue:"#74dfff",purple:"#b68cff",gold:"#ffe08a"};
-const bulletSprites={};
-for(const [name,hex] of Object.entries(bulletColors)){
- const off=document.createElement("canvas");off.width=32;off.height=32;
- const octx=off.getContext("2d");
- const g=octx.createRadialGradient(16,16,1,16,16,14);
- g.addColorStop(0,"#ffffff");
- g.addColorStop(.32,hex);
- g.addColorStop(.55,hex+"aa");
- g.addColorStop(1,hex+"00");
- octx.fillStyle=g;octx.beginPath();octx.arc(16,16,14,0,Math.PI*2);octx.fill();
- bulletSprites[name]=off;
-}
+    function getQuotes(heroKey) {
+        const card = HERO_CARDS[heroKey] || HERO_CARDS.flandre;
+        if (card.quotes) return card.quotes;
+        const shared = window.GENSOKYO_CHARS && window.GENSOKYO_CHARS[heroKey];
+        return (shared && shared.quotes) || HERO_CARDS.flandre.quotes;
+    }
 
-function cancelLoop(){if(raf){cancelAnimationFrame(raf);raf=0}}
+    function applyHero(heroKey, persist = false) {
+        const card = HERO_CARDS[heroKey] || HERO_CARDS.flandre;
+        activeHero = heroKey in HERO_CARDS ? heroKey : 'flandre';
+        quoteIndex = 0;
 
-function reset(){
- state.mode=selectedMode;state.score=0;state.lives=3;state.bombs=3;state.power=1;state.grazes=0;state.time=0;state.frame=0;state.phase=1;state.bannerText="";state.bannerTimer=0;bombVisual=0;acc=0;
- p={x:350,y:780,r:3.2,speed:4.8,shotCd:0,inv:0,grazeCd:0};
- bullets=[];enemies=[];shots=[];particles=[];lasers=[];spawnTimer=0;
- boss=state.mode==="boss"?{x:350,y:145,hp:900,max:900,phase:0,t:0,limit:2,spell:0}:null;
- stage={wave:0,ended:false};
- syncUI();
-}
-function start(){
- cancelLoop();
- reset();
- document.getElementById("startScreen").style.display="none";
- document.getElementById("resultScreen").style.display="none";
- document.getElementById("pauseScreen").style.display="none";
- document.getElementById("game").classList.add("active");
- state.running=true;state.paused=false;last=performance.now();acc=0;snd("plstart",.4);raf=requestAnimationFrame(loop);
-}
-function pause(){if(!state.running)return;cancelLoop();state.running=false;state.paused=true;document.getElementById("pauseScreen").style.display="flex";snd("pause",.3)}
-function resume(){if(!state.paused)return;cancelLoop();state.paused=false;document.getElementById("pauseScreen").style.display="none";state.running=true;last=performance.now();acc=0;raf=requestAnimationFrame(loop)}
-function end(win,reason){
- cancelLoop();
- state.running=false;state.paused=false;pointer.active=false;pointer.id=null;
- if(state.score>hi){hi=state.score;localStorage.setItem(hiKey,hi)}
- document.getElementById("resultTitle").textContent=win?"SPELL CARD CLEAR":"MISS";
- document.getElementById("resultText").innerHTML=`${reason}<br>SCORE <b>${fmt(state.score)}</b> · GRAZE <b>${state.grazes}</b><br>HI SCORE <b>${fmt(hi)}</b>`;
- document.getElementById("resultScreen").style.display="flex";
- if(win)snd("card",.45);else snd("dead",.5);
-}
+        document.documentElement.dataset.accent = card.accent;
+        if (persist) {
+            try { localStorage.setItem('charTheme', card.accent); } catch (_) {}
+        }
 
-function loop(t){
- if(!state.running)return;
- acc=Math.min(acc+(t-last),100);last=t;
- const STEP=1000/60;
- while(acc>=STEP && state.running){update(1);acc-=STEP}
- draw();
- if(state.running)raf=requestAnimationFrame(loop);
-}
+        document.querySelectorAll('#galleryRow .gal-card').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.hero === activeHero));
+        });
 
-function update(dt){
- state.frame++;state.time+=dt/60;
- if(state.bannerTimer>0)state.bannerTimer=Math.max(0,state.bannerTimer-dt/60);
- control(dt);playerShoot(dt);
- if(state.mode==="stage")updateStage(dt);
- if(state.mode==="free")updateFree(dt);
- if(state.mode==="boss")updateBoss(dt);
- updateObjects(dt);collisions();particlesUpdate(dt);syncUI();
-}
+        $('heroBackdrop').style.backgroundImage = `url('${card.art}')`;
+        $('heroArtImg').src = card.art;
+        $('heroArtImg').alt = card.name;
+        $('heroArtName').textContent = card.name;
+        $('heroArtSub').textContent = card.sub;
+        $('heroArtSeal').textContent = card.seal;
+        $('heroSeal').textContent = card.seal;
 
-function control(dt){
- let dx=(keys.has("d")||keys.has("arrowright")?1:0)-(keys.has("a")||keys.has("arrowleft")?1:0);
- let dy=(keys.has("s")||keys.has("arrowdown")?1:0)-(keys.has("w")||keys.has("arrowup")?1:0);
- if(dx||dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l}
- const focus=keys.has("shift"),sp=(focus?2.2:p.speed)*dt;
- p.x=Math.max(22,Math.min(W-22,p.x+dx*sp));p.y=Math.max(70,Math.min(H-25,p.y+dy*sp));
- if(p.inv>0)p.inv-=dt;
- if(p.grazeCd>0)p.grazeCd-=dt;
-}
+        $('pdAvatar').src = card.avatar;
+        $('pdName').textContent = card.name;
+        $('pdSeal').textContent = card.seal;
+        const quotes = getQuotes(activeHero);
+        $('pdLine').textContent = `「${quotes[0]}」`;
+    }
 
-function playerShoot(dt){
- if(p.shotCd>0)p.shotCd-=dt;
- if((!keys.has("z")&&!pointer.active)||p.shotCd>0)return;
- p.shotCd=4.5;
- const n=state.power>=3?5:state.power>=2?3:2;
- if(n===2){shots.push({x:p.x-7,y:p.y-15,vx:0,vy:-13,d:8});shots.push({x:p.x+7,y:p.y-15,vx:0,vy:-13,d:8})}
- else for(let i=0;i<n;i++){const a=(i-(n-1)/2)*.06;shots.push({x:p.x,y:p.y-15,vx:Math.sin(a)*13,vy:-Math.cos(a)*13,d:8})}
- snd("shoot",.18);
-}
+    async function loadLiveOrderStatus() {
+        const pill = $('liveOrderPill');
+        const text = $('liveOrderText');
+        const api = window.RICE_CONFIG && window.RICE_CONFIG.API_URL;
+        if (!api) return;
 
-function updateStage(dt){
- spawnTimer-=dt;
- if(spawnTimer<=0 && state.time<68){
-   spawnTimer=state.frame%180<90?26:38;
-   stage.wave++;
-   const type=stage.wave%4;
-   if(type===0)spawnPair();
-   else if(type===1)spawnLine(5);
-   else if(type===2)spawnV();
-   else spawnSpinner();
- }
- if(state.time>70 && !enemies.length && !stage.ended){stage.ended=true;end(true,"道中突破 · 妖怪之山");}
- enemies.forEach(e=>enemyAI(e,dt));
-}
-function updateFree(dt){
- if(state.frame%24===0)ring(24,1.55,(state.frame*.018),"pink");
- if(state.frame%75===0)aimed(9,.085,2.9,"blue");
- if(state.frame%135===0)spiral(18,1.7,.12,"purple");
- if(state.time>90)end(true,"自由躲弹幕 · 生存完成");
-}
-function updateBoss(dt){
- if(!boss)return;
- boss.t+=dt/60;
- if(boss.phase===0){
-   if(boss.t>=2){boss.phase=1;boss.t=0;boss.limit=25;boss.spell=0;boss.hp=900;boss.max=900;state.phase=1}
-   return;
- }
- const phase=boss.phase;
- if(phase===1){
-   if(state.frame%20===0)ring(22,1.65,state.frame*.025,"pink");
-   if(state.frame%70===0)aimed(7,.08,3.0,"red");
- }else if(phase===2){
-   if(state.frame%12===0)ring(28,1.8,-state.frame*.035,"red");
-   if(state.frame%58===0)aimed(11,.065,3.45,"blue");
-   if(state.frame%95===0)spiral(22,2.0,.17,"purple");
- }else if(phase===3){
-   if(state.frame%8===0)ring(36,2.05,state.frame*.052,"purple");
-   if(state.frame%42===0)aimed(15,.052,4.0,"gold");
-   if(state.frame%110===0)laserBurst();
- }else{
-   if(state.frame%6===0)ring(44,2.25,-state.frame*.075,"gold");
-   if(state.frame%35===0)aimed(19,.04,4.3,"red");
-   if(state.frame%70===0)spiral(30,2.15,-.14,"pink");
- }
- const nextNames={1:"红符「Scarlet Shoot」",2:"幻符「红雾旋回」",3:"終符「Scarlet Devil」"};
- if(boss.hp<=0){
-   state.score+=10000+Math.max(0,Math.floor((boss.limit-boss.t)*50));
-   if(boss.phase<4)nextSpell(nextNames[boss.phase]||"SPELL CARD BREAK");
-   else end(true,"红魔馆 · 全符卡击破");
-   return;
- }
- if(boss.t>=boss.limit){
-   snd("timeout",.4);
-   if(boss.phase<4)nextSpell("TIME OUT · "+(nextNames[boss.phase]||"NEXT SPELL"));
-   else end(true,"终符耐久 · 时间到");
- }
-}
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        try {
+            const res = await fetch(api, { signal: ctrl.signal });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const orders = await res.json();
+            const count = Array.isArray(orders) ? orders.length : 0;
 
-function nextSpell(name){
- if(boss.phase>=4){end(true,"终符击破");return}
- const limits={1:25,2:30,3:35,4:45};
- boss.phase++;boss.t=0;boss.limit=limits[boss.phase]||45;boss.hp=Math.max(450,1000-boss.phase*120);boss.max=boss.hp;state.phase=boss.phase;
- bullets=[];lasers=[];flashText(name);
- snd("card",.45);
-}
+            let schedule = null;
+            const raw = res.headers.get('X-Rice-Schedule');
+            if (raw) {
+                try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) {}
+            }
 
-function flashText(name){
- state.bannerText=name;state.bannerTimer=1.6;
-}
+            if (schedule && schedule.enabled && !schedule.open) {
+                pill.dataset.state = 'closed';
+                text.textContent = `205 点饭 · ${schedule.message || '当前已封盘'}（今日已点 ${count} 份）`;
+            } else {
+                pill.dataset.state = 'open';
+                text.textContent = count
+                    ? `205 点饭开放中 · 今日已点 ${count} 份，点击参战`
+                    : '205 点饭开放中 · 还没人点餐，抢个沙发 →';
+            }
+        } catch (_) {
+            pill.dataset.state = 'open';
+            text.textContent = '205 点饭系统 · 点击立即点餐 →';
+        } finally {
+            clearTimeout(timer);
+        }
+    }
 
-function spawnPair(){
- [-1,1].forEach(s=>enemies.push({x:350+s*260,y:100,vx:-s*1.1,vy:.9,hp:35,r:17,t:0,type:"pair"}));
-}
-function spawnLine(n){
- for(let i=0;i<n;i++)enemies.push({x:100+i*125,y:95,vx:0,vy:1.0,hp:35,r:15,t:i*8,type:"line"});
-}
-function spawnV(){
- for(let i=0;i<5;i++){const x=350+(i-2)*70;enemies.push({x,y:80,vx:(i-2)*.45,vy:.9,hp:40,r:16,t:i*6,type:"v"})}
-}
-function spawnSpinner(){enemies.push({x:350,y:80,vx:0,vy:1,hp:100,r:19,t:0,type:"spin"})}
-function enemyAI(e,dt){
- e.t+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;
- if(e.type==="pair" && e.t>45 && e.t<46)aimedFrom(e,5,.09,2.6,"red");
- if(e.type==="line" && e.t>65 && e.t<66)aimedFrom(e,7,.12,2.4,"blue");
- if(e.type==="v" && e.t>50 && e.t<51)ringFrom(e,9,1.6,"pink");
- if(e.type==="spin" && e.t>20){e.t=0;ringFrom(e,18,1.7,"purple")}
- if(e.y>H+60||e.x<-80||e.x>W+80)e.dead=true;
-}
-function updateObjects(dt){
- for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt}
- shots=shots.filter(s=>s.y>-30&&s.x>-30&&s.x<W+30);
- for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.life!=null)b.life-=dt}
- bullets=bullets.filter(b=>b.life===undefined||b.life>0);
- for(const l of lasers){l.t+=dt}
- lasers=lasers.filter(l=>l.t<l.duration);
- enemies=enemies.filter(e=>!e.dead&&e.hp>0);
- bullets=bullets.filter(b=>b.x>-45&&b.x<W+45&&b.y>-45&&b.y<H+45);
-}
-function collisions(){
- for(const s of shots){
-   for(const e of enemies){
-     if(Math.hypot(s.x-e.x,s.y-e.y)<e.r+7){e.hp-=s.d;s.y=-100;if(e.hp<=0){state.score+=100;burst(e.x,e.y,10);snd("enemy",.22);if(Math.random()<.06&&state.power<4){state.power=Math.min(4,state.power+.25);snd("power",.25)}}}
-   }
-   if(boss && boss.phase>0 && Math.hypot(s.x-boss.x,s.y-boss.y)<35){boss.hp-=s.d;s.y=-100;state.score+=15}
- }
- for(const b of bullets){
-   const d=Math.hypot(b.x-p.x,b.y-p.y);
-   if(d<18 && d>p.r+b.r && p.grazeCd<=0){state.grazes++;state.score+=50;p.grazeCd=2;snd("graze",.18);burst(p.x,p.y,3)}
-   if(d<p.r+b.r && p.inv<=0){damage();b.life=0;break}
- }
- for(const l of lasers){
-   if(l.t<24 || l.t>=l.duration-12)continue;
-   const dx=p.x-l.x,dy=p.y-l.y,cos=Math.cos(l.a),sin=Math.sin(l.a);
-   const proj=dx*cos+dy*sin;
-   if(proj<0 || proj>760)continue;
-   const perp=Math.abs(-dx*sin+dy*cos);
-   if(perp<18 && perp>=p.r+4 && p.grazeCd<=0){state.grazes++;state.score+=50;p.grazeCd=2;snd("graze",.18);burst(p.x,p.y,3)}
-   if(perp<p.r+4 && p.inv<=0){damage();break}
- }
-}
-function damage(){
- state.lives--;p.inv=100;bullets=[];lasers=[];burst(p.x,p.y,30);snd("damage",.45);
- if(state.lives<=0){snd("dead",.55);end(false,"自机被击破")}
- else if(state.lives===1)snd("extend",.18);
-}
-function useBomb(){
- if(!state.running||state.bombs<=0)return;
- state.bombs--;bullets=[];lasers=[];p.inv=80;state.score+=500;burst(p.x,p.y,50);bombVisual=1;snd("laser",.35);
-}
-addEventListener("keydown",e=>{if(e.key.toLowerCase()==="x")useBomb()});
-document.getElementById("mobileBomb").onclick=()=>useBomb();
-C.addEventListener("pointerdown",e=>{
- if(!state.running)return;
- pointer.active=true;pointer.id=e.pointerId;pointer.x=e.clientX;pointer.y=e.clientY;
- try{C.setPointerCapture(e.pointerId)}catch(_){}
-});
-C.addEventListener("pointermove",e=>{
- if(!pointer.active||e.pointerId!==pointer.id||!state.running)return;
- const rect=C.getBoundingClientRect();
- if(!rect.width||!rect.height)return;
- const dx=(e.clientX-pointer.x)*(W/rect.width),dy=(e.clientY-pointer.y)*(H/rect.height);
- pointer.x=e.clientX;pointer.y=e.clientY;
- p.x=Math.max(22,Math.min(W-22,p.x+dx));
- p.y=Math.max(70,Math.min(H-25,p.y+dy));
-});
-const endPointer=e=>{if(pointer.id===e.pointerId){pointer.active=false;pointer.id=null}};
-C.addEventListener("pointerup",endPointer);
-C.addEventListener("pointercancel",endPointer);
+    function init() {
+        let savedAccent = null;
+        try { savedAccent = localStorage.getItem('charTheme'); } catch (_) {}
+        const initialHero = savedAccent && savedAccent !== 'reimu' && savedAccent in HERO_CARDS
+            ? savedAccent
+            : 'flandre';
+        applyHero(initialHero, false);
 
-function ring(n,s,off,color){
- for(let i=0;i<n;i++){const a=off+i*Math.PI*2/n;bullets.push({x:350,y:145,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:5,color})}
- snd("bullet",.12);
-}
-function ringFrom(e,n,s,color){
- for(let i=0;i<n;i++){const a=i*Math.PI*2/n;bullets.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:5,color})}snd("bullet",.1)
-}
-function aimed(n,spread,s,color){
- const a=Math.atan2(p.y-145,p.x-350);
- for(let i=0;i<n;i++){const q=a+(i-(n-1)/2)*spread;bullets.push({x:350,y:145,vx:Math.cos(q)*s,vy:Math.sin(q)*s,r:5,color})}snd("bullet",.1)
-}
-function aimedFrom(e,n,spread,s,color){
- const a=Math.atan2(p.y-e.y,p.x-e.x);
- for(let i=0;i<n;i++){const q=a+(i-(n-1)/2)*spread;bullets.push({x:e.x,y:e.y,vx:Math.cos(q)*s,vy:Math.sin(q)*s,r:5,color})}snd("bullet",.1)
-}
-function spiral(n,s,delta,color){
- const base=state.frame*.04;
- for(let i=0;i<n;i++){const a=base+i*.35;bullets.push({x:350,y:145,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:5,color})}snd("bullet",.1)
-}
-function laserBurst(){
- for(let i=-2;i<=2;i++)lasers.push({x:350+i*70,y:145,a:Math.PI/2+i*.16,t:0,duration:90});
- snd("laser",.3)
-}
+        $('galleryRow').addEventListener('click', (e) => {
+            const btn = e.target.closest('.gal-card');
+            if (!btn) return;
+            applyHero(btn.dataset.hero, true);
+        });
 
-function particlesUpdate(dt){for(const q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt}particles=particles.filter(q=>q.life>0)}
-function burst(x,y,n){
- for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=.8+Math.random()*4;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:20+Math.random()*35})}
-}
+        $('portalDialogue').addEventListener('click', () => {
+            const quotes = getQuotes(activeHero);
+            quoteIndex = (quoteIndex + 1) % quotes.length;
+            $('pdLine').textContent = `「${quotes[quoteIndex]}」`;
+        });
 
-function draw(){
- ctx.clearRect(0,0,W,H);
- drawBG();
- if(bombVisual>0){drawBombCircle();bombVisual++;if(bombVisual>45)bombVisual=0}
- if(boss)drawBoss();
- for(const e of enemies)drawEnemy(e);
- for(const l of lasers)drawLaser(l);
- for(const b of bullets)drawBullet(b);
- for(const s of shots)drawShot(s);
- drawPlayer();
- for(const q of particles){ctx.globalAlpha=Math.max(0,q.life/40);ctx.fillStyle="#fff";ctx.fillRect(q.x-2,q.y-2,4,4)}ctx.globalAlpha=1;
- if(state.bannerTimer>0)drawSpellCutin();
-}
-function drawMagicCircle(x,y,r,rot,color,alpha){
- ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=1.3;
- ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
- ctx.beginPath();ctx.arc(0,0,r*.82,0,Math.PI*2);ctx.stroke();
- const s=r*.58;
- ctx.strokeRect(-s,-s,s*2,s*2);
- ctx.rotate(Math.PI/4);
- ctx.strokeRect(-s,-s,s*2,s*2);
- for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.82,Math.sin(a)*r*.82);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke()}
- ctx.restore();
-}
-function drawSpellCutin(){
- const t=state.bannerTimer;
- const alpha=Math.min(1,t/.25,(1.6-t)/.2);
- ctx.save();ctx.globalAlpha=Math.max(0,alpha);
- const g=ctx.createLinearGradient(0,95,W,145);
- g.addColorStop(0,"rgba(255,91,148,0)");g.addColorStop(.2,"rgba(255,91,148,.22)");g.addColorStop(.5,"rgba(217,162,255,.26)");g.addColorStop(.8,"rgba(255,91,148,.22)");g.addColorStop(1,"rgba(255,91,148,0)");
- ctx.fillStyle=g;ctx.fillRect(0,104,W,42);
- ctx.strokeStyle="rgba(255,226,154,.45)";ctx.lineWidth=1;
- ctx.beginPath();ctx.moveTo(40,104);ctx.lineTo(W-40,104);ctx.moveTo(40,146);ctx.lineTo(W-40,146);ctx.stroke();
- ctx.fillStyle="#fff";ctx.font="700 18px 'Noto Serif SC','Noto Sans SC',serif";ctx.textAlign="center";ctx.textBaseline="middle";
- ctx.shadowBlur=14;ctx.shadowColor="#ff8fbd";
- ctx.fillText("❖ "+state.bannerText+" ❖",W/2,125);
- ctx.restore();
-}
-function drawBG(){
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#190a21");g.addColorStop(.5,"#090712");g.addColorStop(1,"#020208");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- drawMagicCircle(350,240,210,state.frame*.0025,"#ff91bd",.06);
- ctx.fillStyle="#fff";
- for(let i=0;i<70;i++){const x=(i*97)%W,y=(i*149+state.frame*.12)%H;ctx.globalAlpha=.25+((i*17)%60)/100;ctx.fillRect(x,y,1,1)}
- for(let i=0;i<18;i++){
-  const px=(i*137+Math.sin(state.frame*.015+i)*28+W)%W;
-  const py=(i*113+state.frame*(.55+(i%4)*.15))%H;
-  ctx.save();ctx.translate(px,py);ctx.rotate(state.frame*.02+i);ctx.globalAlpha=.24;ctx.fillStyle=i%3===0?"#ffe29a":"#ff91bd";
-  ctx.beginPath();ctx.ellipse(0,0,4.2,2.1,0,0,Math.PI*2);ctx.fill();ctx.restore();
- }
- ctx.globalAlpha=1;
- ctx.strokeStyle="#ffffff08";for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,60);ctx.lineTo(x,H);ctx.stroke()}
-}
-const PLAYER_SPRITE={frameW:32,frameH:48,cols:8,rows:{idle:0,left:1,right:2}};
-function playerSpriteRow(){
- const l=keys.has("a")||keys.has("arrowleft"),r=keys.has("d")||keys.has("arrowright");
- return l&&!r?1:r&&!l?2:0;
-}
-function drawPlayer(){
- if(!playerImg.complete||!playerImg.naturalWidth)return;
- if(p.inv>0&&Math.floor(p.inv/5)%2===0)return;
- const row=playerSpriteRow();
- const frame=Math.floor(state.frame*(keys.has("shift")?.13:.20))%8;
- const focus=keys.has("shift");
- const orbSpan=focus?18:30,orbY=focus?p.y-18:p.y-4;
- for(const side of [-1,1]){
-  const ox=p.x+side*orbSpan,oy=orbY+Math.sin(state.frame*.1+side)*2;
-  ctx.save();ctx.translate(ox,oy);ctx.rotate(state.frame*.09*side);
-  ctx.fillStyle="#ff657f";ctx.shadowBlur=10;ctx.shadowColor="#ff8fbd";
-  ctx.beginPath();ctx.arc(0,0,6.5,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,6.5,-Math.PI/2,Math.PI/2);ctx.fill();
-  ctx.fillStyle="#ff657f";ctx.beginPath();ctx.arc(0,-3.2,2.2,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,3.2,2.2,0,Math.PI*2);ctx.fill();
-  ctx.restore();
- }
- ctx.save();ctx.globalAlpha=.94;ctx.imageSmoothingEnabled=false;
- ctx.drawImage(playerImg,frame*32,row*48,32,48,p.x-28,p.y-42,56,84);
- ctx.restore();
- if(focus){
-   ctx.save();ctx.strokeStyle="#8deaff99";ctx.shadowBlur=10;ctx.shadowColor="#8deaff";
-   ctx.beginPath();ctx.arc(p.x,p.y,p.r+3,0,Math.PI*2);ctx.stroke();
-   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();
- }
-}
-function drawBombCircle(){
- if(!playerImg.complete||!playerImg.naturalWidth)return;
- const frame=Math.min(3,Math.floor(bombVisual/12)),size=210+bombVisual*2.2;
- ctx.save();ctx.globalAlpha=Math.max(0,1-bombVisual/55);ctx.translate(p.x,p.y);ctx.rotate(bombVisual*.035);
- ctx.imageSmoothingEnabled=false;ctx.drawImage(playerImg,frame*64,192,64,64,-size/2,-size/2,size,size);ctx.restore();
-}
-function drawShot(s){ctx.fillStyle="#aaf2ff";ctx.shadowBlur=12;ctx.shadowColor="#aaf2ff";ctx.fillRect(s.x-2,s.y-8,4,14);ctx.shadowBlur=0}
-function drawBullet(b){
- const sp=bulletSprites[b.color]||bulletSprites.pink;
- ctx.drawImage(sp,b.x-16,b.y-16);
-}
-function drawEnemy(e){
- ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.t*.02);
- ctx.fillStyle="#ff7ca9";ctx.shadowBlur=16;ctx.shadowColor="#ff7ca9";ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#fff8";ctx.fillRect(-4,-2,8,4);ctx.restore()
-}
-function drawBoss(){
- if(!boss)return;
- drawMagicCircle(boss.x,boss.y,78,-state.frame*.012,"#ff6fae",.36);
- drawMagicCircle(boss.x,boss.y,52,state.frame*.018,"#ffe29a",.32);
- ctx.save();ctx.translate(boss.x,boss.y);ctx.rotate(state.frame*.008);
- ctx.strokeStyle="#ff9fc8";ctx.shadowBlur=25;ctx.shadowColor="#ff6fae";
- for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,28+i*8,i*.8,Math.PI*1.55+i*.8);ctx.stroke()}
- ctx.restore()
-}
-function drawLaser(l){
- const active=l.t>=24 && l.t<l.duration-12;
- const halfW=l.t<24?1.5:5.5;
- const alpha=l.t<24?.45:l.t>=l.duration-12?Math.max(0,(l.duration-l.t)/12):1;
- ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.a);ctx.globalAlpha=alpha;
- const grad=ctx.createLinearGradient(0,0,760,0);grad.addColorStop(0,"#fff");grad.addColorStop(.15,active?"#ff8fbd":"#ffd0e4");grad.addColorStop(1,"#ff8fbd00");
- ctx.fillStyle=grad;ctx.fillRect(0,-halfW,760,halfW*2);ctx.restore()
-}
+        loadLiveOrderStatus();
+    }
 
-function fmt(n){return String(Math.max(0,Math.floor(n))).padStart(8,"0")}
-function syncUI(){
- document.getElementById("score").textContent=fmt(state.score);
- document.getElementById("hi").textContent=fmt(hi);
- document.getElementById("lives").textContent="♥".repeat(state.lives)+"♡".repeat(3-state.lives);
- document.getElementById("bombs").textContent="☆ ".repeat(state.bombs).trim()||"—";
- document.getElementById("graze").textContent="GRAZE "+String(state.grazes).padStart(3,"0");
- document.getElementById("powerText").textContent=state.power.toFixed(2);
- document.querySelector("#powerBar i").style.width=(state.power/4*100)+"%";
- document.getElementById("posText").textContent=`${Math.round(p?.x||350)} / ${Math.round(p?.y||780)}`;
- document.getElementById("focusText").textContent=keys.has("shift")?"ON":"OFF";
- document.getElementById("modeText").textContent={stage:"道中 · 妖怪之山",free:"自由躲弹幕",boss:"符卡战 · 红魔馆"}[state.mode];
- document.getElementById("timeText").textContent=`${String(Math.floor(state.time/60)).padStart(2,"0")}:${String(Math.floor(state.time%60)).padStart(2,"0")}`;
- document.getElementById("phaseText").textContent=state.mode==="boss"?boss?.phase||0:"—";
- if(boss){
-  document.querySelector("#bossBar i").style.width=Math.max(0,boss.hp/boss.max*100)+"%";
-  document.getElementById("bossName").textContent=state.bannerTimer>0?state.bannerText:(boss.phase===0?"REMILIA SCARLET":`PHASE ${boss.phase} · SCARLET DANMAKU`);
-  document.getElementById("spellTimer").textContent=boss.phase===0?"READY":`${Math.max(0,boss.limit-boss.t).toFixed(1)}s`;
- }
- else {document.querySelector("#bossBar i").style.width="0";document.getElementById("bossName").textContent="";document.getElementById("spellTimer").textContent=""}
-}
+    document.addEventListener('DOMContentLoaded', init);
+})();
 </script>
 </body>
 </html>

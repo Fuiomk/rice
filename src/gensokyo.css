@@ -25,6 +25,12 @@ body::after {
     height: 100%;
     pointer-events: none;
     z-index: 0;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
 }
 
 /* 和风衬线标题 */

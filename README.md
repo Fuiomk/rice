@@ -82,10 +82,12 @@ API_URL: 'https://你的worker域名/',
 
 | 文件 | 是什么 |
 |---|---|
+| `index.html` | 幻想乡夜樱门户（站点首页） |
+| `game.html` | 幻想乡 · 弹幕演舞 STG 小游戏 |
 | `src/config.js` | 前端共用配置（后端地址、名单、菜单） |
+| `src/gensokyo.css` / `src/gensokyo.js` | 幻想乡和风二次元共用样式与粒子效果 |
 | `src/main.html` | 同学用的点饭页，单文件 |
 | `src/admin.html` | 后台控制台，单文件 |
-| `index.html` | 幻想乡 · 弹幕演舞小游戏（站点首页） |
 | `Web/intro.html` | 个人简介页 |
 | `rice_api.js` | 后端，Cloudflare Worker（部署在 Cloudflare，未在本仓库） |
 | `img/` | 封面 + 四张人物立绘（已压成 WebP，最大的才 141KB） |

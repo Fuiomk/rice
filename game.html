@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
+<title>幻想乡 · 弹幕演舞</title>
+<link rel="icon" href="./img/reimu-avatar.webp" type="image/webp">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/gensokyo.css">
+<style>
+:root{
+  --pink:#ff8fbd;--cyan:#8deaff;--gold:#ffe29a;--bg:#05050b;
+  --accent:#ff8fbd;--accent-rgb:255,145,189;
+}
+[data-accent="reimu"]  { --accent:#ff8fbd;--accent-rgb:255,145,189; }
+[data-accent="cirno"]  { --accent:#8deaff;--accent-rgb:141,234,255; }
+[data-accent="marisa"] { --accent:#ffe29a;--accent-rgb:255,226,154; }
+[data-accent="yuyuko"] { --accent:#d9a2ff;--accent-rgb:217,162,255; }
+
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#eee;font-family:"Segoe UI","Noto Sans SC",sans-serif}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+
+.gensokyo-petals{z-index:2}
+
+#app{
+  position:fixed;inset:0;z-index:1;
+  background:radial-gradient(circle at 50% 15%,#25142c 0,#0b0711 45%,#030308 100%);
+}
+#game{
+  position:absolute;inset:0;
+  display:grid;grid-template-columns:minmax(0,1fr) 310px;
+}
+#stageWrap{
+  position:relative;min-width:0;min-height:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:10px;
+}
+#stageBox{
+  position:relative;
+  height:100%;max-height:100vh;max-width:100%;
+  aspect-ratio:7 / 9;
+  border-radius:14px;
+  overflow:hidden;
+  border:1px solid rgba(var(--accent-rgb),.32);
+  box-shadow:0 0 44px rgba(var(--accent-rgb),.14),0 20px 60px rgba(0,0,0,.75);
+  background:#05050b;
+}
+#cv{
+  display:block;width:100%;height:100%;
+  touch-action:none;
+}
+
+#hud{
+  position:absolute;left:12px;right:12px;top:10px;z-index:4;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  pointer-events:none;font-size:12px;font-weight:600;
+  text-shadow:0 2px 6px #000,0 0 10px #000;
+}
+.hudCol{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.label{color:#a89fb2;font-size:10px;letter-spacing:1px}.value{color:#fff;font-variant-numeric:tabular-nums}
+.pink{color:var(--pink)}.cyan{color:var(--cyan)}.gold{color:var(--gold)}
+
+#bossHud{
+  position:absolute;left:12%;right:12%;top:36px;z-index:4;
+  pointer-events:none;text-align:center;
+}
+#bossName{
+  font-size:11px;letter-spacing:3px;color:#f7dcec;
+  text-shadow:0 1px 6px #000;min-height:15px;
+  font-family:"Noto Serif SC","Songti SC",serif;
+}
+#bossBar{
+  height:5px;margin-top:5px;border-radius:5px;
+  background:#ffffff16;overflow:hidden;box-shadow:0 0 12px #ff78ae22;
+}
+#bossBar i{
+  display:block;height:100%;width:0;
+  background:linear-gradient(90deg,#ff5b94,#d9a2ff,#ffdf9a);
+  transition:width .06s linear;
+}
+#spellTimer{font-size:10px;color:#d6cadc;margin-top:4px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+
+#bossMarker{
+  position:absolute;bottom:4px;left:50%;transform:translateX(-50%);z-index:4;
+  pointer-events:none;display:none;
+  font-size:10px;font-weight:700;letter-spacing:1px;color:var(--pink);
+  background:rgba(12,7,18,.8);border:1px solid rgba(255,145,189,.45);
+  border-radius:999px;padding:1px 8px;
+  text-shadow:0 1px 4px #000;
+}
+
+#mobileHud{display:none}
+@media(max-width:850px){
+  #game{grid-template-columns:1fr}
+  #side{display:none}
+  #stageWrap{padding:4px}
+  #stageBox{width:min(100%,calc(100dvh * 7 / 9));height:auto;max-height:100dvh}
+  #mobileHud{
+    position:absolute;left:10px;right:10px;bottom:14px;z-index:6;
+    display:flex;justify-content:space-between;align-items:center;pointer-events:none;
+  }
+  .m-btn{
+    pointer-events:auto;
+    padding:8px 14px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.22);
+    background:rgba(16,11,24,.82);backdrop-filter:blur(6px);
+    font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;
+  }
+  .m-bomb{border-color:rgba(255,226,154,.6);color:var(--gold)}
+  .m-btn:active{transform:scale(.94)}
+}
+
+#side{
+  position:relative;z-index:3;
+  padding:20px 18px;
+  background:linear-gradient(180deg,#0b0810f2,#07060cf2);
+  border-left:1px solid #ffffff12;
+  box-shadow:-20px 0 70px #0006;
+  overflow:auto;
+}
+#side h1{font-size:16px;letter-spacing:3px;margin:0 0 3px;font-family:"Noto Serif SC","Songti SC",serif}
+#side .sub{font-size:10px;color:#8f8792;letter-spacing:2px;margin-bottom:16px}
+.panel{border:1px solid #ffffff12;background:#ffffff05;border-radius:15px;padding:12px 13px;margin-bottom:10px}
+.panel h2{font-size:10px;letter-spacing:3px;color:#d9ccd9;margin:0 0 9px}
+.stat{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a9a1ac;padding:3.5px 0}.stat b{color:#fff;font-weight:600}
+.bar{height:5px;background:#ffffff0e;border-radius:5px;overflow:hidden;margin:3px 0 6px}.bar i{display:block;height:100%;width:0;background:var(--pink)}
+#powerBar i{background:linear-gradient(90deg,#ff8fbd,#ffe29a)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.key{border:1px solid #ffffff14;background:#ffffff06;border-radius:8px;padding:6px;color:#bdb4c0;font-size:10px}.key b{color:#fff}
+.portal-links{display:flex;flex-wrap:wrap;gap:6px}
+.portal-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:5px 10px;border-radius:999px;
+  border:1px solid #ffffff18;background:#ffffff08;
+  color:#ddd4e4;font-size:11px;font-weight:600;cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s;
+}
+.portal-chip:hover{border-color:rgba(var(--accent-rgb),.65);color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+
+#startScreen,#pauseScreen,#resultScreen{
+  position:absolute;inset:0;z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;
+  background:#020207bb;backdrop-filter:blur(7px);
+}
+#resultScreen,#pauseScreen{display:none}
+.overlayBox{
+  position:relative;overflow:hidden;width:min(440px,100%);
+  padding:22px 22px 20px;border:1px solid rgba(var(--accent-rgb),.36);
+  border-radius:22px;background:linear-gradient(180deg,rgba(18,12,28,.96),rgba(9,6,15,.96));
+  box-shadow:0 24px 80px #000,0 0 36px rgba(var(--accent-rgb),.16);
+}
+.overlay-banner{
+  margin:-22px -22px 16px;height:82px;
+  background:linear-gradient(to bottom,rgba(11,8,18,.2),rgba(11,8,18,.95)),url("./img/intro.webp") center 32%/cover no-repeat;
+  display:flex;align-items:flex-end;justify-content:space-between;padding:10px 18px;
+  border-bottom:1px solid #ffffff10;
+}
+.overlay-emblem{
+  width:44px;height:44px;border-radius:50%;
+  border:1.5px solid rgba(var(--accent-rgb),.75);
+  box-shadow:0 0 16px rgba(var(--accent-rgb),.35);
+  overflow:hidden;background:#140f1d;
+}
+.overlay-emblem img{width:100%;height:100%;object-fit:cover;display:block}
+.overlayBox h2{font-size:21px;letter-spacing:3px;margin:0 0 8px;font-family:"Noto Serif SC","Songti SC",serif}
+.overlayBox p{font-size:12px;color:#b4aab8;line-height:1.8;margin:0}
+.jp-divider{
+  display:flex;align-items:center;gap:10px;margin:14px 0 8px;
+  color:rgba(var(--accent-rgb),.75);font-size:10px;letter-spacing:3px;
+}
+.jp-divider::before,.jp-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.38),transparent)}
+.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 16px}
+.modeBtn{padding:10px 6px;border-radius:11px;border:1px solid #ffffff16;background:#ffffff07;color:#ddd;cursor:pointer;font-size:11px;font-weight:600}
+.modeBtn.active{border-color:#ff91bd88;background:#ff91bd1c;color:#fff}
+.btn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.primary{
+  border:1px solid #ff91bd77;background:#ff91bd22;color:#fff;
+  border-radius:999px;padding:10px 22px;cursor:pointer;font-weight:700;font-size:12px;
+}
+.primary:hover{background:#ff91bd36;box-shadow:0 0 26px #ff91bd2a}
+.ghost-btn{
+  border:1px solid #ffffff20;background:#ffffff08;color:#d6cde0;
+  border-radius:999px;padding:10px 18px;cursor:pointer;font-weight:600;font-size:12px;
+}
+.ghost-btn:hover{border-color:#ff91bd55;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="game">
+    <div id="stageWrap">
+      <div id="stageBox">
+        <canvas id="cv" width="700" height="900"></canvas>
+        <div id="hud">
+          <div class="hudCol"><span class="label">SCORE</span><span id="score" class="value">00000000</span><span class="label">HI</span><span id="hi" class="value">00000000</span></div>
+          <div class="hudCol"><span class="pink" id="lives">♥♥♥</span><span class="gold" id="bombs">☆☆☆</span><span class="cyan" id="graze">GRAZE 000</span></div>
+        </div>
+        <div id="bossHud"><div id="bossName"></div><div id="bossBar"><i></i></div><div id="spellTimer"></div></div>
+        <div id="bossMarker">▲ ENEMY</div>
+        <div id="mobileHud">
+          <button id="mobilePause" class="m-btn" type="button">PAUSE</button>
+          <button id="mobileBomb" class="m-btn m-bomb" type="button">BOMB ☆</button>
+        </div>
+
+        <div id="startScreen">
+          <div class="overlayBox jp-card-deco">
+            <div class="overlay-banner">
+              <div class="overlay-emblem"><img src="./img/reimu-avatar.webp" alt="博丽灵梦"></div>
+              <span class="jp-seal">弾幕演舞</span>
+            </div>
+            <h2>幻想乡 · 弹幕演舞</h2>
+            <p>支持 60fps 固定步长、阴阳玉火力升级、P/点道具吸收、擦弹、Bomb 消弹消激光与 Boss 符卡战。手机可直接触屏拖动移动并自动射击。</p>
+            <div class="jp-divider">❖ SELECT MODE ❖</div>
+            <div class="modes">
+              <button class="modeBtn active" data-mode="stage">道中 + Boss</button>
+              <button class="modeBtn" data-mode="free">自由耐久</button>
+              <button class="modeBtn" data-mode="boss">符卡战</button>
+            </div>
+            <div class="btn-actions">
+              <button class="primary" id="startBtn" type="button">开启演舞</button>
+            </div>
+            <div class="portal-links" style="margin-top:16px;padding-top:12px;border-top:1px solid #ffffff12">
+              <a class="portal-chip" href="./index.html">⛩ 主站</a>
+              <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
+              <a class="portal-chip" href="./src/admin.html">🏮 后台御札</a>
+              <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="pauseScreen">
+          <div class="overlayBox jp-card-deco">
+            <h2>PAUSE · 结界暂歇</h2>
+            <p>按 ESC 或点击继续返回战局。</p>
+            <div class="btn-actions">
+              <button class="primary" id="resumeBtn" type="button">继续演舞</button>
+              <button class="ghost-btn" id="pauseMenuBtn" type="button">返回选单</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultScreen">
+          <div class="overlayBox jp-card-deco">
+            <h2 id="resultTitle">MISS</h2>
+            <p id="resultText"></p>
+            <div class="btn-actions">
+              <button class="primary" id="retryBtn" type="button">再来一次</button>
+              <button class="ghost-btn" id="resultMenuBtn" type="button">返回选单</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside id="side">
+      <h1>幻想乡 · 演舞</h1><div class="sub">GENSOKYO DANMAKU ENGINE</div>
+      <div class="panel">
+        <h2>PORTAL</h2>
+        <div class="portal-links">
+          <a class="portal-chip" href="./index.html">⛩ 主站</a>
+          <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
+          <a class="portal-chip" href="./src/admin.html">🏮 后台御札</a>
+          <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>PLAYER</h2>
+        <div class="stat"><span>POWER</span><b id="powerText">1.00</b></div>
+        <div class="bar" id="powerBar"><i></i></div>
+        <div class="stat"><span>POSITION</span><b id="posText">350 / 780</b></div>
+        <div class="stat"><span>FOCUS</span><b id="focusText">OFF</b></div>
+      </div>
+      <div class="panel">
+        <h2>STAGE</h2>
+        <div class="stat"><span>MODE</span><b id="modeText">道中 + Boss</b></div>
+        <div class="stat"><span>TIME</span><b id="timeText">00:00</b></div>
+        <div class="stat"><span>PHASE</span><b id="phaseText">1</b></div>
+      </div>
+      <div class="panel">
+        <h2>CONTROL</h2>
+        <div class="keys">
+          <div class="key"><b>WASD / 方向</b><br>移动</div><div class="key"><b>SHIFT</b><br>低速 / 判定点</div>
+          <div class="key"><b>Z</b><br>射击</div><div class="key"><b>X</b><br>Bomb</div>
+          <div class="key"><b>ESC</b><br>暂停</div><div class="key"><b>R</b><br>重开</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>AUDIO</h2>
+        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center">🔊 音效：开启</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="./src/gensokyo.js"></script>
+<script>
+"use strict";
+const C = document.getElementById("cv");
+const ctx = C.getContext("2d");
+const W = 700, H = 900;
+
+/* ---------- 音频池 + 静音控制 ---------- */
+const AUDIO_BASE = "./th_res/audio/";
+const SFX = {
+  shoot: "se_gun00.wav",
+  bullet: ["se_tan00.wav", "se_tan01.wav", "se_tan02.wav"],
+  graze: "se_graze.wav",
+  damage: ["se_damage00.wav", "se_damage01.wav"],
+  dead: "se_pldead00.wav",
+  enemy: "se_enep00.wav",
+  card: "se_cardget.wav",
+  timeout: "se_timeout.wav",
+  extend: "se_extend.wav",
+  power: "se_powerup.wav",
+  plstart: "se_plst00.wav",
+  pause: "se_pause.wav",
+  ok: "se_ok00.wav",
+  select: "se_select00.wav",
+  laser: ["se_lazer00.wav", "se_lazer01.wav"],
+};
+const audioPool = {};
+const sfxCooldown = {};
+for (const [k, v] of Object.entries(SFX)) {
+  const files = Array.isArray(v) ? v : [v];
+  audioPool[k] = [];
+  for (const f of files) {
+    for (let i = 0; i < 3; i++) {
+      const a = new Audio(AUDIO_BASE + f);
+      a.preload = "none";
+      audioPool[k].push(a);
+    }
+  }
+}
+let muted = false;
+try { muted = localStorage.getItem("danmaku_mute") === "1"; } catch (_) {}
+function syncMuteBtn() {
+  const btn = document.getElementById("muteBtn");
+  if (btn) btn.textContent = muted ? "🔇 音效：关闭" : "🔊 音效：开启";
+}
+syncMuteBtn();
+document.getElementById("muteBtn").onclick = () => {
+  muted = !muted;
+  try { localStorage.setItem("danmaku_mute", muted ? "1" : "0"); } catch (_) {}
+  syncMuteBtn();
+};
+function snd(k, vol = 0.36) {
+  if (muted) return;
+  const now = performance.now();
+  if (sfxCooldown[k] && now - sfxCooldown[k] < 38) return;
+  sfxCooldown[k] = now;
+  const list = audioPool[k];
+  if (!list || !list.length) return;
+  const a = list.find((x) => x.paused || x.ended) || list[0];
+  a.volume = vol;
+  try { a.currentTime = 0; } catch (_) {}
+  a.play().catch(() => {});
+}
+
+/* ---------- 精灵图去白底处理（pl00.png） ---------- */
+const rawPlayerImg = new Image();
+let cleanSheet = null;
+const bossPortrait = new Image();
+bossPortrait.src = "./img/intro-avatar.webp";
+
+function cleanWhiteCell(data, w, h, x0, y0, cw, ch) {
+  const visited = new Uint8Array(cw * ch);
+  const qx = new Int16Array(cw * ch);
+  const qy = new Int16Array(cw * ch);
+  let head = 0, tail = 0;
+  const isBg = (gx, gy) => {
+    const idx = (gy * w + gx) * 4;
+    return data[idx] > 236 && data[idx + 1] > 236 && data[idx + 2] > 236;
+  };
+  const push = (lx, ly) => {
+    if (lx < 0 || ly < 0 || lx >= cw || ly >= ch) return;
+    const vi = ly * cw + lx;
+    if (visited[vi]) return;
+    if (!isBg(x0 + lx, y0 + ly)) return;
+    visited[vi] = 1;
+    qx[tail] = lx;
+    qy[tail] = ly;
+    tail++;
+  };
+  for (let x = 0; x < cw; x++) { push(x, 0); push(x, ch - 1); }
+  for (let y = 0; y < ch; y++) { push(0, y); push(cw - 1, y); }
+  while (head < tail) {
+    const cx = qx[head], cy = qy[head];
+    head++;
+    const idx = ((y0 + cy) * w + (x0 + cx)) * 4;
+    data[idx + 3] = 0;
+    push(cx + 1, cy); push(cx - 1, cy);
+    push(cx, cy + 1); push(cx, cy - 1);
+  }
+}
+
+rawPlayerImg.onload = () => {
+  const c = document.createElement("canvas");
+  c.width = rawPlayerImg.naturalWidth;
+  c.height = rawPlayerImg.naturalHeight;
+  const cx = c.getContext("2d");
+  cx.drawImage(rawPlayerImg, 0, 0);
+  try {
+    const imgData = cx.getImageData(0, 0, c.width, c.height);
+    const d = imgData.data;
+    // 玩家三行 (8x3 of 32x48)
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 8; col++) {
+        cleanWhiteCell(d, c.width, c.height, col * 32, row * 48, 32, 48);
+      }
+    }
+    // 符札 / 阴阳玉小图 (16x16 in 144..191)
+    for (let y = 144; y < 192; y += 16) {
+      for (let x = 0; x < 256; x += 16) {
+        cleanWhiteCell(d, c.width, c.height, x, y, 16, 16);
+      }
+    }
+    // 结界图 (y >= 192)：全部近白背景透明化，仅保留红粉咒文线稿
+    for (let y = 192; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4;
+        if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) d[i + 3] = 0;
+      }
+    }
+    cx.putImageData(imgData, 0, 0);
+    cleanSheet = c;
+  } catch (_) {
+    cleanSheet = rawPlayerImg;
+  }
+  if (!state.running) draw();
+};
+rawPlayerImg.src = "./th_res/pl00/pl00.png";
+
+/* ---------- 离屏预渲染子弹贴图 ---------- */
+const bulletColors = { pink: "#ff8fbd", red: "#ff657f", blue: "#74dfff", purple: "#b68cff", gold: "#ffe08a" };
+const bulletSprites = {};
+for (const [name, hex] of Object.entries(bulletColors)) {
+  const off = document.createElement("canvas");
+  off.width = 32; off.height = 32;
+  const octx = off.getContext("2d");
+  const g = octx.createRadialGradient(16, 16, 1, 16, 16, 14);
+  g.addColorStop(0, "#ffffff");
+  g.addColorStop(0.32, hex);
+  g.addColorStop(0.55, hex + "aa");
+  g.addColorStop(1, hex + "00");
+  octx.fillStyle = g;
+  octx.beginPath(); octx.arc(16, 16, 14, 0, Math.PI * 2); octx.fill();
+  bulletSprites[name] = off;
+}
+
+/* ---------- 输入控制 ---------- */
+const keys = new Set();
+const pointer = { active: false, id: null, x: 0, y: 0 };
+
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  keys.add(k);
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "shift"].includes(k)) e.preventDefault();
+  if (k === "escape") {
+    if (state.running) pause();
+    else if (state.paused) resume();
+  }
+  if (k === "x") useBomb();
+  if (k === "r" && !state.running && document.getElementById("startScreen").style.display === "none") start();
+});
+addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => {
+  keys.clear();
+  pointer.active = false;
+  pointer.id = null;
+  if (state.running) pause();
+});
+
+C.addEventListener("pointerdown", (e) => {
+  if (!state.running) return;
+  pointer.active = true;
+  pointer.id = e.pointerId;
+  pointer.x = e.clientX;
+  pointer.y = e.clientY;
+  try { C.setPointerCapture(e.pointerId); } catch (_) {}
+});
+C.addEventListener("pointermove", (e) => {
+  if (!pointer.active || e.pointerId !== pointer.id || !state.running) return;
+  const rect = C.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dx = (e.clientX - pointer.x) * (W / rect.width);
+  const dy = (e.clientY - pointer.y) * (H / rect.height);
+  pointer.x = e.clientX;
+  pointer.y = e.clientY;
+  p.x = Math.max(22, Math.min(W - 22, p.x + dx));
+  p.y = Math.max(70, Math.min(H - 28, p.y + dy));
+});
+const endPointer = (e) => {
+  if (pointer.id === e.pointerId) { pointer.active = false; pointer.id = null; }
+};
+C.addEventListener("pointerup", endPointer);
+C.addEventListener("pointercancel", endPointer);
+
+/* ---------- 模式选择与按钮 ---------- */
+let selectedMode = "stage";
+document.querySelectorAll(".modeBtn").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll(".modeBtn").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    selectedMode = b.dataset.mode;
+    snd("select", 0.25);
+  };
+});
+document.getElementById("startBtn").onclick = () => { snd("ok", 0.35); start(); };
+document.getElementById("retryBtn").onclick = () => { snd("ok", 0.35); start(); };
+document.getElementById("resumeBtn").onclick = () => resume();
+document.getElementById("mobilePause").onclick = () => { if (state.running) pause(); else if (state.paused) resume(); };
+document.getElementById("mobileBomb").onclick = () => useBomb();
+document.getElementById("pauseMenuBtn").onclick = () => toMenu();
+document.getElementById("resultMenuBtn").onclick = () => toMenu();
+
+/* ---------- 核心游戏状态 ---------- */
+const hiKey = "gensokyo_danmaku_hi";
+let hi = 0;
+try { hi = Number(localStorage.getItem(hiKey) || 0); } catch (_) {}
+
+const state = {
+  running: false, paused: false, mode: "stage",
+  score: 0, lives: 3, bombs: 3, power: 1, grazes: 0,
+  time: 0, frame: 0, phase: 1,
+  bannerText: "", bannerTimer: 0, shakeTimer: 0,
+};
+let p, bullets, enemies, shots, particles, lasers, items, boss, stage, spawnTimer;
+let last = 0, acc = 0, raf = 0, bombVisual = 0;
+
+function cancelLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+function makeBoss() {
+  return {
+    x: 350, y: -40, targetX: 350, targetY: 145, moveTimer: 0,
+    hp: 900, max: 900, phase: 0, t: 0, limit: 2,
+  };
+}
+
+function reset() {
+  state.mode = selectedMode;
+  state.score = 0; state.lives = 3; state.bombs = 3; state.power = 1;
+  state.grazes = 0; state.time = 0; state.frame = 0; state.phase = 1;
+  state.bannerText = ""; state.bannerTimer = 0; state.shakeTimer = 0;
+  bombVisual = 0; acc = 0;
+  p = { x: 350, y: 780, r: 3.2, speed: 4.8, shotCd: 0, inv: 0, grazeCd: 0 };
+  bullets = []; enemies = []; shots = []; particles = []; lasers = []; items = [];
+  spawnTimer = 25;
+  boss = state.mode === "boss" ? makeBoss() : null;
+  stage = { wave: 0, bossSpawned: false };
+  syncUI();
+}
+
+function start() {
+  cancelLoop();
+  reset();
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("resultScreen").style.display = "none";
+  document.getElementById("pauseScreen").style.display = "none";
+  state.running = true; state.paused = false;
+  last = performance.now(); acc = 0;
+  snd("plstart", 0.4);
+  raf = requestAnimationFrame(loop);
+}
+
+function toMenu() {
+  cancelLoop();
+  state.running = false; state.paused = false;
+  pointer.active = false; pointer.id = null;
+  document.getElementById("pauseScreen").style.display = "none";
+  document.getElementById("resultScreen").style.display = "none";
+  document.getElementById("startScreen").style.display = "flex";
+  reset();
+  draw();
+}
+
+function pause() {
+  if (!state.running) return;
+  cancelLoop();
+  state.running = false; state.paused = true;
+  pointer.active = false; pointer.id = null;
+  document.getElementById("pauseScreen").style.display = "flex";
+  snd("pause", 0.3);
+}
+
+function resume() {
+  if (!state.paused) return;
+  cancelLoop();
+  state.paused = false;
+  document.getElementById("pauseScreen").style.display = "none";
+  state.running = true;
+  last = performance.now(); acc = 0;
+  raf = requestAnimationFrame(loop);
+}
+
+function end(win, reason) {
+  cancelLoop();
+  state.running = false; state.paused = false;
+  pointer.active = false; pointer.id = null;
+  if (state.score > hi) {
+    hi = state.score;
+    try { localStorage.setItem(hiKey, String(hi)); } catch (_) {}
+  }
+  document.getElementById("resultTitle").textContent = win ? "SPELL CARD CLEAR" : "MISS";
+  document.getElementById("resultText").innerHTML =
+    `${reason}<br>SCORE <b>${fmt(state.score)}</b> · GRAZE <b>${state.grazes}</b><br>HI SCORE <b>${fmt(hi)}</b>`;
+  document.getElementById("resultScreen").style.display = "flex";
+  if (win) snd("card", 0.45); else snd("dead", 0.5);
+}
+
+function loop(t) {
+  if (!state.running) return;
+  acc = Math.min(acc + (t - last), 100);
+  last = t;
+  const STEP = 1000 / 60;
+  while (acc >= STEP && state.running) {
+    update(1);
+    acc -= STEP;
+  }
+  draw();
+  if (state.running) raf = requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  state.frame++;
+  state.time += dt / 60;
+  if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt / 60);
+  if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+  control(dt);
+  playerShoot(dt);
+  if (state.mode === "stage") updateStage(dt);
+  if (state.mode === "free") updateFree(dt);
+  if (boss) updateBoss(dt);
+  updateObjects(dt);
+  collisions();
+  particlesUpdate(dt);
+  syncUI();
+}
+
+function control(dt) {
+  let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
+  let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
+  if (dx || dy) { const l = Math.hypot(dx, dy); dx /= l; dy /= l; }
+  const focus = keys.has("shift");
+  const sp = (focus ? 2.2 : p.speed) * dt;
+  p.x = Math.max(22, Math.min(W - 22, p.x + dx * sp));
+  p.y = Math.max(70, Math.min(H - 28, p.y + dy * sp));
+  if (p.inv > 0) p.inv -= dt;
+  if (p.grazeCd > 0) p.grazeCd -= dt;
+}
+
+function playerShoot(dt) {
+  if (p.shotCd > 0) p.shotCd -= dt;
+  if ((!keys.has("z") && !pointer.active) || p.shotCd > 0) return;
+  p.shotCd = 4.5;
+  const focus = keys.has("shift");
+  const n = state.power >= 3.2 ? 5 : state.power >= 2.0 ? 3 : 2;
+  const spread = focus ? 0.032 : 0.075;
+  if (n === 2) {
+    shots.push({ x: p.x - 9, y: p.y - 16, vx: 0, vy: -14, d: 8 });
+    shots.push({ x: p.x + 9, y: p.y - 16, vx: 0, vy: -14, d: 8 });
+  } else {
+    for (let i = 0; i < n; i++) {
+      const a = (i - (n - 1) / 2) * spread;
+      shots.push({ x: p.x + (i - (n - 1) / 2) * 5, y: p.y - 16, vx: Math.sin(a) * 14, vy: -Math.cos(a) * 14, d: 7.5 });
+    }
+  }
+  snd("shoot", 0.16);
+}
+
+/* ---------- 道中波次 + Boss 登场 ---------- */
+function updateStage(dt) {
+  if (!stage.bossSpawned) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0 && state.time < 36) {
+      stage.wave++;
+      spawnTimer = 95;
+      const type = stage.wave % 5;
+      if (type === 1) spawnPair();
+      else if (type === 2) spawnLine(5);
+      else if (type === 3) spawnV();
+      else if (type === 4) spawnSpinner();
+      else spawnBigFairy();
+    }
+    if (state.time >= 40 && enemies.length === 0) {
+      stage.bossSpawned = true;
+      boss = makeBoss();
+      flashText("WARNING · 紅魔館主现身");
+      snd("card", 0.4);
+    }
+  }
+  enemies.forEach((e) => enemyAI(e, dt));
+}
+
+function updateFree() {
+  if (state.frame % 24 === 0) ringAt(350, 145, 22, 1.6, state.frame * 0.018, "pink");
+  if (state.frame % 75 === 0) aimedAt(350, 145, 9, 0.085, 2.9, "blue");
+  if (state.frame % 135 === 0) spiralAt(350, 145, 16, 1.75, "purple");
+  if (state.time >= 90) end(true, "自由躲弹幕 · 生存完成");
+}
+
+function updateBoss(dt) {
+  if (!boss) return;
+  boss.t += dt / 60;
+  // 平滑巡游移动
+  boss.x += (boss.targetX - boss.x) * 0.045 * dt;
+  boss.y += (boss.targetY - boss.y) * 0.045 * dt;
+
+  if (boss.phase === 0) {
+    if (boss.t >= 2) {
+      boss.phase = 1; boss.t = 0; boss.limit = 25;
+      boss.hp = 900; boss.max = 900; state.phase = 1;
+      flashText("红符「Scarlet Opening」");
+    }
+    return;
+  }
+
+  boss.moveTimer += dt / 60;
+  if (boss.moveTimer >= 3.6) {
+    boss.moveTimer = 0;
+    boss.targetX = 160 + Math.random() * 380;
+    boss.targetY = 115 + Math.random() * 65;
+  }
+
+  const phase = boss.phase;
+  if (phase === 1) {
+    if (state.frame % 22 === 0) ringAt(boss.x, boss.y, 20, 1.75, state.frame * 0.025, "pink");
+    if (state.frame % 70 === 0) aimedAt(boss.x, boss.y, 7, 0.08, 3.0, "red");
+  } else if (phase === 2) {
+    if (state.frame % 14 === 0) ringAt(boss.x, boss.y, 24, 1.9, -state.frame * 0.035, "red");
+    if (state.frame % 58 === 0) aimedAt(boss.x, boss.y, 9, 0.068, 3.4, "blue");
+    if (state.frame % 95 === 0) spiralAt(boss.x, boss.y, 18, 2.0, "purple");
+  } else if (phase === 3) {
+    if (state.frame % 10 === 0) ringAt(boss.x, boss.y, 30, 2.1, state.frame * 0.048, "purple");
+    if (state.frame % 46 === 0) aimedAt(boss.x, boss.y, 13, 0.055, 3.9, "gold");
+    if (state.frame % 120 === 0) laserBurst(boss.x, boss.y);
+  } else {
+    if (state.frame % 8 === 0) ringAt(boss.x, boss.y, 36, 2.25, -state.frame * 0.068, "gold");
+    if (state.frame % 40 === 0) aimedAt(boss.x, boss.y, 15, 0.045, 4.15, "red");
+    if (state.frame % 75 === 0) spiralAt(boss.x, boss.y, 24, 2.1, "pink");
+  }
+
+  const nextNames = { 1: "红符「Scarlet Shoot」", 2: "幻符「红雾旋回」", 3: "終符「Scarlet Devil」" };
+  if (boss.hp <= 0) {
+    state.score += 10000 + Math.max(0, Math.floor((boss.limit - boss.t) * 50));
+    dropBurstItems(boss.x, boss.y, 5, 5);
+    if (boss.phase < 4) nextSpell(nextNames[boss.phase] || "SPELL CARD BREAK");
+    else end(true, "红魔馆 · 全符卡击破");
+    return;
+  }
+  if (boss.t >= boss.limit) {
+    snd("timeout", 0.4);
+    if (boss.phase < 4) nextSpell("TIME OUT · " + (nextNames[boss.phase] || "NEXT SPELL"));
+    else end(true, "终符耐久 · 时间到");
+  }
+}
+
+function nextSpell(name) {
+  const limits = { 1: 25, 2: 30, 3: 35, 4: 45 };
+  boss.phase++;
+  boss.t = 0;
+  boss.limit = limits[boss.phase] || 45;
+  boss.hp = 800 + boss.phase * 140;
+  boss.max = boss.hp;
+  state.phase = boss.phase;
+  bullets = []; lasers = [];
+  flashText(name);
+  snd("card", 0.45);
+}
+
+function flashText(name) {
+  state.bannerText = name;
+  state.bannerTimer = 1.6;
+}
+
+/* ---------- 敌机生成与 AI ---------- */
+function spawnPair() {
+  [-1, 1].forEach((s) => enemies.push({
+    x: 350 + s * 240, y: 40, vx: -s * 1.25, vy: 1.05,
+    hp: 36, max: 36, r: 17, t: 0, fired: false, fireCd: 40, type: "pair",
+  }));
+}
+function spawnLine(n) {
+  for (let i = 0; i < n; i++) {
+    enemies.push({
+      x: 110 + i * 120, y: 30 - i * 18, vx: 0, vy: 1.15,
+      hp: 34, max: 34, r: 15, t: 0, fired: false, fireCd: 48 + i * 8, type: "line",
+    });
+  }
+}
+function spawnV() {
+  for (let i = 0; i < 5; i++) {
+    enemies.push({
+      x: 350 + (i - 2) * 72, y: 30, vx: (i - 2) * 0.42, vy: 1.05,
+      hp: 40, max: 40, r: 16, t: 0, fired: false, fireCd: 42, type: "v",
+    });
+  }
+}
+function spawnSpinner() {
+  enemies.push({
+    x: 350, y: 30, vx: 0, vy: 0.85,
+    hp: 110, max: 110, r: 21, t: 0, fired: false, fireCd: 28, type: "spin",
+  });
+}
+function spawnBigFairy() {
+  [-1, 1].forEach((s) => enemies.push({
+    x: 350 + s * 170, y: 30, vx: 0, vy: 1.4,
+    hp: 160, max: 160, r: 23, t: 0, fired: false, fireCd: 34, type: "big",
+  }));
+}
+
+function enemyAI(e, dt) {
+  e.t += dt;
+  if (e.type === "big" && e.y >= 165 && e.t < 240) {
+    e.y = 165;
+  } else {
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+  }
+
+  e.fireCd -= dt;
+  if (e.type === "pair" && !e.fired && e.t >= 35) {
+    e.fired = true;
+    aimedAt(e.x, e.y, 5, 0.1, 2.7, "red");
+  } else if (e.type === "line" && e.fireCd <= 0) {
+    e.fireCd = 75;
+    aimedAt(e.x, e.y, 3, 0.12, 2.5, "blue");
+  } else if (e.type === "v" && !e.fired && e.t >= 38) {
+    e.fired = true;
+    ringAt(e.x, e.y, 10, 1.75, 0, "pink");
+  } else if (e.type === "spin" && e.fireCd <= 0) {
+    e.fireCd = 28;
+    ringAt(e.x, e.y, 14, 1.85, e.t * 0.05, "purple");
+  } else if (e.type === "big" && e.fireCd <= 0 && e.y >= 155) {
+    e.fireCd = 38;
+    ringAt(e.x, e.y, 12, 1.85, e.t * 0.04, "gold");
+    aimedAt(e.x, e.y, 3, 0.09, 3.0, "red");
+  }
+
+  if (e.y > H + 60 || e.x < -80 || e.x > W + 80) e.dead = true;
+}
+
+/* ---------- 掉落道具（P / 点） ---------- */
+function dropBurstItems(x, y, pCount, ptCount) {
+  for (let i = 0; i < pCount; i++) {
+    items.push({ x: x + (Math.random() - 0.5) * 32, y, vx: (Math.random() - 0.5) * 1.4, vy: -2.6 - Math.random(), kind: "power" });
+  }
+  for (let i = 0; i < ptCount; i++) {
+    items.push({ x: x + (Math.random() - 0.5) * 32, y, vx: (Math.random() - 0.5) * 1.4, vy: -2.4 - Math.random(), kind: "point" });
+  }
+}
+
+function updateObjects(dt) {
+  for (const s of shots) { s.x += s.vx * dt; s.y += s.vy * dt; }
+  shots = shots.filter((s) => s.y > -30 && s.x > -30 && s.x < W + 30);
+
+  for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; if (b.life != null) b.life -= dt; }
+  bullets = bullets.filter((b) => (b.life === undefined || b.life > 0) && b.x > -45 && b.x < W + 45 && b.y > -45 && b.y < H + 45);
+
+  for (const l of lasers) l.t += dt;
+  lasers = lasers.filter((l) => l.t < l.duration);
+
+  enemies = enemies.filter((e) => !e.dead && e.hp > 0);
+
+  const magnetDist = keys.has("shift") ? 165 : 95;
+  const pocActive = p.y < 230;
+  for (const it of items) {
+    const d = Math.hypot(p.x - it.x, p.y - it.y);
+    if (pocActive || d < magnetDist || it.magnet) {
+      it.magnet = true;
+      const a = Math.atan2(p.y - it.y, p.x - it.x);
+      it.x += Math.cos(a) * 8.5 * dt;
+      it.y += Math.sin(a) * 8.5 * dt;
+    } else {
+      it.x += it.vx * dt;
+      it.vx *= 0.96;
+      it.vy = Math.min(2.7, it.vy + 0.08 * dt);
+      it.y += it.vy * dt;
+    }
+    if (Math.hypot(p.x - it.x, p.y - it.y) < 20) {
+      it.taken = true;
+      if (it.kind === "power") {
+        if (state.power < 4) {
+          state.power = Math.min(4, Math.round((state.power + 0.1) * 100) / 100);
+          snd("power", 0.22);
+        } else {
+          snd("select", 0.15);
+        }
+        state.score += 120;
+      } else {
+        state.score += 260;
+        snd("select", 0.15);
+      }
+    }
+  }
+  items = items.filter((it) => !it.taken && it.y < H + 40);
+}
+
+function collisions() {
+  for (const s of shots) {
+    for (const e of enemies) {
+      if (e.hp > 0 && Math.hypot(s.x - e.x, s.y - e.y) < e.r + 8) {
+        e.hp -= s.d;
+        s.y = -100;
+        if (e.hp <= 0) {
+          state.score += e.type === "big" ? 500 : 120;
+          burst(e.x, e.y, 12);
+          snd("enemy", 0.22);
+          if (e.type === "big" || e.type === "spin") dropBurstItems(e.x, e.y, 2, 2);
+          else dropBurstItems(e.x, e.y, 1, 1);
+        }
+        break;
+      }
+    }
+    if (boss && boss.phase > 0 && Math.hypot(s.x - boss.x, s.y - boss.y) < 38) {
+      boss.hp -= s.d;
+      s.y = -100;
+      state.score += 15;
+    }
+  }
+
+  for (const b of bullets) {
+    const d = Math.hypot(b.x - p.x, b.y - p.y);
+    if (d < 20 && d > p.r + b.r && p.grazeCd <= 0) {
+      state.grazes++; state.score += 50; p.grazeCd = 2;
+      snd("graze", 0.18); burst(p.x, p.y, 3);
+    }
+    if (d < p.r + b.r && p.inv <= 0) {
+      damage(); b.life = 0; break;
+    }
+  }
+
+  for (const l of lasers) {
+    if (l.t < 24 || l.t >= l.duration - 12) continue;
+    const dx = p.x - l.x, dy = p.y - l.y, cos = Math.cos(l.a), sin = Math.sin(l.a);
+    const proj = dx * cos + dy * sin;
+    if (proj < 0 || proj > 760) continue;
+    const perp = Math.abs(-dx * sin + dy * cos);
+    if (perp < 20 && perp >= p.r + 4 && p.grazeCd <= 0) {
+      state.grazes++; state.score += 50; p.grazeCd = 2;
+      snd("graze", 0.18); burst(p.x, p.y, 3);
+    }
+    if (perp < p.r + 4 && p.inv <= 0) { damage(); break; }
+  }
+}
+
+function damage() {
+  state.lives--;
+  p.inv = 110;
+  state.shakeTimer = 14;
+  bullets = []; lasers = [];
+  burst(p.x, p.y, 30);
+  snd("damage", 0.45);
+  if (state.lives <= 0) {
+    snd("dead", 0.55);
+    end(false, "自机被击破");
+  } else if (state.lives === 1) {
+    snd("extend", 0.18);
+  }
+}
+
+function useBomb() {
+  if (!state.running || state.bombs <= 0) return;
+  state.bombs--;
+  p.inv = 120;
+  state.shakeTimer = 18;
+  bombVisual = 1;
+  // 消弹转分 + 全屏伤害
+  let cleared = 0;
+  for (const b of bullets) {
+    cleared++;
+    if (cleared % 2 === 0) burst(b.x, b.y, 2);
+  }
+  state.score += 500 + cleared * 25;
+  bullets = [];
+  lasers = [];
+  for (const e of enemies) {
+    e.hp -= 120;
+    if (e.hp <= 0) {
+      state.score += 120;
+      burst(e.x, e.y, 10);
+      dropBurstItems(e.x, e.y, 1, 1);
+    }
+  }
+  if (boss && boss.phase > 0) boss.hp = Math.max(1, boss.hp - 160);
+  burst(p.x, p.y, 45);
+  snd("laser", 0.35);
+}
+
+/* ---------- 弹幕发射函数 ---------- */
+function ringAt(x, y, n, s, off, color) {
+  for (let i = 0; i < n; i++) {
+    const a = off + (i * Math.PI * 2) / n;
+    bullets.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 5, color });
+  }
+  snd("bullet", 0.12);
+}
+function aimedAt(x, y, n, spread, s, color) {
+  const a = Math.atan2(p.y - y, p.x - x);
+  for (let i = 0; i < n; i++) {
+    const q = a + (i - (n - 1) / 2) * spread;
+    bullets.push({ x, y, vx: Math.cos(q) * s, vy: Math.sin(q) * s, r: 5, color });
+  }
+  snd("bullet", 0.1);
+}
+function spiralAt(x, y, n, s, color) {
+  const base = state.frame * 0.04;
+  for (let i = 0; i < n; i++) {
+    const a = base + i * 0.35;
+    bullets.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 5, color });
+  }
+  snd("bullet", 0.1);
+}
+function laserBurst(x, y) {
+  for (let i = -2; i <= 2; i++) {
+    lasers.push({ x: x + i * 64, y, a: Math.PI / 2 + i * 0.16, t: 0, duration: 92 });
+  }
+  snd("laser", 0.3);
+}
+
+function particlesUpdate(dt) {
+  for (const q of particles) { q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }
+  particles = particles.filter((q) => q.life > 0);
+}
+function burst(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 0.8 + Math.random() * 4;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 18 + Math.random() * 28 });
+  }
+}
+
+/* ---------- 渲染层 ---------- */
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (state.shakeTimer > 0) {
+    const mag = state.shakeTimer * 0.35;
+    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+  }
+  drawBG();
+  if (bombVisual > 0) {
+    drawBombCircle();
+    bombVisual++;
+    if (bombVisual > 48) bombVisual = 0;
+  }
+  if (boss) drawBoss();
+  for (const it of items) drawItem(it);
+  for (const e of enemies) drawEnemy(e);
+  for (const l of lasers) drawLaser(l);
+  for (const b of bullets) drawBullet(b);
+  for (const s of shots) drawShot(s);
+  drawPlayer();
+  for (const q of particles) {
+    ctx.globalAlpha = Math.max(0, q.life / 40);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(q.x - 2, q.y - 2, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+  if (state.bannerTimer > 0) drawSpellCutin();
+  ctx.restore();
+}
+
+function drawMagicCircle(x, y, r, rot, color, alpha) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); ctx.stroke();
+  const s = r * 0.58;
+  ctx.strokeRect(-s, -s, s * 2, s * 2);
+  ctx.rotate(Math.PI / 4);
+  ctx.strokeRect(-s, -s, s * 2, s * 2);
+  ctx.restore();
+}
+
+function drawSpellCutin() {
+  const t = state.bannerTimer;
+  const alpha = Math.min(1, t / 0.25, (1.6 - t) / 0.2);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, alpha);
+  const g = ctx.createLinearGradient(0, 95, W, 145);
+  g.addColorStop(0, "rgba(255,91,148,0)");
+  g.addColorStop(0.2, "rgba(255,91,148,0.24)");
+  g.addColorStop(0.5, "rgba(217,162,255,0.28)");
+  g.addColorStop(0.8, "rgba(255,91,148,0.24)");
+  g.addColorStop(1, "rgba(255,91,148,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 104, W, 42);
+  ctx.strokeStyle = "rgba(255,226,154,0.5)";
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(40, 104); ctx.lineTo(W - 40, 104); ctx.moveTo(40, 146); ctx.lineTo(W - 40, 146); ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "700 18px 'Noto Serif SC','Noto Sans SC',serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.shadowBlur = 12; ctx.shadowColor = "#ff8fbd";
+  ctx.fillText("❖ " + state.bannerText + " ❖", W / 2, 125);
+  ctx.restore();
+}
+
+function drawBG() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#190a21"); g.addColorStop(0.5, "#090712"); g.addColorStop(1, "#020208");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawMagicCircle(350, 240, 210, state.frame * 0.0025, "#ff91bd", 0.06);
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < 70; i++) {
+    const x = (i * 97) % W, y = (i * 149 + state.frame * 0.14) % H;
+    ctx.globalAlpha = 0.22 + ((i * 17) % 55) / 100;
+    ctx.fillRect(x, y, 1.5, 1.5);
+  }
+  for (let i = 0; i < 16; i++) {
+    const px = (i * 137 + Math.sin(state.frame * 0.015 + i) * 28 + W) % W;
+    const py = (i * 113 + state.frame * (0.55 + (i % 4) * 0.15)) % H;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(state.frame * 0.02 + i);
+    ctx.globalAlpha = 0.22; ctx.fillStyle = i % 3 === 0 ? "#ffe29a" : "#ff91bd";
+    ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 2.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = "#ffffff07";
+  for (let x = 0; x < W; x += 50) { ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x, H); ctx.stroke(); }
+}
+
+function playerSpriteRow() {
+  const l = keys.has("a") || keys.has("arrowleft"), r = keys.has("d") || keys.has("arrowright");
+  return l && !r ? 1 : r && !l ? 2 : 0;
+}
+
+function drawPlayer() {
+  if (!cleanSheet) return;
+  if (p.inv > 0 && Math.floor(p.inv / 5) % 2 === 0) return;
+  const row = playerSpriteRow();
+  const focus = keys.has("shift");
+  const frame = Math.floor(state.frame * (focus ? 0.13 : 0.2)) % 8;
+
+  // 阴阳玉僚机
+  const orbSpan = focus ? 18 : 30, orbY = focus ? p.y - 18 : p.y - 4;
+  for (const side of [-1, 1]) {
+    const ox = p.x + side * orbSpan, oy = orbY + Math.sin(state.frame * 0.1 + side) * 2;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(state.frame * 0.09 * side);
+    ctx.drawImage(cleanSheet, 80, 144, 16, 16, -9, -9, 18, 18);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalAlpha = 0.96;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cleanSheet, frame * 32, row * 48, 32, 48, p.x - 24, p.y - 36, 48, 72);
+  ctx.restore();
+
+  if (focus) {
+    ctx.save();
+    ctx.strokeStyle = "#8deaffaa"; ctx.shadowBlur = 10; ctx.shadowColor = "#8deaff";
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawBombCircle() {
+  if (!cleanSheet) return;
+  const alpha = Math.max(0, 1 - bombVisual / 48);
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.28;
+  const g = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, 380);
+  g.addColorStop(0, "#fff"); g.addColorStop(0.35, "#ff8fbd"); g.addColorStop(1, "rgba(255,143,189,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(p.x, p.y, 380, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  const frame = Math.min(3, Math.floor(bombVisual / 12));
+  const size = 210 + bombVisual * 2.8;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.92;
+  ctx.translate(p.x, p.y);
+  ctx.rotate(bombVisual * 0.035);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cleanSheet, frame * 64, 192, 64, 64, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+
+function drawShot(s) {
+  if (cleanSheet) {
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.translate(s.x, s.y);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(cleanSheet, 0, 144, 16, 16, -9, -9, 18, 18);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "#ff9fc8";
+    ctx.fillRect(s.x - 2, s.y - 8, 4, 14);
+  }
+}
+
+function drawItem(it) {
+  const isP = it.kind === "power";
+  ctx.save();
+  ctx.translate(it.x, it.y);
+  ctx.fillStyle = isP ? "#ff4d6d" : "#4ea8ff";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(-7, -7, 14, 14);
+  ctx.strokeRect(-7, -7, 14, 14);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(isP ? "P" : "点", 0, 0.5);
+  ctx.restore();
+}
+
+function drawBullet(b) {
+  const sp = bulletSprites[b.color] || bulletSprites.pink;
+  ctx.drawImage(sp, b.x - 16, b.y - 16);
+}
+
+function drawEnemy(e) {
+  const flap = Math.sin(e.t * 0.25) * 0.28;
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  // 妖精光翼
+  ctx.fillStyle = e.type === "big" ? "rgba(255,226,154,0.45)" : "rgba(141,234,255,0.38)";
+  ctx.beginPath(); ctx.ellipse(-e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, -0.35 + flap, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, 0.35 - flap, 0, Math.PI * 2); ctx.fill();
+  // 发光核心
+  ctx.fillStyle = e.type === "big" ? "#ffdf9a" : "#ff8fbd";
+  ctx.beginPath(); ctx.arc(0, 0, e.r * 0.72, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(0, 0, e.r * 0.34, 0, Math.PI * 2); ctx.fill();
+  // 大妖精血环
+  if (e.type === "big" && e.max) {
+    ctx.strokeStyle = "#ff5b94"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, e.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, e.hp / e.max)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBoss() {
+  if (!boss) return;
+  drawMagicCircle(boss.x, boss.y, 76, -state.frame * 0.012, "#ff6fae", 0.42);
+  drawMagicCircle(boss.x, boss.y, 52, state.frame * 0.018, "#ffe29a", 0.36);
+  ctx.save();
+  ctx.translate(boss.x, boss.y);
+  if (bossPortrait.complete && bossPortrait.naturalWidth) {
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(bossPortrait, -26, -26, 52, 52);
+  } else {
+    ctx.fillStyle = "#ff8fbd";
+    ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = "#ff9fc8"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(boss.x, boss.y, 27, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+function drawLaser(l) {
+  const active = l.t >= 24 && l.t < l.duration - 12;
+  const halfW = l.t < 24 ? 1.5 : 5.5;
+  const alpha = l.t < 24 ? 0.45 : l.t >= l.duration - 12 ? Math.max(0, (l.duration - l.t) / 12) : 1;
+  ctx.save();
+  ctx.translate(l.x, l.y); ctx.rotate(l.a); ctx.globalAlpha = alpha;
+  const grad = ctx.createLinearGradient(0, 0, 760, 0);
+  grad.addColorStop(0, "#fff");
+  grad.addColorStop(0.15, active ? "#ff8fbd" : "#ffd0e4");
+  grad.addColorStop(1, "#ff8fbd00");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, -halfW, 760, halfW * 2);
+  ctx.restore();
+}
+
+function fmt(n) { return String(Math.max(0, Math.floor(n))).padStart(8, "0"); }
+
+function syncUI() {
+  document.getElementById("score").textContent = fmt(state.score);
+  document.getElementById("hi").textContent = fmt(hi);
+  document.getElementById("lives").textContent = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, 3 - state.lives));
+  document.getElementById("bombs").textContent = state.bombs > 0 ? "☆".repeat(state.bombs) : "—";
+  document.getElementById("graze").textContent = "GRAZE " + String(state.grazes).padStart(3, "0");
+  document.getElementById("powerText").textContent = state.power.toFixed(2);
+  document.querySelector("#powerBar i").style.width = ((state.power / 4) * 100) + "%";
+  document.getElementById("posText").textContent = `${Math.round(p?.x || 350)} / ${Math.round(p?.y || 780)}`;
+  document.getElementById("focusText").textContent = keys.has("shift") ? "ON" : "OFF";
+  document.getElementById("modeText").textContent = { stage: "道中 + Boss", free: "自由耐久", boss: "符卡战" }[state.mode];
+  document.getElementById("timeText").textContent = `${String(Math.floor(state.time / 60)).padStart(2, "0")}:${String(Math.floor(state.time % 60)).padStart(2, "0")}`;
+  document.getElementById("phaseText").textContent = boss ? boss.phase : "—";
+
+  const marker = document.getElementById("bossMarker");
+  if (boss) {
+    document.querySelector("#bossBar i").style.width = Math.max(0, (boss.hp / boss.max) * 100) + "%";
+    document.getElementById("bossName").textContent = state.bannerTimer > 0
+      ? state.bannerText
+      : (boss.phase === 0 ? "FLANDRE SCARLET" : `PHASE ${boss.phase} · SCARLET DANMAKU`);
+    document.getElementById("spellTimer").textContent = boss.phase === 0 ? "READY" : `${Math.max(0, boss.limit - boss.t).toFixed(1)}s`;
+    marker.style.display = "block";
+    marker.style.left = Math.max(8, Math.min(92, (boss.x / W) * 100)) + "%";
+  } else {
+    document.querySelector("#bossBar i").style.width = "0";
+    document.getElementById("bossName").textContent = "";
+    document.getElementById("spellTimer").textContent = "";
+    marker.style.display = "none";
+  }
+}
+
+reset();
+draw();
+</script>
+</body>
+</html>
