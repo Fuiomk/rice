@@ -8,11 +8,15 @@
     <script>
         try {
             var m = localStorage.getItem('riceThemeMode');
-            if (m === 'dark' || m === 'light') {
-                document.documentElement.dataset.theme = m;
-                var tc = document.getElementById('themeColorMeta');
-                if (tc) tc.content = m === 'dark' ? '#0f1012' : '#f7f7f5';
-            }
+            var mode = (m === 'light' || m === 'dark' || m === 'auto') ? m : 'light';
+            var resolved = mode === 'auto'
+                ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                : mode;
+            document.documentElement.dataset.themeMode = mode;
+            document.documentElement.dataset.theme = resolved;
+            document.documentElement.style.colorScheme = resolved;
+            var tc = document.getElementById('themeColorMeta');
+            if (tc) tc.content = resolved === 'dark' ? '#0f1012' : '#f7f7f5';
             var c = localStorage.getItem('charTheme');
             if (/^(reimu|cirno|marisa|yuyuko)$/.test(c)) {
                 document.documentElement.dataset.accent = c;
@@ -161,6 +165,7 @@
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
 <symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -201,6 +206,14 @@
                 <span id="syncText" role="status" aria-live="polite">连接中…</span>
             </span>
         </div>
+
+        <nav class="site-nav" aria-label="站点导航">
+            <a class="nav-link" href="../index.html">主站</a>
+            <a class="nav-link is-active" href="./main.html">点饭</a>
+            <a class="nav-link" href="../game.html">弹幕</a>
+            <a class="nav-link" href="./admin.html">后台</a>
+            <a class="nav-link" href="../Web/intro.html">终端</a>
+        </nav>
 
         <div class="topbar-controls">
             <div class="char-switcher" id="charSwitcher" role="group" aria-label="切换角色主题色">

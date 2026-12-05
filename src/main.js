@@ -749,33 +749,62 @@ function copySummaryText() {
     }
 }
 
-/* ---------- 11. 主题模式（浅色 / 深色）与角色强调色 ---------- */
+/* ---------- 11. 主题模式（浅色 / 深色 / 自动）与角色强调色 ---------- */
+const THEME_MODES = ['light', 'dark', 'auto'];
+const THEME_LABELS = {
+    light: '当前浅色模式，点击切换到深色模式',
+    dark:  '当前深色模式，点击切换到跟随系统',
+    auto:  '当前跟随系统，点击切换到浅色模式',
+};
+
+function resolveThemeMode(mode) {
+    if (mode === 'auto') {
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    return mode === 'dark' ? 'dark' : 'light';
+}
+
 function applyThemeMode(mode) {
-    const next = mode === 'dark' ? 'dark' : 'light';
-    document.documentElement.dataset.theme = next;
+    const nextMode = THEME_MODES.includes(mode) ? mode : 'light';
+    const resolved = resolveThemeMode(nextMode);
+    document.documentElement.dataset.themeMode = nextMode;
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.style.colorScheme = resolved;
+
     const meta = $('themeColorMeta');
-    if (meta) meta.content = next === 'dark' ? '#0f1012' : '#f7f7f5';
+    if (meta) meta.content = resolved === 'dark' ? '#0f1012' : '#f7f7f5';
 
     const btn = $('themeToggle');
     if (btn) {
-        const isDark = next === 'dark';
-        btn.setAttribute('aria-pressed', String(isDark));
-        btn.setAttribute('aria-label', isDark ? '切换到浅色模式' : '切换到深色模式');
-        btn.title = isDark ? '切换到浅色模式' : '切换到深色模式';
-        btn.innerHTML = icon(isDark ? 'sun' : 'moon');
+        const tip = THEME_LABELS[nextMode] || THEME_LABELS.light;
+        const iconName = nextMode === 'auto' ? 'auto' : (resolved === 'dark' ? 'moon' : 'sun');
+        btn.dataset.mode = nextMode;
+        btn.setAttribute('aria-pressed', String(resolved === 'dark'));
+        btn.setAttribute('aria-label', tip);
+        btn.title = tip;
+        btn.innerHTML = icon(iconName);
     }
 }
 
 function initThemeMode() {
     const saved = store.get('riceThemeMode');
-    applyThemeMode(saved === 'dark' ? 'dark' : 'light');
+    applyThemeMode(THEME_MODES.includes(saved) ? saved : 'light');
 
     $('themeToggle')?.addEventListener('click', () => {
-        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        const cur = document.documentElement.dataset.themeMode || 'light';
+        const next = THEME_MODES[(THEME_MODES.indexOf(cur) + 1) % THEME_MODES.length];
         applyThemeMode(next);
         store.set('riceThemeMode', next);
         tap(6);
     });
+
+    if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if ((document.documentElement.dataset.themeMode || store.get('riceThemeMode')) === 'auto') {
+                applyThemeMode('auto');
+            }
+        });
+    }
 }
 
 function applyCharTheme(id) {
