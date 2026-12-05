@@ -10,7 +10,8 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='4' y1='4' x2='44' y2='44'%3E%3Cstop offset='0' stop-color='%23ff91bd'/%3E%3Cstop offset='.55' stop-color='%23d9a2ff'/%3E%3Cstop offset='1' stop-color='%23ffe29a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='11' fill='%230b0711'/%3E%3Cg fill='none' stroke='url%28%23g%29' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 27c0-7.5 5.8-13 13.5-13s13.5 5.5 13.5 13z'/%3E%3Cpath d='M7 27h34a17 12 0 0 1-34 0z'/%3E%3Cpath d='M19 38.4v4h10v-4'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./gensokyo.css">
     <style>
 /* ============ SVG 图标系统 ============
    界面图标：<svg class="ic"><use href="#i-xxx"/></svg>，大小跟随 font-size，颜色跟随 color。
@@ -249,6 +250,82 @@ a { color: inherit; text-decoration: none; }
     gap: 10px;
     margin-bottom: 10px;
 }
+
+/* 桌面右侧角色立绘浅层氛围图 */
+.char-bg-aura { display: none; }
+@media (min-width: 900px) {
+    .char-bg-aura {
+        display: block;
+        position: fixed;
+        right: max(10px, calc(50% - 760px));
+        bottom: 0;
+        width: min(35vw, 440px);
+        height: 76vh;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.09;
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center 15%;
+        -webkit-mask-image: radial-gradient(ellipse 72% 76% at 55% 44%, #000 18%, transparent 78%);
+        mask-image: radial-gradient(ellipse 72% 76% at 55% 44%, #000 18%, transparent 78%);
+        transition: opacity .45s ease;
+    }
+}
+
+.gensokyo-nav-wrap { margin-bottom: 12px; }
+.card-order .jp-seal-corner { position: absolute; top: 18px; right: 18px; z-index: 2; }
+
+/* 看板娘对话条（Galgame 风格） */
+.char-dialogue {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 13px;
+    border-radius: var(--r-md);
+    border: 1px solid rgba(var(--accent-rgb), .26);
+    background: linear-gradient(135deg, rgba(var(--accent-rgb), .09), rgba(21, 17, 29, .88) 65%);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05);
+    text-align: left;
+    transition: border-color .22s ease, transform .15s ease, box-shadow .22s ease;
+}
+.char-dialogue:hover {
+    border-color: rgba(var(--accent-rgb), .52);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .45), 0 0 18px rgba(var(--accent-rgb), .12);
+}
+.char-dialogue:active { transform: scale(.99); }
+.cd-avatar {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 22%;
+    border: 1.5px solid rgba(var(--accent-rgb), .65);
+    box-shadow: 0 0 14px rgba(var(--accent-rgb), .28);
+    background: #161020;
+}
+.cd-body { flex: 1; min-width: 0; }
+.cd-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 2px; }
+.cd-name { font-size: .78rem; font-weight: 700; color: var(--accent); font-family: 'Noto Serif SC', 'Songti SC', serif; }
+.cd-title {
+    font-size: .64rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    padding: 0 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--line);
+}
+.cd-text {
+    font-size: .78rem;
+    line-height: 1.45;
+    color: var(--ink);
+    animation: fade-line .26s ease;
+}
+@keyframes fade-line { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ---------- 4. 状态栏 / 头图 / 人物 ---------- */
 .status-bar-wrap { display: flex; justify-content: center; margin-bottom: 16px; }
@@ -987,6 +1064,7 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
         max-width: 1180px;
         grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
         grid-template-areas:
+            "nav    nav"
             "status status"
             "hero   hero"
             "chars  chars"
@@ -1000,6 +1078,7 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
        不支持 :has() 的旧浏览器会把提示条放到页脚后面，只是位置不理想，不影响使用 */
     .container:has(> .schedule-banner:not([hidden])) {
         grid-template-areas:
+            "nav    nav"
             "status status"
             "hero   hero"
             "chars  chars"
@@ -1008,6 +1087,7 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
             "order  records"
             "footer footer";
     }
+    .gensokyo-nav-wrap { grid-area: nav; margin-bottom: 0; }
     .status-bar-wrap { grid-area: status; margin-bottom: 0; }
     .hero { grid-area: hero; aspect-ratio: 21 / 7; margin-bottom: 0; }
     .chars { grid-area: chars; margin-bottom: 0; }
@@ -1236,8 +1316,18 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div class="char-bg-aura" id="charBgAura" aria-hidden="true"></div>
 
 <main class="container">
+    <nav class="gensokyo-nav-wrap" aria-label="幻想乡传送门">
+        <div class="gensokyo-nav">
+            <a class="gnav-link" href="../index.html"><span class="gnav-dot"></span>弹幕演舞</a>
+            <a class="gnav-link is-active" href="./main.html"><span class="gnav-dot"></span>205点饭</a>
+            <a class="gnav-link" href="./admin.html"><span class="gnav-dot"></span>后台御札</a>
+            <a class="gnav-link" href="../Web/intro.html"><span class="gnav-dot"></span>个人终端</a>
+        </div>
+    </nav>
+
     <!-- 状态栏：data-state = connecting | ok | error -->
     <div class="status-bar-wrap">
         <div class="status-bar" id="statusBar" data-state="connecting">
@@ -1251,8 +1341,8 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     <div class="hero">
         <img src="../img/intro.webp" alt="幻想乡 · 点饭系统封面" width="800" height="800">
         <div class="hero-text">
-            <div class="kicker">GENSOKYO · DREAM PORTAL</div>
-            <div class="title">Rice</div>
+            <div class="kicker">GENSOKYO · 博丽结界点餐</div>
+            <div class="title serif-title">幻想乡 · 205点饭</div>
             <div class="sub">yukiom.us.ci</div>
         </div>
     </div>
@@ -1282,17 +1372,29 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
                 <span class="name"><i aria-hidden="true"></i><span>西行寺幽幽子</span></span>
             </button>
         </div>
+        <button type="button" class="char-dialogue" id="charDialogue" aria-label="角色看板对话，点击切换台词">
+            <img class="cd-avatar" id="cdAvatar" src="../img/reimu-avatar.webp" alt="" width="48" height="48">
+            <div class="cd-body">
+                <div class="cd-head">
+                    <span class="cd-name" id="cdName">博丽灵梦</span>
+                    <span class="cd-title" id="cdTitle">乐园的巫女</span>
+                </div>
+                <div class="cd-text" id="cdText">「赛钱箱空空如也呢…先点份热腾腾的饭吧？」</div>
+            </div>
+            <span class="jp-seal" id="cdSeal">博丽</span>
+        </button>
     </section>
 
     <!-- 点单时段：封盘时说明原因和下次开放时间 -->
     <div class="schedule-banner" id="scheduleBanner" hidden></div>
 
     <!-- 点餐 -->
-    <section class="card card-order">
+    <section class="card card-order jp-card-deco">
+        <span class="jp-seal jp-seal-corner" aria-hidden="true">弐零伍</span>
         <div class="header">
             <svg class="ic logo" aria-hidden="true"><use href="#logo"/></svg>
-            <h1>点饭系统</h1>
-            <div class="subtitle">今天想吃什么呀 ～</div>
+            <h1 class="serif-title">点饭系统</h1>
+            <div class="subtitle">今宵想吃些什么呢 ～</div>
         </div>
 
         <div class="form-group">
@@ -1310,8 +1412,8 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
                     想吃什么呢
                 </div>
                 <div class="deck-actions">
-                    <button class="deck-toggle" id="randomBtn" type="button" title="随机选一个">
-                        <span>随机</span>
+                    <button class="deck-toggle" id="randomBtn" type="button" title="御神签 · 随机选一个">
+                        <span>抽签</span>
                         <svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg>
                     </button>
                     <button class="deck-toggle" id="deckToggle" type="button" aria-expanded="false" aria-controls="foodGrid" title="展开/收起菜单">
@@ -1331,11 +1433,12 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     </section>
 
     <!-- 实时汇总 -->
-    <section class="card card-summary">
+    <section class="card card-summary jp-card-deco">
         <div class="section-header">
-            <h2 class="section-title">
+            <h2 class="section-title serif-title">
                 <span class="section-icon" aria-hidden="true"><svg class="ic"><use href="#i-chart"/></svg></span>
                 实时汇总
+                <span class="jp-seal" aria-hidden="true">集計</span>
             </h2>
             <button class="btn-copy" id="copyBtn" type="button">
                 <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>复制
@@ -1357,11 +1460,12 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     </section>
 
     <!-- 点单记录 -->
-    <section class="card card-records">
+    <section class="card card-records jp-card-deco">
         <div class="section-header">
-            <h2 class="section-title">
+            <h2 class="section-title serif-title">
                 <span class="section-icon" aria-hidden="true"><svg class="ic"><use href="#i-receipt"/></svg></span>
                 点单记录
+                <span class="jp-seal" aria-hidden="true">記録</span>
             </h2>
         </div>
         <div id="orderDetailList" role="list" aria-live="polite">
@@ -1375,6 +1479,7 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     </footer>
 </main>
 
+<script src="./gensokyo.js"></script>
 <script src="./config.js"></script>
 <script>
 (() => {
@@ -1692,6 +1797,7 @@ function selectFood(i) {
     state.selectedFoodIdx = i;
     syncFoodSelection();
     tap(8);
+    speakCharLine(`「${MENU[i].name}」看着很不错呢，¥${MENU[i].price} 就决定是它吗？`);
 
     const el = $('foodGrid').querySelector(`.food-item[data-idx="${i}"]`);
     if (el && !reducedMotion()) {
@@ -1764,6 +1870,7 @@ function randomPickFood() {
     if (pick === state.selectedFoodIdx) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
 
     selectFood(pick);
+    speakCharLine(`御神签【大吉】！签文指引今天吃「${MENU[pick].name}」～`);
 
     if (!reducedMotion()) {
         replay($('randomBtn'), 'spin');
@@ -2090,6 +2197,7 @@ async function submitOrder() {
     try {
         await submitOrderToServer({ name, food: food.name, price: food.price, time: Date.now(), token: deviceToken });
         showToast(`点餐成功！${food.name}`);
+        speakCharLine(`${name} 的「${food.name}」已录入结界，坐等开饭吧～`);
         me.name = name;
         store.set('lastUsedName', name);
         await fetchData();
@@ -2108,6 +2216,7 @@ async function cancelPersonalOrder(name) {
     try {
         await deleteOrderFromServer(name);
         showToast(`已撤销 ${name} 的订单`);
+        speakCharLine(`已帮 ${name} 撤回订单啦，慢慢再选吧～`);
         // 撤销后回到「还没点」的状态，而不是把界面锁死
         if (me.name === name) {
             me.name = null;
@@ -2159,12 +2268,41 @@ function copySummaryText() {
 // 点角色卡切换整页强调色（CSS 里的 html[data-accent]），选择记在 localStorage。
 // 首次绘制前的套用由 <head> 里的内联脚本完成，这里只负责同步按钮状态和响应点击。
 const CHAR_IDS = ['reimu', 'cirno', 'marisa', 'yuyuko'];
+let quoteIdx = 0;
+
+function speakCharLine(text) {
+    const el = $('cdText');
+    if (!el) return;
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    el.textContent = `「${text}」`;
+}
+
+function cycleCharQuote() {
+    const id = CHAR_IDS.includes(document.documentElement.dataset.accent)
+        ? document.documentElement.dataset.accent
+        : 'reimu';
+    const char = window.GENSOKYO_CHARS && window.GENSOKYO_CHARS[id];
+    if (!char || !char.quotes.length) return;
+    quoteIdx = (quoteIdx + 1) % char.quotes.length;
+    speakCharLine(char.quotes[quoteIdx]);
+}
 
 function applyCharTheme(id) {
     document.documentElement.dataset.accent = id;
     document.querySelectorAll('#charRow .char-card').forEach((btn) => {
         btn.setAttribute('aria-pressed', String(btn.dataset.char === id));
     });
+    const char = window.GENSOKYO_CHARS && window.GENSOKYO_CHARS[id];
+    if (!char) return;
+    if ($('cdAvatar')) $('cdAvatar').src = `../img/${char.avatar}`;
+    if ($('cdName')) $('cdName').textContent = char.name;
+    if ($('cdTitle')) $('cdTitle').textContent = char.title;
+    if ($('cdSeal')) $('cdSeal').textContent = char.seal;
+    if ($('charBgAura')) $('charBgAura').style.backgroundImage = `url('../img/${char.portrait}')`;
+    quoteIdx = 0;
+    speakCharLine(char.quotes[0]);
 }
 
 function initCharTheme() {
@@ -2177,6 +2315,13 @@ function initCharTheme() {
         store.set('charTheme', btn.dataset.char);
         tap(8);
     });
+    const dlg = $('charDialogue');
+    if (dlg) {
+        dlg.addEventListener('click', () => {
+            cycleCharQuote();
+            tap(6);
+        });
+    }
 }
 
 /* ---------- 12. 初始化 ---------- */

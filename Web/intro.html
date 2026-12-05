@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
     <title>fuiomk @ BNE</title>
     
     <!-- 优化搜索引擎抓取与社交分享 -->
     <meta name="description" content="fuiomk's personal workspace - High school student & Kotlin developer" />
     <link rel="icon" href="../img/intro.webp" type="image/webp" />
 
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../src/gensokyo.css">
 
     <style>
         :root{
@@ -26,6 +28,8 @@
             --cyan:#8be9fd;
             --yellow:#f1fa8c;
             --red:#ff5555;
+            --accent:#ff91bd;
+            --accent-rgb:255,145,189;
 
             --shadow:
                 0 0 0 1px rgba(255,255,255,.03),
@@ -33,6 +37,11 @@
 
             --font:'JetBrains Mono', monospace;
         }
+
+        [data-accent="reimu"]  { --accent:#ff91bd; --accent-rgb:255,145,189; }
+        [data-accent="cirno"]  { --accent:#8deaff; --accent-rgb:141,234,255; }
+        [data-accent="marisa"] { --accent:#ffe29a; --accent-rgb:255,226,154; }
+        [data-accent="yuyuko"] { --accent:#d9a2ff; --accent-rgb:217,162,255; }
 
         *{
             margin:0;
@@ -74,17 +83,57 @@
             pointer-events:none;
         }
 
-        .terminal-window{
+        .page-wrap{
+            position:relative;
+            z-index:1;
             width:1180px;
             max-width:100%;
+            display:flex;
+            flex-direction:column;
+            gap:16px;
+        }
+
+        .terminal-window{
+            width:100%;
             border-radius:22px;
             overflow:hidden;
             backdrop-filter:blur(18px);
-            background:rgba(18,19,26,.82);
-            border:1px solid var(--border);
-            box-shadow:var(--shadow);
+            background:rgba(18,19,26,.84);
+            border:1px solid rgba(var(--accent-rgb),.18);
+            box-shadow:var(--shadow), 0 0 42px rgba(var(--accent-rgb),.07);
             animation:float 7s ease-in-out infinite;
         }
+
+        .char-switcher{
+            margin-top:24px;
+            display:flex;
+            align-items:center;
+            gap:10px;
+            flex-wrap:wrap;
+        }
+        .cs-label{
+            font-size:11px;
+            color:var(--muted);
+            letter-spacing:1px;
+            margin-right:2px;
+        }
+        .cs-btn{
+            width:34px;
+            height:34px;
+            border-radius:50%;
+            padding:0;
+            border:1.5px solid rgba(255,255,255,.14);
+            background:#161822;
+            overflow:hidden;
+            cursor:pointer;
+            transition:transform .16s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+        .cs-btn:hover{ transform:translateY(-2px); border-color:rgba(var(--accent-rgb),.65); }
+        .cs-btn.is-active{
+            border-color:var(--accent);
+            box-shadow:0 0 14px rgba(var(--accent-rgb),.45);
+        }
+        .cs-btn img{ width:100%; height:100%; object-fit:cover; object-position:center 22%; display:block; }
 
         @keyframes float{
             0%,100%{ transform:translateY(0px); }
@@ -440,7 +489,17 @@
 
 <body>
 
-<div class="terminal-window">
+<div class="page-wrap">
+    <nav class="gensokyo-nav-wrap" aria-label="幻想乡传送门">
+        <div class="gensokyo-nav">
+            <a class="gnav-link" href="../index.html"><span class="gnav-dot"></span>弹幕演舞</a>
+            <a class="gnav-link" href="../src/main.html"><span class="gnav-dot"></span>205点饭</a>
+            <a class="gnav-link" href="../src/admin.html"><span class="gnav-dot"></span>后台御札</a>
+            <a class="gnav-link is-active" href="./intro.html"><span class="gnav-dot"></span>个人终端</a>
+        </div>
+    </nav>
+
+<div class="terminal-window jp-card-deco">
 
     <!-- HEADER -->
     <div class="window-header">
@@ -454,8 +513,9 @@
             fuiomk@BNE: ~/workspace
         </div>
 
-        <div class="header-right">
-            Kotlin • JetBrains • Backend
+        <div class="header-right" style="display:flex;align-items:center;gap:8px;">
+            <span>Kotlin • JetBrains • Backend</span>
+            <span class="jp-seal" style="writing-mode:horizontal-tb;padding:2px 8px;letter-spacing:1.5px;">幻想端末</span>
         </div>
     </div>
 
@@ -518,6 +578,14 @@
                 <div style="background:var(--cyan)"></div>
                 <div style="background:var(--purple)"></div>
                 <div style="background:#6272a4"></div>
+            </div>
+
+            <div class="char-switcher" id="charSwitcher" role="group" aria-label="切换幻想乡氛围角色">
+                <span class="cs-label">THEME</span>
+                <button type="button" class="cs-btn is-active" data-char="reimu" title="博丽灵梦"><img src="../img/reimu-avatar.webp" alt="博丽灵梦"></button>
+                <button type="button" class="cs-btn" data-char="cirno" title="琪露诺"><img src="../img/cirno-avatar.webp" alt="琪露诺"></button>
+                <button type="button" class="cs-btn" data-char="marisa" title="雾雨魔理沙"><img src="../img/marisa.webp" alt="雾雨魔理沙"></button>
+                <button type="button" class="cs-btn" data-char="yuyuko" title="西行寺幽幽子"><img src="../img/yuyuko-avatar.webp" alt="西行寺幽幽子"></button>
             </div>
 
             <div class="quote">
@@ -711,7 +779,9 @@ kotlin {
     </div> <!-- /window-body -->
 
 </div> <!-- /terminal-window -->
+</div> <!-- /page-wrap -->
 
+<script src="../src/gensokyo.js"></script>
 <script>
 const commandMap = {
     about: "cat about.kt",
@@ -754,6 +824,29 @@ function switchTab(event, tab){
 
     type();
 }
+
+(() => {
+    const ids = ["reimu", "cirno", "marisa", "yuyuko"];
+    function syncIntroTheme(id) {
+        const next = ids.includes(id) ? id : "reimu";
+        document.documentElement.dataset.accent = next;
+        document.querySelectorAll("#charSwitcher .cs-btn").forEach(btn => {
+            btn.classList.toggle("is-active", btn.dataset.char === next);
+        });
+    }
+    let saved = null;
+    try { saved = localStorage.getItem("charTheme"); } catch (_) {}
+    syncIntroTheme(saved);
+    const box = document.getElementById("charSwitcher");
+    if (box) {
+        box.addEventListener("click", e => {
+            const btn = e.target.closest(".cs-btn");
+            if (!btn) return;
+            syncIntroTheme(btn.dataset.char);
+            try { localStorage.setItem("charTheme", btn.dataset.char); } catch (_) {}
+        });
+    }
+})();
 </script>
 
 </body>

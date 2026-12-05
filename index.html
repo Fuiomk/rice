@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
 <title>幻想乡 · 弹幕演舞</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/gensokyo.css">
 <style>
-:root{--pink:#ff8fbd;--cyan:#8deaff;--gold:#ffe29a;--bg:#05050b}
+:root{--pink:#ff8fbd;--cyan:#8deaff;--gold:#ffe29a;--bg:#05050b;--accent:#ff8fbd;--accent-rgb:255,145,189}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#eee;font-family:"Segoe UI","Noto Sans SC",sans-serif}
 button{font:inherit}
-#app{position:fixed;inset:0;background:radial-gradient(circle at 50% 15%,#25142c 0,#0b0711 42%,#030308 100%)}
+.gensokyo-petals{z-index:11}
+#app{position:fixed;inset:0;z-index:1;background:radial-gradient(circle at 50% 15%,#25142c 0,#0b0711 42%,#030308 100%)}
 #game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 310px;opacity:1;pointer-events:auto;transition:opacity .25s}
 #game.active{opacity:1;pointer-events:auto}
-#stageWrap{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;background:#020207}
-canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78vw * 1.282));max-width:900px;max-height:100vh;aspect-ratio:0.78;border-left:1px solid #ffffff10;border-right:1px solid #ffffff10;background:#05050b;touch-action:none}
+#stageWrap{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,#120a1b 0,#030308 75%)}
+canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78vw * 1.282));max-width:900px;max-height:100vh;aspect-ratio:0.78;border-left:1px solid #ff91bd28;border-right:1px solid #ff91bd28;box-shadow:0 0 42px #ff91bd14;background:#05050b;touch-action:none}
 #hud{position:absolute;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;pointer-events:none;font-size:12px;text-shadow:0 2px 5px #000}
 .hudCol{display:flex;gap:16px;align-items:center}.label{color:#9d96a4}.value{color:#fff}.pink{color:var(--pink)}.cyan{color:var(--cyan)}.gold{color:var(--gold)}
 #bossHud{position:absolute;left:13%;right:13%;top:40px;pointer-events:none;text-align:center}
@@ -32,9 +36,18 @@ canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78v
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:6px}.key{border:1px solid #ffffff14;background:#ffffff06;border-radius:8px;padding:6px;color:#bdb4c0;font-size:10px}.key b{color:#fff}
 .action{width:100%;border:1px solid #ffffff16;background:#ffffff08;color:#eee;border-radius:10px;padding:9px;margin-top:7px;cursor:pointer}.action:hover{background:#ff91bd16;border-color:#ff91bd44}
 #startScreen,#pauseScreen,#resultScreen{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:#020207bb;backdrop-filter:blur(7px)}
-.overlayBox{width:min(520px,90vw);padding:30px;border:1px solid #ffffff18;border-radius:24px;background:#0b0812ee;box-shadow:0 30px 100px #000}
-.overlayBox h2{font-size:26px;letter-spacing:5px;margin:0 0 8px}.overlayBox p{font-size:12px;color:#aaa0ad;line-height:1.9}
-.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:18px 0}.modeBtn{padding:12px 8px;border-radius:11px;border:1px solid #ffffff15;background:#ffffff07;color:#ddd;cursor:pointer;font-size:11px}.modeBtn.active{border-color:#ff91bd77;background:#ff91bd14;color:#fff}
+.overlayBox{position:relative;overflow:hidden;width:min(520px,90vw);padding:26px 28px 24px;border:1px solid #ff91bd38;border-radius:24px;background:linear-gradient(180deg,rgba(18,12,28,.96),rgba(9,6,15,.96));box-shadow:0 30px 100px #000,0 0 40px #ff91bd18}
+.overlay-banner{margin:-26px -28px 18px;height:86px;background:linear-gradient(to bottom,rgba(11,8,18,.25),rgba(11,8,18,.95)),url("./img/intro.webp") center 32%/cover no-repeat;display:flex;align-items:flex-end;justify-content:space-between;padding:10px 22px;border-bottom:1px solid #ffffff10}
+.overlay-emblem{width:46px;height:46px;border-radius:50%;border:1.5px solid #ff91bd99;box-shadow:0 0 18px #ff91bd44;overflow:hidden;background:#140f1d}
+.overlay-emblem img{width:100%;height:100%;object-fit:cover;display:block}
+.overlayBox h2{font-size:24px;letter-spacing:4px;margin:0 0 8px;font-family:"Noto Serif SC","Songti SC",serif}
+.overlayBox p{font-size:12px;color:#b4aab8;line-height:1.85}
+.jp-divider{display:flex;align-items:center;gap:10px;margin:14px 0 8px;color:#ff91bd88;font-size:10px;letter-spacing:3px}
+.jp-divider::before,.jp-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#ff91bd44,transparent)}
+.portal-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #ffffff10}
+.portal-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid #ffffff16;background:#ffffff08;color:#d8cfe0;text-decoration:none;font-size:11px;font-weight:600;transition:border-color .2s,color .2s,background .2s}
+.portal-chip:hover{border-color:#ff91bd77;color:#ff91bd;background:#ff91bd14}
+.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0}.modeBtn{padding:12px 8px;border-radius:11px;border:1px solid #ffffff15;background:#ffffff07;color:#ddd;cursor:pointer;font-size:11px}.modeBtn.active{border-color:#ff91bd77;background:#ff91bd14;color:#fff}
 .primary{border:1px solid #ff91bd66;background:#ff91bd19;color:#fff;border-radius:999px;padding:11px 26px;cursor:pointer}.primary:hover{background:#ff91bd2b;box-shadow:0 0 30px #ff91bd1f}
 #resultScreen,#pauseScreen{display:none}
 #mobileHint,#mobileBomb{display:none}
@@ -61,23 +74,41 @@ canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78v
       <div id="mobileHint">触屏拖动移动并自动射击 · 点击 BOMB 释放 · 键盘 WASD / Z / X</div>
 
       <div id="startScreen">
-        <div class="overlayBox">
+        <div class="overlayBox jp-card-deco">
+          <div class="overlay-banner">
+            <div class="overlay-emblem"><img src="./img/reimu-avatar.webp" alt=""></div>
+            <span class="jp-seal">弾幕演舞</span>
+          </div>
           <h2>幻想乡 · 弹幕演舞</h2>
-          <p>一个单文件 STG 引擎。资源从 <code>./th_res/</code> 加载。<br>设计目标：固定 Pattern、擦弹、残机、Bomb、道中、Boss 符卡与音效反馈。</p>
+          <p>博丽结界之夜，单文件 STG 弹幕演舞。资源从 <code>./th_res/</code> 加载。<br>固定 Pattern、擦弹、残机、Bomb、道中、Boss 符卡与和风魔方阵演舞。</p>
+          <div class="jp-divider">❖ SELECT MODE ❖</div>
           <div class="modes">
             <button class="modeBtn active" data-mode="stage">道中</button>
             <button class="modeBtn" data-mode="free">自由</button>
             <button class="modeBtn" data-mode="boss">符卡战</button>
           </div>
-          <button class="primary" id="startBtn">开始演舞</button>
+          <button class="primary" id="startBtn">开启演舞</button>
+          <div class="portal-links">
+            <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
+            <a class="portal-chip" href="./src/admin.html">🏮 后台御札</a>
+            <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+          </div>
         </div>
       </div>
-      <div id="pauseScreen"><div class="overlayBox"><h2>PAUSE</h2><p>按 ESC 继续。</p><button class="primary" id="resumeBtn">继续</button></div></div>
-      <div id="resultScreen"><div class="overlayBox"><h2 id="resultTitle">MISS</h2><p id="resultText"></p><button class="primary" id="retryBtn">再来一次</button></div></div>
+      <div id="pauseScreen"><div class="overlayBox jp-card-deco"><h2>PAUSE · 结界暂歇</h2><p>按 ESC 或点击下方按钮继续演舞。</p><button class="primary" id="resumeBtn">继续</button></div></div>
+      <div id="resultScreen"><div class="overlayBox jp-card-deco"><h2 id="resultTitle">MISS</h2><p id="resultText"></p><button class="primary" id="retryBtn">再来一次</button></div></div>
     </div>
 
     <aside id="side">
-      <h1>DANMAKU ENGINE</h1><div class="sub">幻想乡 · 弹幕演舞</div>
+      <h1 class="serif-title">幻想乡 · 演舞</h1><div class="sub">GENSOKYO DANMAKU ENGINE</div>
+      <div class="panel">
+        <h2>GENSOKYO PORTAL</h2>
+        <div class="portal-links" style="margin-top:0;padding-top:0;border-top:0">
+          <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
+          <a class="portal-chip" href="./src/admin.html">🏮 后台御札</a>
+          <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+        </div>
+      </div>
       <div class="panel">
         <h2>PLAYER</h2>
         <div class="stat"><span>POWER</span><b id="powerText">1.00</b></div><div class="bar" id="powerBar"><i></i></div>
@@ -110,6 +141,7 @@ canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78v
   </div>
 </div>
 
+<script src="./src/gensokyo.js"></script>
 <script>
 "use strict";
 const C=document.getElementById("cv"),ctx=C.getContext("2d"),W=700,H=900;
@@ -413,11 +445,45 @@ function draw(){
  for(const s of shots)drawShot(s);
  drawPlayer();
  for(const q of particles){ctx.globalAlpha=Math.max(0,q.life/40);ctx.fillStyle="#fff";ctx.fillRect(q.x-2,q.y-2,4,4)}ctx.globalAlpha=1;
+ if(state.bannerTimer>0)drawSpellCutin();
+}
+function drawMagicCircle(x,y,r,rot,color,alpha){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=1.3;
+ ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.arc(0,0,r*.82,0,Math.PI*2);ctx.stroke();
+ const s=r*.58;
+ ctx.strokeRect(-s,-s,s*2,s*2);
+ ctx.rotate(Math.PI/4);
+ ctx.strokeRect(-s,-s,s*2,s*2);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.82,Math.sin(a)*r*.82);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke()}
+ ctx.restore();
+}
+function drawSpellCutin(){
+ const t=state.bannerTimer;
+ const alpha=Math.min(1,t/.25,(1.6-t)/.2);
+ ctx.save();ctx.globalAlpha=Math.max(0,alpha);
+ const g=ctx.createLinearGradient(0,95,W,145);
+ g.addColorStop(0,"rgba(255,91,148,0)");g.addColorStop(.2,"rgba(255,91,148,.22)");g.addColorStop(.5,"rgba(217,162,255,.26)");g.addColorStop(.8,"rgba(255,91,148,.22)");g.addColorStop(1,"rgba(255,91,148,0)");
+ ctx.fillStyle=g;ctx.fillRect(0,104,W,42);
+ ctx.strokeStyle="rgba(255,226,154,.45)";ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(40,104);ctx.lineTo(W-40,104);ctx.moveTo(40,146);ctx.lineTo(W-40,146);ctx.stroke();
+ ctx.fillStyle="#fff";ctx.font="700 18px 'Noto Serif SC','Noto Sans SC',serif";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.shadowBlur=14;ctx.shadowColor="#ff8fbd";
+ ctx.fillText("❖ "+state.bannerText+" ❖",W/2,125);
+ ctx.restore();
 }
 function drawBG(){
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#190a21");g.addColorStop(.5,"#090712");g.addColorStop(1,"#020208");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ drawMagicCircle(350,240,210,state.frame*.0025,"#ff91bd",.06);
  ctx.fillStyle="#fff";
- for(let i=0;i<70;i++){const x=(i*97)%W,y=(i*149+state.frame*.12)%H;ctx.globalAlpha=.25+((i*17)%60)/100;ctx.fillRect(x,y,1,1)}ctx.globalAlpha=1;
+ for(let i=0;i<70;i++){const x=(i*97)%W,y=(i*149+state.frame*.12)%H;ctx.globalAlpha=.25+((i*17)%60)/100;ctx.fillRect(x,y,1,1)}
+ for(let i=0;i<18;i++){
+  const px=(i*137+Math.sin(state.frame*.015+i)*28+W)%W;
+  const py=(i*113+state.frame*(.55+(i%4)*.15))%H;
+  ctx.save();ctx.translate(px,py);ctx.rotate(state.frame*.02+i);ctx.globalAlpha=.24;ctx.fillStyle=i%3===0?"#ffe29a":"#ff91bd";
+  ctx.beginPath();ctx.ellipse(0,0,4.2,2.1,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+ ctx.globalAlpha=1;
  ctx.strokeStyle="#ffffff08";for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,60);ctx.lineTo(x,H);ctx.stroke()}
 }
 const PLAYER_SPRITE={frameW:32,frameH:48,cols:8,rows:{idle:0,left:1,right:2}};
@@ -430,10 +496,22 @@ function drawPlayer(){
  if(p.inv>0&&Math.floor(p.inv/5)%2===0)return;
  const row=playerSpriteRow();
  const frame=Math.floor(state.frame*(keys.has("shift")?.13:.20))%8;
+ const focus=keys.has("shift");
+ const orbSpan=focus?18:30,orbY=focus?p.y-18:p.y-4;
+ for(const side of [-1,1]){
+  const ox=p.x+side*orbSpan,oy=orbY+Math.sin(state.frame*.1+side)*2;
+  ctx.save();ctx.translate(ox,oy);ctx.rotate(state.frame*.09*side);
+  ctx.fillStyle="#ff657f";ctx.shadowBlur=10;ctx.shadowColor="#ff8fbd";
+  ctx.beginPath();ctx.arc(0,0,6.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,6.5,-Math.PI/2,Math.PI/2);ctx.fill();
+  ctx.fillStyle="#ff657f";ctx.beginPath();ctx.arc(0,-3.2,2.2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,3.2,2.2,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
  ctx.save();ctx.globalAlpha=.94;ctx.imageSmoothingEnabled=false;
  ctx.drawImage(playerImg,frame*32,row*48,32,48,p.x-28,p.y-42,56,84);
  ctx.restore();
- if(keys.has("shift")){
+ if(focus){
    ctx.save();ctx.strokeStyle="#8deaff99";ctx.shadowBlur=10;ctx.shadowColor="#8deaff";
    ctx.beginPath();ctx.arc(p.x,p.y,p.r+3,0,Math.PI*2);ctx.stroke();
    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -457,6 +535,8 @@ function drawEnemy(e){
 }
 function drawBoss(){
  if(!boss)return;
+ drawMagicCircle(boss.x,boss.y,78,-state.frame*.012,"#ff6fae",.36);
+ drawMagicCircle(boss.x,boss.y,52,state.frame*.018,"#ffe29a",.32);
  ctx.save();ctx.translate(boss.x,boss.y);ctx.rotate(state.frame*.008);
  ctx.strokeStyle="#ff9fc8";ctx.shadowBlur=25;ctx.shadowColor="#ff6fae";
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,28+i*8,i*.8,Math.PI*1.55+i*.8);ctx.stroke()}

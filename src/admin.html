@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>205点饭系统 - 后台</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
+    <title>205点饭系统 - 后台御札</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700;900&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./gensokyo.css">
     <style>
 
         :root, [data-theme="light"], [data-theme="dark"] {
@@ -66,7 +68,47 @@
             --toast-hint-fg: #d9c7ff;
             --toast-hint-border: rgba(217, 199, 255, 0.22);
 
+            --accent: #ff91bd;
+            --accent-rgb: 255, 145, 189;
+
             color-scheme: dark;
+        }
+
+        [data-accent="reimu"] {
+            --bg-glow-1: #2a1430;
+            --accent: #ff91bd; --accent-rgb: 255, 145, 189;
+            --accent-pink: #ff91bd; --accent-pink-deep: #ff91bd;
+            --accent-pink-glow: rgba(255, 145, 189, 0.22);
+            --border-medium: rgba(255, 145, 189, 0.45);
+            --gradient-badge: rgba(255, 145, 189, 0.12);
+            --danger-bg: rgba(255, 145, 189, 0.1);
+        }
+        [data-accent="cirno"] {
+            --bg-glow-1: #10243a;
+            --accent: #8deaff; --accent-rgb: 141, 234, 255;
+            --accent-pink: #8deaff; --accent-pink-deep: #8deaff;
+            --accent-pink-glow: rgba(141, 234, 255, 0.22);
+            --border-medium: rgba(141, 234, 255, 0.45);
+            --gradient-badge: rgba(141, 234, 255, 0.12);
+            --danger-bg: rgba(141, 234, 255, 0.1);
+        }
+        [data-accent="marisa"] {
+            --bg-glow-1: #2c2410;
+            --accent: #ffe29a; --accent-rgb: 255, 226, 154;
+            --accent-pink: #ffe29a; --accent-pink-deep: #ffe29a;
+            --accent-pink-glow: rgba(255, 226, 154, 0.22);
+            --border-medium: rgba(255, 226, 154, 0.45);
+            --gradient-badge: rgba(255, 226, 154, 0.12);
+            --danger-bg: rgba(255, 226, 154, 0.1);
+        }
+        [data-accent="yuyuko"] {
+            --bg-glow-1: #26143c;
+            --accent: #d9a2ff; --accent-rgb: 217, 162, 255;
+            --accent-pink: #d9a2ff; --accent-pink-deep: #d9a2ff;
+            --accent-pink-glow: rgba(217, 162, 255, 0.22);
+            --border-medium: rgba(217, 162, 255, 0.45);
+            --gradient-badge: rgba(217, 162, 255, 0.12);
+            --danger-bg: rgba(217, 162, 255, 0.1);
         }
 
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -128,8 +170,37 @@
         }
 
         .header { text-align: center; margin-bottom: 24px; }
-        .header h1 { font-size: 1.6rem; font-weight: 900; }
+        .header h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: 2px; font-family: 'Noto Serif SC', 'Songti SC', serif; }
         .header h1 .accent { background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header-sub { font-size: 0.74rem; color: var(--text-secondary); letter-spacing: 2px; margin-top: 6px; }
+        .gensokyo-nav-wrap { margin-bottom: 18px; }
+
+        .admin-emblem {
+            width: 68px; height: 68px; border-radius: 50%; margin: 0 auto 12px;
+            border: 2px solid rgba(var(--accent-rgb), 0.6);
+            box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.28);
+            overflow: hidden; background: #140f1d;
+        }
+        .admin-emblem img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+
+        .admin-char-bar {
+            display: inline-flex; align-items: center; gap: 11px; margin-top: 12px;
+            padding: 8px 14px 8px 9px; border-radius: 999px;
+            background: rgba(var(--accent-rgb), 0.08);
+            border: 1px solid rgba(var(--accent-rgb), 0.28);
+            max-width: 100%;
+        }
+        .admin-char-bar img {
+            width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: center 22%; flex-shrink: 0;
+            border: 1px solid rgba(var(--accent-rgb), 0.55);
+        }
+        .admin-char-msg { font-size: 0.78rem; color: var(--text-primary); text-align: left; }
+        .logout-link {
+            display: inline-block; font-size: 0.78rem; color: var(--text-secondary);
+            margin-top: 10px; cursor: pointer; padding: 3px 10px; border-radius: 999px;
+            border: 1px solid var(--border-soft); background: var(--surface-light);
+        }
+        .logout-link:hover { color: var(--accent); border-color: var(--border-medium); }
 
         .field { margin-bottom: 14px; }
 
@@ -506,21 +577,38 @@
 
 <!-- 鉴权遮罩 -->
 <div id="loginOverlay">
-    <div class="card" style="width: 100%; max-width: 340px; margin: 0;">
+    <div class="card jp-card-deco" style="width: 100%; max-width: 350px; margin: 0;">
         <div class="header" style="margin-bottom: 20px;">
-            <h1>后台<span class="accent">鉴权</span></h1>
+            <div class="admin-emblem"><img id="loginAvatar" src="../img/reimu-avatar.webp" alt=""></div>
+            <h1>后台<span class="accent">御札</span></h1>
+            <div class="header-sub">博丽结界 · 管理者鉴权</div>
         </div>
         <input type="password" id="pwdInput" placeholder="输入管理员密码..." style="margin-bottom: 16px;" onkeydown="if(event.key==='Enter') doLogin()">
-        <button class="btn" onclick="doLogin()">进入控制台</button>
+        <button class="btn" onclick="doLogin()">解开结界 · 进入控制台</button>
     </div>
 </div>
 
 <div class="container" id="adminDashboard">
+    <nav class="gensokyo-nav-wrap" aria-label="幻想乡传送门">
+        <div class="gensokyo-nav">
+            <a class="gnav-link" href="../index.html"><span class="gnav-dot"></span>弹幕演舞</a>
+            <a class="gnav-link" href="./main.html"><span class="gnav-dot"></span>205点饭</a>
+            <a class="gnav-link is-active" href="./admin.html"><span class="gnav-dot"></span>后台御札</a>
+            <a class="gnav-link" href="../Web/intro.html"><span class="gnav-dot"></span>个人终端</a>
+        </div>
+    </nav>
 
     <!-- 顶栏状态 -->
     <div class="header">
-        <h1>后台<span class="accent">控制台</span></h1>
-        <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 8px; cursor: pointer;" onclick="logout()">退出登录</div>
+        <h1>幻想乡 · <span class="accent">管理御札</span></h1>
+        <div>
+            <div class="admin-char-bar">
+                <img id="adminAvatar" src="../img/reimu-avatar.webp" alt="">
+                <span class="admin-char-msg" id="adminCharMsg">「结界值守中，正在读取今日点单…」</span>
+                <span class="jp-seal" id="adminSeal">博丽</span>
+            </div>
+        </div>
+        <button type="button" class="logout-link" onclick="logout()">退出结界</button>
     </div>
 
     <!-- 数据看板 -->
@@ -536,11 +624,12 @@
     </div>
 
     <!-- 商家报单 -->
-    <div class="card">
+    <div class="card jp-card-deco">
         <div class="section-header">
             <div class="section-title">
                 <span class="section-icon purple">👨‍🍳</span>
                 后厨报单
+                <span class="jp-seal" aria-hidden="true">報単</span>
             </div>
             <button class="btn-copy" onclick="copyMerchantOrder()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -556,11 +645,12 @@
     </div>
 
     <!-- 代客补单 -->
-    <div class="card">
+    <div class="card jp-card-deco">
         <div class="section-header" style="margin-bottom: 5px;">
             <div class="section-title">
                 <span class="section-icon mint">✍️</span>
                 帮点一下
+                <span class="jp-seal" aria-hidden="true">補単</span>
             </div>
             <button class="deck-toggle" id="manualDeckToggle" type="button"
                     aria-expanded="false" aria-controls="manualFoodGrid">
@@ -589,11 +679,12 @@
     </div>
 
     <!-- 定时设置 -->
-    <div class="card">
+    <div class="card jp-card-deco">
         <div class="section-header">
             <div class="section-title">
                 <span class="section-icon mint">⏰</span>
                 定时设置
+                <span class="jp-seal" aria-hidden="true">結界</span>
             </div>
             <span id="scheduleStatus" class="status-pill">读取中…</span>
         </div>
@@ -650,11 +741,12 @@
     </div>
 
     <!-- 订单明细 -->
-    <div class="card">
+    <div class="card jp-card-deco">
         <div class="section-header">
             <div class="section-title">
                 <span class="section-icon purple">📋</span>
                 订单明细
+                <span class="jp-seal" aria-hidden="true">明細</span>
             </div>
             <button class="btn-copy" onclick="exportCSV()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -706,6 +798,7 @@
 
 </div>
 
+<script src="./gensokyo.js"></script>
 <script src="./config.js"></script>
 <script>
     /* =========================================================
@@ -1286,8 +1379,16 @@
     /* -------------------- Render Layer -------------------- */
 
     function renderStats() {
-        $('statCount').textContent = state.orders.length;
-        $('statMoney').textContent = formatMoney(getOrderTotal());
+        const count = state.orders.length;
+        const total = getOrderTotal();
+        $('statCount').textContent = count;
+        $('statMoney').textContent = formatMoney(total);
+        const msgEl = $('adminCharMsg');
+        if (msgEl) {
+            msgEl.textContent = count
+                ? `「今日已汇总 ${count} 份订单（共 ${formatMoney(total)}），辛苦管饭啦～」`
+                : '「结界内暂无人点单，可以发催单提醒大家哦～」';
+        }
     }
 
     function renderMerchantSummary() {
@@ -1549,6 +1650,13 @@
      */
     function applyTheme() {
         document.documentElement.setAttribute('data-theme', 'dark');
+        const key = document.documentElement.dataset.accent || 'reimu';
+        const char = (window.GENSOKYO_CHARS && window.GENSOKYO_CHARS[key])
+            || (window.GENSOKYO_CHARS && window.GENSOKYO_CHARS.reimu);
+        if (!char) return;
+        if ($('loginAvatar')) $('loginAvatar').src = `../img/${char.avatar}`;
+        if ($('adminAvatar')) $('adminAvatar').src = `../img/${char.avatar}`;
+        if ($('adminSeal')) $('adminSeal').textContent = char.seal;
     }
 
     /* -------------------- Auth -------------------- */
