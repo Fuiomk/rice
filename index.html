@@ -1,10 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light" data-theme-mode="light" data-accent="reimu">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b0711">
-    <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
+    <meta name="theme-color" id="themeColorMeta" content="#f7f7f5">
+    <script>
+        try {
+            var m = localStorage.getItem('riceThemeMode');
+            var mode = (m === 'light' || m === 'dark' || m === 'auto') ? m : 'light';
+            var resolved = mode === 'auto'
+                ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                : mode;
+            document.documentElement.dataset.themeMode = mode;
+            document.documentElement.dataset.theme = resolved;
+            document.documentElement.style.colorScheme = resolved;
+            var tc = document.getElementById('themeColorMeta');
+            if (tc) tc.content = resolved === 'dark' ? '#0f1012' : '#f7f7f5';
+            var c = localStorage.getItem('charTheme');
+            if (/^(reimu|cirno|marisa|yuyuko)$/.test(c)) document.documentElement.dataset.accent = c;
+        } catch (e) {}
+    </script>
     <title>幻想乡 · Dream Portal</title>
     <meta name="description" content="幻想乡门户 — 205 点饭系统、弹幕演舞 STG 与 fuiomk 个人终端。">
     <link rel="icon" href="./img/intro.webp" type="image/webp">
@@ -13,177 +28,80 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./src/gensokyo.css">
     <style>
-        :root {
-            color-scheme: dark;
-            --bg-0: #030308;
-            --bg-1: #0b0711;
-            --bg-2: #2a1430;
-
-            --pink: #ff91bd;   --pink-rgb: 255, 145, 189;
-            --lilac: #d9a2ff;  --lilac-rgb: 217, 162, 255;
-            --cyan: #8deaff;   --cyan-rgb: 141, 234, 255;
-            --gold: #ffe29a;   --gold-rgb: 255, 226, 154;
-            --grad: linear-gradient(90deg, var(--pink), var(--lilac), var(--gold));
-
-            --accent: var(--pink);
-            --accent-rgb: var(--pink-rgb);
-
-            --ink: #f4eff8;
-            --ink-2: #ada4b8;
-            --ink-3: #837a8e;
-
-            --panel: rgba(14, 10, 22, 0.84);
-            --panel-solid: #0e0a16;
-            --line: rgba(255, 255, 255, 0.08);
-            --ease: cubic-bezier(.22, 1, .36, 1);
-        }
-
-        [data-accent="reimu"]  { --accent: var(--pink);  --accent-rgb: var(--pink-rgb);  --bg-2: #2a1430; }
-        [data-accent="cirno"]  { --accent: var(--cyan);  --accent-rgb: var(--cyan-rgb);  --bg-2: #10243a; }
-        [data-accent="marisa"] { --accent: var(--gold);  --accent-rgb: var(--gold-rgb);  --bg-2: #2c2410; }
-        [data-accent="yuyuko"] { --accent: var(--lilac); --accent-rgb: var(--lilac-rgb); --bg-2: #26143c; }
-
-        @property --bg-2 { syntax: '<color>'; inherits: true; initial-value: #2a1430; }
-        html { scroll-behavior: smooth; transition: --bg-2 .6s ease; }
-
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            min-height: 100vh;
-            min-height: 100dvh;
-            background: radial-gradient(circle at 50% 10%, var(--bg-2) 0%, var(--bg-1) 44%, var(--bg-0) 100%);
-            background-attachment: fixed;
-            color: var(--ink);
-            font-family: 'Noto Sans SC', 'Segoe UI', sans-serif;
-            line-height: 1.65;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-        }
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            z-index: 0;
-            pointer-events: none;
-            background-image:
-                linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px);
-            background-size: 38px 38px;
-            -webkit-mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
-            mask-image: radial-gradient(ellipse 120% 80% at 50% 0%, #000 0%, transparent 78%);
-        }
+        html { scroll-behavior: smooth; }
         a { color: inherit; text-decoration: none; }
         button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
         :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        /* 顶部吸顶导航栏 */
-        .site-header {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            background: rgba(9, 6, 15, 0.72);
-            border-bottom: 1px solid var(--line);
-        }
-        .header-inner {
-            max-width: 1180px;
-            margin: 0 auto;
-            padding: 10px max(16px, env(safe-area-inset-left));
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .brand-avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 1.5px solid rgba(var(--accent-rgb), 0.65);
-            box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.3);
-        }
-        .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-        .brand-title {
-            font-family: 'Noto Serif SC', 'Songti SC', serif;
-            font-size: 1.05rem;
-            font-weight: 700;
-            letter-spacing: 2px;
-        }
-        .brand-domain {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.68rem;
-            color: var(--ink-3);
-        }
-
-        /* 主容器 */
-        .page-main {
+        /* 1. Kizumi 风格全幅 Hero Banner + 4 层 SVG 波浪过渡 */
+        .k-hero {
             position: relative;
             z-index: 1;
-            max-width: 1180px;
-            margin: 0 auto;
-            padding: 24px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
+            min-height: 440px;
+            height: 58vh;
+            max-height: 600px;
             display: flex;
-            flex-direction: column;
-            gap: 34px;
+            align-items: center;
+            overflow: hidden;
+            background: #141219;
         }
 
-        /* Section 1: 英雄封面舞台 */
-        .hero-stage {
-            position: relative;
-            overflow: hidden;
-            border-radius: 26px;
-            border: 1px solid rgba(var(--accent-rgb), 0.24);
-            background: linear-gradient(135deg, rgba(20, 12, 32, 0.9), rgba(9, 7, 15, 0.94));
-            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-            padding: 34px 30px;
-        }
-        .hero-backdrop {
+        .k-hero-bg {
             position: absolute;
             inset: 0;
             z-index: 0;
-            pointer-events: none;
-            opacity: 0.2;
-            filter: blur(22px) saturate(1.2);
-            transform: scale(1.08);
-            background-size: cover;
-            background-position: center 25%;
-            transition: background-image .4s ease, opacity .4s ease;
-        }
-        .hero-watermark {
-            position: absolute;
-            right: 26px;
-            top: 20px;
-            z-index: 0;
-            pointer-events: none;
-            writing-mode: vertical-rl;
-            font-family: 'Noto Serif SC', serif;
-            font-size: clamp(3.4rem, 7vw, 5.4rem);
-            font-weight: 900;
-            letter-spacing: 10px;
-            color: rgba(255, 255, 255, 0.035);
-            user-select: none;
-        }
-        .hero-grid {
-            position: relative;
-            z-index: 1;
-            display: grid;
-            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-            gap: 30px;
-            align-items: center;
+            overflow: hidden;
         }
 
-        .hero-kicker-row {
-            display: flex;
+        .k-hero-bg img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 22%;
+            display: block;
+            transform: scale(1.07);
+            opacity: 0;
+            transition: transform 1.2s var(--k-ease), opacity 0.6s ease;
+        }
+
+        .k-hero-bg.is-loaded img {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        /* 保证白色前景文案在任何立绘明暗下都能清晰阅读 */
+        .k-hero-bg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(90deg, rgba(12, 11, 16, 0.78) 0%, rgba(12, 11, 16, 0.48) 52%, rgba(12, 11, 16, 0.28) 100%),
+                linear-gradient(to top, rgba(12, 11, 16, 0.56) 0%, transparent 45%);
+        }
+
+        .k-hero-inner {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 76px max(20px, env(safe-area-inset-left)) 68px;
+            padding-right: max(20px, env(safe-area-inset-right));
+        }
+
+        .k-hero-copy {
+            max-width: 600px;
+            color: #ffffff;
+        }
+
+        .k-hero-kicker {
+            display: inline-flex;
             align-items: center;
             gap: 10px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
+
         .kicker-pill {
             display: inline-flex;
             align-items: center;
@@ -192,582 +110,744 @@
             border-radius: 999px;
             font-size: 0.7rem;
             font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--gold);
-            background: rgba(255, 226, 154, 0.09);
-            border: 1px solid rgba(255, 226, 154, 0.28);
-        }
-        .hero-title {
-            font-family: 'Noto Serif SC', 'Songti SC', serif;
-            font-size: clamp(2.1rem, 4.4vw, 3.25rem);
-            font-weight: 900;
-            line-height: 1.16;
-            letter-spacing: 3px;
-            margin-bottom: 14px;
-        }
-        .hero-title .accent-grad {
-            background: var(--grad);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        .hero-desc {
-            font-size: 0.94rem;
-            color: var(--ink-2);
-            max-width: 520px;
-            line-height: 1.8;
-            margin-bottom: 18px;
+            letter-spacing: 1.8px;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            backdrop-filter: blur(8px);
         }
 
-        /* 205 实时点单胶囊 */
+        .k-hero .jp-seal {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.45);
+            background: rgba(var(--accent-rgb), 0.35);
+        }
+
+        .k-hero-title {
+            font-family: 'Noto Serif SC', 'Songti SC', serif;
+            font-size: clamp(2rem, 4.3vw, 3.1rem);
+            font-weight: 900;
+            line-height: 1.18;
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 0 3px 18px rgba(0, 0, 0, 0.38);
+            margin-bottom: 12px;
+        }
+
+        .k-hero-desc {
+            font-size: 0.94rem;
+            color: rgba(255, 255, 255, 0.88);
+            line-height: 1.75;
+            margin-bottom: 16px;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+        }
+
         .live-pill {
             display: inline-flex;
             align-items: center;
             gap: 9px;
-            padding: 7px 14px;
+            padding: 6px 14px;
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: 600;
-            color: var(--ink);
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--line);
-            margin-bottom: 22px;
-            transition: border-color .2s ease, background .2s ease, transform .15s ease;
+            color: #ffffff;
+            background: rgba(15, 16, 18, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            backdrop-filter: blur(10px);
+            margin-bottom: 18px;
+            transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, background-color 0.2s ease;
         }
+
         .live-pill:hover {
-            border-color: rgba(var(--accent-rgb), 0.5);
-            background: rgba(var(--accent-rgb), 0.1);
-            transform: translateY(-1px);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.55);
+            background: rgba(15, 16, 18, 0.72);
         }
+
         .live-dot {
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: var(--ink-3);
+            background: #a1a1aa;
             flex-shrink: 0;
         }
         .live-pill[data-state="open"] .live-dot {
-            background: var(--cyan);
-            box-shadow: 0 0 10px var(--cyan);
+            background: #22c55e;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
         }
         .live-pill[data-state="closed"] .live-dot {
-            background: var(--pink);
-            box-shadow: 0 0 10px var(--pink);
+            background: #f43f5e;
+            box-shadow: 0 0 10px rgba(244, 63, 94, 0.8);
         }
 
-        .hero-actions {
+        .k-hero-actions {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
-        }
-        .cta-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 12px 22px;
-            border-radius: 999px;
-            font-size: 0.9rem;
-            font-weight: 700;
-            letter-spacing: 1px;
-            transition: transform .16s ease, box-shadow .22s ease, background .22s ease, border-color .22s ease;
-        }
-        .cta-btn:active { transform: scale(0.97); }
-        .cta-primary {
-            color: #fff;
-            background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.12));
-            border: 1px solid rgba(var(--accent-rgb), 0.55);
-            box-shadow: 0 6px 26px rgba(var(--accent-rgb), 0.22);
-        }
-        .cta-primary:hover {
-            background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.38), rgba(var(--accent-rgb), 0.18));
-            box-shadow: 0 8px 34px rgba(var(--accent-rgb), 0.34);
-            transform: translateY(-2px);
-        }
-        .cta-secondary {
-            color: var(--ink);
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-        }
-        .cta-secondary:hover {
-            border-color: rgba(var(--accent-rgb), 0.5);
-            color: var(--accent);
-            transform: translateY(-2px);
-        }
-
-        /* 右侧立绘框 */
-        .hero-art-frame {
-            position: relative;
-            aspect-ratio: 4 / 5;
-            max-width: 390px;
-            width: 100%;
-            margin: 0 auto;
-            border-radius: 22px;
-            overflow: hidden;
-            border: 1px solid rgba(var(--accent-rgb), 0.38);
-            background: #120c1d;
-            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 38px rgba(var(--accent-rgb), 0.16);
-        }
-        .hero-art-frame img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 20%;
-            display: block;
-            transition: transform .5s var(--ease), opacity .3s ease;
-        }
-        .hero-art-frame:hover img { transform: scale(1.03); }
-        .hero-art-frame::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(to top, rgba(6, 4, 12, 0.94) 0%, rgba(6, 4, 12, 0.35) 38%, transparent 72%);
-        }
-        .hero-art-caption {
-            position: absolute;
-            left: 18px;
-            right: 18px;
-            bottom: 16px;
-            z-index: 2;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .art-name {
-            font-family: 'Noto Serif SC', serif;
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: 2px;
-        }
-        .art-sub {
-            font-size: 0.74rem;
-            color: var(--accent);
-            font-weight: 600;
-        }
-
-        /* 区块标题 */
-        .sec-head {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 16px;
-            flex-wrap: wrap;
-        }
-        .sec-title {
-            display: flex;
-            align-items: center;
             gap: 10px;
-            font-family: 'Noto Serif SC', serif;
-            font-size: 1.28rem;
-            font-weight: 700;
-            letter-spacing: 2px;
-        }
-        .sec-sub {
-            font-size: 0.76rem;
-            color: var(--ink-3);
-            letter-spacing: 1px;
         }
 
-        /* Section 2: 4 张传送门卡片 */
-        .portal-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+        .k-hero .k-btn-ghost-hero {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(8px);
         }
-        .portal-card {
+        .k-hero .k-btn-ghost-hero:hover {
+            background: rgba(255, 255, 255, 0.24);
+            border-color: #ffffff;
+        }
+
+        /* 4 层视差波浪 */
+        .k-hero-waves {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            z-index: 3;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .k-hero-waves svg {
+            display: block;
+            width: 100%;
+            height: 68px;
+        }
+
+        .k-wave-parallax > use {
+            fill: var(--k-bg);
+            animation: k-wave-move 24s cubic-bezier(.55, .5, .45, .5) infinite;
+            transition: fill 0.3s ease;
+        }
+        .k-wave-parallax > use:nth-child(1) { animation-delay: -2s; animation-duration: 7s; opacity: 0.45; }
+        .k-wave-parallax > use:nth-child(2) { animation-delay: -3s; animation-duration: 10s; opacity: 0.65; }
+        .k-wave-parallax > use:nth-child(3) { animation-delay: -4s; animation-duration: 13s; opacity: 0.82; }
+        .k-wave-parallax > use:nth-child(4) { animation-delay: -5s; animation-duration: 20s; opacity: 1; }
+
+        @keyframes k-wave-move {
+            0% { transform: translate3d(-90px, 0, 0); }
+            100% { transform: translate3d(85px, 0, 0); }
+        }
+
+        /* 2. 主内容区（Kizumi 左主栏 + 右侧栏） */
+        .portal-main {
             position: relative;
+            z-index: 1;
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 26px max(18px, env(safe-area-inset-left)) 54px;
+            padding-right: max(18px, env(safe-area-inset-right));
+        }
+
+        .portal-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+
+        .portal-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 330px;
+            gap: 26px;
+            align-items: start;
+        }
+
+        /* 左主栏：水平图文轻漫画卡片 */
+        .portal-list {
             display: flex;
             flex-direction: column;
-            overflow: hidden;
-            border-radius: 20px;
-            border: 1px solid var(--line);
-            background: var(--panel);
-            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
-            transition: transform .25s var(--ease), border-color .25s ease, box-shadow .25s ease;
+            gap: 24px;
         }
-        .portal-card:hover {
-            transform: translateY(-4px);
-            border-color: rgba(var(--accent-rgb), 0.5);
-            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6), 0 0 28px rgba(var(--accent-rgb), 0.14);
+
+        .portal-entry {
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr);
+            gap: 20px;
+            padding: 16px;
+            align-items: center;
         }
-        .portal-art {
+
+        .portal-thumb {
             position: relative;
-            height: 156px;
+            height: 158px;
+            border-radius: 14px;
             overflow: hidden;
-            background: #140f1e;
+            border: 1px solid var(--k-line);
+            background: var(--k-surface-2);
         }
-        .portal-art img {
+
+        .portal-thumb img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             object-position: center 22%;
             display: block;
-            filter: saturate(0.9) brightness(0.88);
-            transition: transform .45s var(--ease), filter .3s ease;
+            transition: transform 0.45s var(--k-ease);
         }
-        .portal-card:hover .portal-art img {
+
+        .portal-entry:hover .portal-thumb img {
             transform: scale(1.06);
-            filter: saturate(1.05) brightness(0.96);
         }
-        .portal-art::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, var(--panel-solid) 0%, rgba(14, 10, 22, 0.25) 55%, transparent 100%);
-        }
+
         .portal-seal-pos {
             position: absolute;
-            top: 12px;
-            right: 12px;
+            top: 8px;
+            right: 8px;
             z-index: 2;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(6px);
         }
-        .portal-body {
-            padding: 16px 20px 20px;
+        html[data-theme="dark"] .portal-seal-pos {
+            background: rgba(23, 24, 28, 0.86);
+        }
+
+        .portal-content {
             display: flex;
             flex-direction: column;
-            gap: 7px;
-            flex: 1;
+            gap: 8px;
+            min-width: 0;
         }
-        .portal-tag {
-            align-self: flex-start;
-            font-size: 0.68rem;
-            font-weight: 700;
-            letter-spacing: 1px;
-            padding: 2px 9px;
-            border-radius: 999px;
-            color: var(--accent);
-            background: rgba(var(--accent-rgb), 0.12);
-            border: 1px solid rgba(var(--accent-rgb), 0.28);
+
+        .portal-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
         }
+
         .portal-title {
-            font-family: 'Noto Serif SC', serif;
-            font-size: 1.15rem;
+            font-family: 'Noto Serif SC', 'Songti SC', serif;
+            font-size: 1.18rem;
             font-weight: 700;
-            letter-spacing: 1.5px;
-            color: #fff;
+            color: var(--k-ink);
+            letter-spacing: 0.8px;
         }
+
         .portal-desc {
-            font-size: 0.83rem;
-            color: var(--ink-2);
-            line-height: 1.65;
+            font-size: 0.85rem;
+            color: var(--k-ink-2);
+            line-height: 1.68;
         }
+
+        .portal-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 4px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--k-line);
+            font-size: 0.76rem;
+            color: var(--k-ink-3);
+        }
+
         .portal-enter {
-            margin-top: auto;
-            padding-top: 6px;
-            font-size: 0.78rem;
             font-weight: 700;
             color: var(--accent);
-            letter-spacing: 1px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: transform 0.25s var(--k-bounce);
         }
 
-        /* Section 3: 角色画廊与对话气泡 */
-        .gallery-section {
-            border-radius: 24px;
-            border: 1px solid var(--line);
-            background: var(--panel);
-            padding: 24px;
-            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+        .portal-entry:hover .portal-enter {
+            transform: translateX(4px);
         }
-        .gallery-row {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 12px;
-        }
-        .gal-card {
-            position: relative;
-            aspect-ratio: 3 / 4;
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid var(--line);
-            background: #140f1f;
-            text-align: left;
-            transition: transform .22s var(--ease), border-color .22s ease, box-shadow .22s ease;
-        }
-        .gal-card img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 20%;
-            display: block;
-            filter: saturate(0.76) brightness(0.8);
-            transition: filter .25s ease, transform .35s var(--ease);
-        }
-        .gal-card:hover { transform: translateY(-3px); border-color: rgba(var(--c-rgb), 0.55); }
-        .gal-card:hover img { filter: saturate(0.95) brightness(0.94); transform: scale(1.04); }
-        .gal-card[aria-pressed="true"] {
-            border-color: var(--c);
-            box-shadow: 0 0 0 1px var(--c), 0 0 24px rgba(var(--c-rgb), 0.3);
-        }
-        .gal-card[aria-pressed="true"] img { filter: none; }
-        .gal-card::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(to top, rgba(6, 4, 12, 0.92) 0%, transparent 62%);
-        }
-        .gal-meta {
-            position: absolute;
-            left: 10px;
-            right: 10px;
-            bottom: 9px;
-            z-index: 2;
-        }
-        .gal-name {
-            display: block;
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: #fff;
-        }
-        .gal-role {
-            display: block;
-            font-size: 0.66rem;
-            color: var(--c);
-            font-weight: 600;
-        }
-        .c-pink   { --c: var(--pink);  --c-rgb: var(--pink-rgb); }
-        .c-cyan   { --c: var(--cyan);  --c-rgb: var(--cyan-rgb); }
-        .c-gold   { --c: var(--gold);  --c-rgb: var(--gold-rgb); }
-        .c-purple { --c: var(--lilac); --c-rgb: var(--lilac-rgb); }
 
-        .portal-dialogue {
+        /* 右侧栏（粘性） */
+        .portal-aside {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            position: sticky;
+            top: 82px;
+        }
+
+        .aside-card {
+            padding: 28px 18px 18px;
+        }
+
+        .mascot-head {
             display: flex;
             align-items: center;
             gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        /* Kizumi .profile-avatar 旋转饰框 */
+        .mascot-avatar-wrap {
+            position: relative;
+            width: 68px;
+            height: 68px;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+
+        .mascot-avatar-wrap::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            border: 1.5px dashed var(--accent);
+            transform: rotate(45deg);
+            z-index: -1;
+            transition: transform 0.45s var(--k-ease);
+        }
+
+        .aside-card:hover .mascot-avatar-wrap::after {
+            transform: rotate(90deg);
+        }
+
+        .mascot-avatar-wrap img {
             width: 100%;
-            margin-top: 16px;
-            padding: 12px 16px;
-            border-radius: 16px;
-            border: 1px solid rgba(var(--accent-rgb), 0.3);
-            background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.1), rgba(14, 10, 22, 0.88) 70%);
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center 20%;
+            padding: 4px;
+            background: var(--k-surface);
+            border: 1.5px solid var(--k-line-strong);
+            display: block;
+        }
+
+        .mascot-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .mascot-name {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--k-ink);
+        }
+
+        .mascot-sub {
+            font-size: 0.74rem;
+            color: var(--accent);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* 5 角色缩略图选择器 */
+        .gallery-mini {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 7px;
+            margin-bottom: 12px;
+        }
+
+        .gal-thumb {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1.5px solid var(--k-line);
+            background: var(--k-surface-2);
+            opacity: 0.68;
+            transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .gal-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
+        }
+
+        .gal-thumb:hover {
+            opacity: 0.95;
+            transform: translateY(-2px);
+        }
+
+        .gal-thumb[aria-pressed="true"] {
+            opacity: 1;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-soft), 2px 2px 0 0 var(--k-hard);
+        }
+
+        /* 对话气泡（参考 Kizumi .comment-content 小三角气泡） */
+        .portal-dialogue {
+            position: relative;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 14px;
+            border: 1px solid var(--accent-border);
+            background: var(--accent-soft);
             text-align: left;
-            transition: border-color .2s ease, box-shadow .2s ease;
+            transition: transform 0.25s var(--k-bounce), box-shadow 0.2s ease;
         }
+
         .portal-dialogue:hover {
-            border-color: rgba(var(--accent-rgb), 0.55);
-            box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.15);
+            transform: translate(-1px, -1px);
+            box-shadow: 2px 2px 0 0 var(--k-hard);
         }
+
         .pd-avatar {
-            width: 48px;
-            height: 48px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
             object-fit: cover;
             object-position: center 22%;
-            border: 1.5px solid rgba(var(--accent-rgb), 0.68);
+            border: 1.5px solid var(--accent);
             flex-shrink: 0;
         }
-        .pd-body { flex: 1; min-width: 0; }
-        .pd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; flex-wrap: wrap; }
-        .pd-name { font-family: 'Noto Serif SC', serif; font-size: 0.86rem; font-weight: 700; color: var(--accent); }
-        .pd-hint { font-size: 0.68rem; color: var(--ink-3); }
-        .pd-line { font-size: 0.84rem; color: var(--ink); }
 
-        .site-footer {
-            text-align: center;
+        .pd-body { flex: 1; min-width: 0; }
+        .pd-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 3px;
+        }
+        .pd-name {
             font-size: 0.76rem;
-            color: var(--ink-3);
-            padding-top: 8px;
-            line-height: 1.8;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .pd-hint {
+            font-size: 0.66rem;
+            color: var(--k-ink-3);
+        }
+        .pd-line {
+            font-size: 0.79rem;
+            color: var(--k-ink);
+            line-height: 1.55;
         }
 
-        @media (max-width: 880px) {
-            .hero-stage { padding: 24px 18px; }
-            .hero-grid { grid-template-columns: 1fr; gap: 22px; }
-            .hero-art-frame { aspect-ratio: 4 / 3; max-width: 100%; }
-            .portal-grid { grid-template-columns: 1fr; }
-            .gallery-row {
-                display: flex;
-                overflow-x: auto;
-                scrollbar-width: none;
-                scroll-snap-type: x proximity;
-                padding-bottom: 4px;
+        /* 侧栏 205 状态小统计卡 */
+        .side-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .side-stat-val {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--k-ink);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+            margin-bottom: 3px;
+        }
+
+        .side-stat-val.is-accent {
+            color: var(--accent);
+        }
+
+        .side-stat-lbl {
+            font-size: 0.7rem;
+            color: var(--k-ink-3);
+            font-weight: 600;
+        }
+
+        .portal-footer {
+            position: relative;
+            z-index: 1;
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 18px 18px 34px;
+            border-top: 1px dashed var(--k-line);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: var(--k-ink-3);
+        }
+
+        @media (max-width: 940px) {
+            .portal-layout {
+                grid-template-columns: 1fr;
             }
-            .gallery-row::-webkit-scrollbar { display: none; }
-            .gal-card { flex: 0 0 132px; scroll-snap-align: start; }
+            .portal-aside {
+                position: static;
+            }
+        }
+
+        @media (max-width: 680px) {
+            .k-hero {
+                min-height: 410px;
+                height: auto;
+            }
+            .k-hero-inner {
+                padding-top: 116px;
+                padding-bottom: 72px;
+            }
+            .k-hero-waves svg {
+                height: 46px;
+            }
+            .portal-entry {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            .portal-thumb {
+                height: 170px;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                transition-duration: 0.01ms !important;
+            .k-wave-parallax > use,
+            .k-hero-bg img {
+                animation: none !important;
+                transition: none !important;
             }
         }
     </style>
 </head>
-<body>
+<body class="k-surface">
 
-<header class="site-header">
-    <div class="header-inner">
-        <a class="brand" href="./index.html">
-            <img class="brand-avatar" src="./img/intro-avatar.webp" alt="幻想乡">
-            <span class="brand-text">
-                <span class="brand-title">幻想乡 · 夜樱门户</span>
-                <span class="brand-domain">yukiom.us.ci</span>
+<header class="k-header k-header--over-hero">
+    <div class="k-header-inner">
+        <a class="k-brand" href="./index.html">
+            <img class="k-brand-avatar" src="./img/intro-avatar.webp" alt="幻想乡">
+            <span class="k-brand-text">
+                <span class="k-brand-title">幻想乡 · 205</span>
+                <span class="k-brand-sub">yukiom.us.ci</span>
             </span>
         </a>
-        <nav class="gensokyo-nav" aria-label="幻想乡全站导航">
-            <a class="gnav-link is-active" href="./index.html"><span class="gnav-dot"></span>主站</a>
-            <a class="gnav-link" href="./src/main.html"><span class="gnav-dot"></span>205点饭</a>
-            <a class="gnav-link" href="./game.html"><span class="gnav-dot"></span>弹幕演舞</a>
-            <a class="gnav-link" href="./src/admin.html"><span class="gnav-dot"></span>后台御札</a>
-            <a class="gnav-link" href="./Web/intro.html"><span class="gnav-dot"></span>个人终端</a>
+
+        <nav class="k-nav" aria-label="幻想乡全站导航">
+            <a class="k-nav-link is-active" href="./index.html"><span class="k-nav-dot"></span>主站</a>
+            <a class="k-nav-link" href="./src/main.html"><span class="k-nav-dot"></span>点饭</a>
+            <a class="k-nav-link" href="./game.html"><span class="k-nav-dot"></span>弹幕</a>
+            <a class="k-nav-link" href="./src/admin.html"><span class="k-nav-dot"></span>后台</a>
+            <a class="k-nav-link" href="./Web/intro.html"><span class="k-nav-dot"></span>终端</a>
         </nav>
+
+        <div class="k-controls">
+            <div class="k-char-switcher" data-k-char-switcher role="group" aria-label="切换主题角色">
+                <button type="button" class="k-char-dot" data-char="reimu" aria-pressed="true" title="博丽灵梦">
+                    <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
+                </button>
+                <button type="button" class="k-char-dot" data-char="cirno" aria-pressed="false" title="琪露诺">
+                    <img src="./img/cirno-avatar.webp" alt="琪露诺">
+                </button>
+                <button type="button" class="k-char-dot" data-char="marisa" aria-pressed="false" title="雾雨魔理沙">
+                    <img src="./img/marisa.webp" alt="雾雨魔理沙">
+                </button>
+                <button type="button" class="k-char-dot" data-char="yuyuko" aria-pressed="false" title="西行寺幽幽子">
+                    <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
+                </button>
+            </div>
+            <button type="button" class="k-theme-btn" data-k-theme-toggle title="切换明暗模式" aria-label="切换明暗模式">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+                <span class="k-theme-label">浅色</span>
+            </button>
+        </div>
     </div>
 </header>
 
-<main class="page-main">
-    <!-- 1. 英雄封面 -->
-    <section class="hero-stage jp-card-deco">
-        <div class="hero-backdrop" id="heroBackdrop" style="background-image:url('./img/intro.webp')"></div>
-        <div class="hero-watermark" aria-hidden="true">幻想郷</div>
-        <div class="hero-grid">
-            <div class="hero-copy">
-                <div class="hero-kicker-row">
-                    <span class="kicker-pill">❖ GENSOKYO · DREAM PORTAL</span>
-                    <span class="jp-seal" id="heroSeal">红魔</span>
-                </div>
-                <h1 class="hero-title">
-                    幻想乡<br>
-                    <span class="accent-grad">夜樱与结界之扉</span>
-                </h1>
-                <p class="hero-desc">
-                    欢迎来到 205 寝室点饭与东方二次元小站。这里集合了实时同步的寝室点饭系统、60fps 单文件东方弹幕演舞，以及个人开发终端。
-                </p>
-                <a class="live-pill" id="liveOrderPill" href="./src/main.html" data-state="loading">
-                    <span class="live-dot" aria-hidden="true"></span>
-                    <span id="liveOrderText">正在感知博丽结界点单状态…</span>
-                </a>
-                <div class="hero-actions">
-                    <a class="cta-btn cta-primary" href="./src/main.html">🍚 进入 205 点饭</a>
-                    <a class="cta-btn cta-secondary" href="./game.html">✨ 开启弹幕演舞</a>
-                </div>
+<!-- 1. Hero Banner + 4 层波浪过渡 -->
+<section class="k-hero">
+    <div class="k-hero-bg" id="heroBgWrap">
+        <img id="heroBackdropImg" src="./img/intro.webp" alt="幻想乡视觉封面">
+    </div>
+    <div class="k-hero-inner">
+        <div class="k-hero-copy">
+            <div class="k-hero-kicker">
+                <span class="kicker-pill">❖ GENSOKYO · DREAM PORTAL</span>
+                <span class="jp-seal" id="heroSeal">紅魔</span>
             </div>
-
-            <div class="hero-art-frame">
-                <img id="heroArtImg" src="./img/intro.webp" alt="幻想乡封面立绘">
-                <div class="hero-art-caption">
-                    <div>
-                        <div class="art-name" id="heroArtName">芙兰朵露 · 斯卡蕾特</div>
-                        <div class="art-sub" id="heroArtSub">红魔馆地下室的恶魔之妹</div>
-                    </div>
-                    <span class="jp-seal" id="heroArtSeal">紅魔</span>
-                </div>
+            <h1 class="k-hero-title">幻想乡 · 结界之扉</h1>
+            <p class="k-hero-desc">
+                欢迎来到 205 寝室点饭与东方二次元小站。这里集合了实时同步点饭系统、60fps 单文件东方弹幕演舞，以及个人开发终端。
+            </p>
+            <a class="live-pill" id="liveOrderPill" href="./src/main.html" data-state="loading">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span id="liveOrderText">正在感知博丽结界点单状态…</span>
+            </a>
+            <div class="k-hero-actions">
+                <a class="k-btn k-btn-primary" href="./src/main.html">🍚 进入 205 点饭</a>
+                <a class="k-btn k-btn-ghost-hero" href="./game.html">✨ 开启弹幕演舞</a>
             </div>
         </div>
-    </section>
+    </div>
 
-    <!-- 2. 四大传送门 -->
-    <section aria-label="站点入口">
-        <div class="sec-head">
-            <h2 class="sec-title"><span>❖</span> 结界传送门</h2>
-            <span class="sec-sub">PORTAL DIRECTORY</span>
-        </div>
-        <div class="portal-grid">
-            <a class="portal-card jp-card-deco" href="./src/main.html">
-                <div class="portal-art">
+    <div class="k-hero-waves" aria-hidden="true">
+        <svg viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
+            <defs>
+                <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z"></path>
+            </defs>
+            <g class="k-wave-parallax">
+                <use xlink:href="#gentle-wave" x="48" y="0"></use>
+                <use xlink:href="#gentle-wave" x="48" y="3"></use>
+                <use xlink:href="#gentle-wave" x="48" y="5"></use>
+                <use xlink:href="#gentle-wave" x="48" y="7"></use>
+            </g>
+        </svg>
+    </div>
+</section>
+
+<!-- 2. 主体双栏区 -->
+<main class="portal-main">
+    <div class="portal-top-bar">
+        <div class="k-section-crumb">HOME · 结界传送门</div>
+    </div>
+
+    <div class="portal-layout">
+        <!-- 左栏：4 个主要站点入口 -->
+        <div class="portal-list">
+            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./src/main.html">
+                <div class="portal-thumb">
                     <img src="./img/yuyuko.webp" alt="205 点饭系统" loading="lazy">
                     <span class="jp-seal portal-seal-pos">点餐</span>
                 </div>
-                <div class="portal-body">
-                    <span class="portal-tag">实时同步 · 抽签选菜</span>
-                    <div class="portal-title">205 点饭系统</div>
-                    <p class="portal-desc">手机打开选名字、挑菜品、一键提交与撤销。支持四角色主题色切换、御神签抽签和实时汇总。</p>
-                    <span class="portal-enter">前往点饭 →</span>
+                <div class="portal-content">
+                    <div class="portal-meta-row">
+                        <span class="k-tag">实时同步 · 抽签选菜</span>
+                    </div>
+                    <h2 class="portal-title">205 点饭系统</h2>
+                    <p class="portal-desc">手机打开选名字、挑菜品、一键提交与撤销。支持浅/深/自动三态模式、四角色强调色切换和实时汇总。</p>
+                    <div class="portal-foot">
+                        <span>Cloudflare Worker + KV</span>
+                        <span class="portal-enter">前往点饭 →</span>
+                    </div>
                 </div>
             </a>
 
-            <a class="portal-card jp-card-deco" href="./game.html">
-                <div class="portal-art">
-                    <img src="./img/reimu.webp" alt="幻想乡弹幕演舞" style="transform:scale(1.1)" loading="lazy">
+            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./game.html">
+                <div class="portal-thumb">
+                    <img src="./img/reimu.webp" alt="幻想乡弹幕演舞" loading="lazy">
                     <span class="jp-seal portal-seal-pos">演舞</span>
                 </div>
-                <div class="portal-body">
-                    <span class="portal-tag">60FPS STG · 符卡战</span>
-                    <div class="portal-title">幻想乡 · 弹幕演舞</div>
-                    <p class="portal-desc">支持道中波次、自由练习与红魔馆 Boss 符卡战。自带擦弹、阴阳玉火力升级、Bomb 消弹与触屏操作。</p>
-                    <span class="portal-enter">启动演舞 →</span>
+                <div class="portal-content">
+                    <div class="portal-meta-row">
+                        <span class="k-tag">60FPS STG · 符卡战</span>
+                    </div>
+                    <h2 class="portal-title">幻想乡 · 弹幕演舞</h2>
+                    <p class="portal-desc">支持道中波次、自由练习与红魔馆 Boss 符卡战。自带擦弹判定、阴阳玉火力升级、Bomb 消弹与触屏操作。</p>
+                    <div class="portal-foot">
+                        <span>单文件 Canvas 引擎</span>
+                        <span class="portal-enter">启动演舞 →</span>
+                    </div>
                 </div>
             </a>
 
-            <a class="portal-card jp-card-deco" href="./src/admin.html">
-                <div class="portal-art">
+            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./src/admin.html">
+                <div class="portal-thumb">
                     <img src="./img/cirno.webp" alt="后台管理御札" loading="lazy">
                     <span class="jp-seal portal-seal-pos">管理</span>
                 </div>
-                <div class="portal-body">
-                    <span class="portal-tag">报单汇总 · 时段控制</span>
-                    <div class="portal-title">后台管理御札</div>
+                <div class="portal-content">
+                    <div class="portal-meta-row">
+                        <span class="k-tag">报单汇总 · 时段控制</span>
+                    </div>
+                    <h2 class="portal-title">后台管理御札</h2>
                     <p class="portal-desc">管饭同学专用控制台：一键复制老板报单、催单还没点的人、代点补单、设置定时开关与近期账单统计。</p>
-                    <span class="portal-enter">打开后台 →</span>
+                    <div class="portal-foot">
+                        <span>多时段控制 · CSV 导出</span>
+                        <span class="portal-enter">打开后台 →</span>
+                    </div>
                 </div>
             </a>
 
-            <a class="portal-card jp-card-deco" href="./Web/intro.html">
-                <div class="portal-art">
+            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./Web/intro.html">
+                <div class="portal-thumb">
                     <img src="./img/marisa.webp" alt="fuiomk 个人终端" loading="lazy">
                     <span class="jp-seal portal-seal-pos">端末</span>
                 </div>
-                <div class="portal-body">
-                    <span class="portal-tag">KOTLIN · DEV WORKSPACE</span>
-                    <div class="portal-title">fuiomk 个人终端</div>
-                    <p class="portal-desc">仿终端风格的个人简介空间，展示 Kotlin / Spring Boot 技术栈、开发理念与随想记录。</p>
-                    <span class="portal-enter">进入终端 →</span>
+                <div class="portal-content">
+                    <div class="portal-meta-row">
+                        <span class="k-tag">KOTLIN · DEV WORKSPACE</span>
+                    </div>
+                    <h2 class="portal-title">fuiomk 个人终端</h2>
+                    <p class="portal-desc">双模 IDE 终端风格个人主页，展示 Kotlin / Spring Boot / Compose Multiplatform 技术栈与随想记录。</p>
+                    <div class="portal-foot">
+                        <span>fuiomk @ BNE</span>
+                        <span class="portal-enter">进入终端 →</span>
+                    </div>
                 </div>
             </a>
         </div>
-    </section>
 
-    <!-- 3. 幻想乡主题角色画廊 -->
-    <section class="gallery-section jp-card-deco" aria-label="角色主题画廊">
-        <div class="sec-head">
-            <h2 class="sec-title"><span>🌸</span> 主题角色共鸣</h2>
-            <span class="sec-sub">点击切换全站主题配色与飘落粒子</span>
-        </div>
-        <div class="gallery-row" id="galleryRow" role="group" aria-label="选择主题角色">
-            <button type="button" class="gal-card c-pink" data-hero="flandre" data-accent="reimu" aria-pressed="true">
-                <img src="./img/intro.webp" alt="芙兰朵露" loading="lazy">
-                <span class="gal-meta"><span class="gal-name">芙兰朵露</span><span class="gal-role">红魔之夜</span></span>
-            </button>
-            <button type="button" class="gal-card c-pink" data-hero="reimu" data-accent="reimu" aria-pressed="false">
-                <img src="./img/reimu.webp" alt="博丽灵梦" style="transform:scale(1.1)" loading="lazy">
-                <span class="gal-meta"><span class="gal-name">博丽灵梦</span><span class="gal-role">夜樱巫女</span></span>
-            </button>
-            <button type="button" class="gal-card c-cyan" data-hero="cirno" data-accent="cirno" aria-pressed="false">
-                <img src="./img/cirno.webp" alt="琪露诺" loading="lazy">
-                <span class="gal-meta"><span class="gal-name">琪露诺</span><span class="gal-role">雾湖冰晶</span></span>
-            </button>
-            <button type="button" class="gal-card c-gold" data-hero="marisa" data-accent="marisa" aria-pressed="false">
-                <img src="./img/marisa.webp" alt="雾雨魔理沙" loading="lazy">
-                <span class="gal-meta"><span class="gal-name">雾雨魔理沙</span><span class="gal-role">星尘魔炮</span></span>
-            </button>
-            <button type="button" class="gal-card c-purple" data-hero="yuyuko" data-accent="yuyuko" aria-pressed="false">
-                <img src="./img/yuyuko.webp" alt="西行寺幽幽子" loading="lazy">
-                <span class="gal-meta"><span class="gal-name">西行寺幽幽子</span><span class="gal-role">幽冥夜蝶</span></span>
-            </button>
-        </div>
-
-        <button type="button" class="portal-dialogue" id="portalDialogue" aria-label="点击切换角色台词">
-            <img class="pd-avatar" id="pdAvatar" src="./img/intro-avatar.webp" alt="">
-            <div class="pd-body">
-                <div class="pd-head">
-                    <span class="pd-name" id="pdName">芙兰朵露 · 斯卡蕾特</span>
-                    <span class="pd-hint">点击切换台词</span>
+        <!-- 右侧栏：看板角色切换 & 今日 205 速览 -->
+        <aside class="portal-aside">
+            <section class="k-card k-card--stacked aside-card" aria-label="看板角色">
+                <div class="k-card-tab">
+                    <span class="k-card-tab-dot" aria-hidden="true"></span>
+                    看板角色
                 </div>
-                <div class="pd-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～」</div>
-            </div>
-            <span class="jp-seal" id="pdSeal">紅魔</span>
-        </button>
-    </section>
 
-    <footer class="site-footer">
-        幻想乡夜樱门户 · 205 点饭系统 &amp; 弹幕演舞<br>
-        © 2026 fuiomk @ BNE
-    </footer>
+                <div class="mascot-head">
+                    <div class="mascot-avatar-wrap">
+                        <img id="heroArtImg" src="./img/intro-avatar.webp" alt="芙兰朵露">
+                    </div>
+                    <div class="mascot-info">
+                        <div class="mascot-name" id="heroArtName">芙兰朵露 · 斯卡蕾特</div>
+                        <div class="mascot-sub" id="heroArtSub">红魔馆地下室的恶魔之妹</div>
+                    </div>
+                    <span class="jp-seal" id="heroArtSeal">紅魔</span>
+                </div>
+
+                <div class="gallery-mini" id="galleryRow" role="group" aria-label="选择看板角色">
+                    <button type="button" class="gal-thumb" data-hero="flandre" title="芙兰朵露 · 斯卡蕾特" aria-pressed="true">
+                        <img src="./img/intro-avatar.webp" alt="芙兰朵露">
+                    </button>
+                    <button type="button" class="gal-thumb" data-hero="reimu" title="博丽灵梦" aria-pressed="false">
+                        <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
+                    </button>
+                    <button type="button" class="gal-thumb" data-hero="cirno" title="琪露诺" aria-pressed="false">
+                        <img src="./img/cirno-avatar.webp" alt="琪露诺">
+                    </button>
+                    <button type="button" class="gal-thumb" data-hero="marisa" title="雾雨魔理沙" aria-pressed="false">
+                        <img src="./img/marisa.webp" alt="雾雨魔理沙">
+                    </button>
+                    <button type="button" class="gal-thumb" data-hero="yuyuko" title="西行寺幽幽子" aria-pressed="false">
+                        <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
+                    </button>
+                </div>
+
+                <button type="button" class="portal-dialogue" id="portalDialogue" aria-label="点击切换角色台词">
+                    <img class="pd-avatar" id="pdAvatar" src="./img/intro-avatar.webp" alt="">
+                    <div class="pd-body">
+                        <div class="pd-head">
+                            <span class="pd-name" id="pdName">芙兰朵露 · 斯卡蕾特</span>
+                            <span class="pd-hint">点我换台词</span>
+                        </div>
+                        <div class="pd-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～」</div>
+                    </div>
+                    <span class="jp-seal" id="pdSeal">紅魔</span>
+                </button>
+            </section>
+
+            <section class="k-card aside-card" aria-label="今日点单速览">
+                <div class="k-card-tab">
+                    <span class="k-card-tab-dot" aria-hidden="true"></span>
+                    今日 205
+                </div>
+
+                <div class="side-stats-grid">
+                    <div class="k-stat-card" style="--stat-from: var(--accent); --stat-to: var(--accent-hover);">
+                        <div class="side-stat-val is-accent" id="sideOrderCount">--</div>
+                        <div class="side-stat-lbl">今日已点份数</div>
+                    </div>
+                    <div class="k-stat-card" style="--stat-from: #0284c7; --stat-to: #38bdf8;">
+                        <div class="side-stat-val" id="sideOrderState">感知中</div>
+                        <div class="side-stat-lbl">结界状态</div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </div>
 </main>
+
+<footer class="portal-footer">
+    <span>幻想乡门户 · 205 点饭系统 &amp; 弹幕演舞</span>
+    <span>© 2026 fuiomk @ BNE · yukiom.us.ci</span>
+</footer>
+
+<button type="button" class="k-float-mascot" data-img-prefix="./img/" title="返回顶部" aria-label="返回顶部">
+    <img src="./img/reimu-avatar.webp" alt="返回顶部">
+</button>
 
 <script src="./src/config.js"></script>
 <script src="./src/gensokyo.js"></script>
@@ -834,22 +914,43 @@
         return (shared && shared.quotes) || HERO_CARDS.flandre.quotes;
     }
 
+    function swapHeroImage(src, alt) {
+        const wrap = $('heroBgWrap');
+        const img = $('heroBackdropImg');
+        if (!wrap || !img) return;
+        if (img.getAttribute('src') === src) {
+            img.alt = alt;
+            wrap.classList.add('is-loaded');
+            return;
+        }
+        wrap.classList.remove('is-loaded');
+        const onReady = () => {
+            wrap.classList.add('is-loaded');
+        };
+        img.onload = onReady;
+        img.onerror = onReady;
+        img.src = src;
+        img.alt = alt;
+        if (img.complete && img.naturalWidth > 0) onReady();
+    }
+
     function applyHero(heroKey, persist = false) {
         const card = HERO_CARDS[heroKey] || HERO_CARDS.flandre;
         activeHero = heroKey in HERO_CARDS ? heroKey : 'flandre';
         quoteIndex = 0;
 
-        document.documentElement.dataset.accent = card.accent;
-        if (persist) {
-            try { localStorage.setItem('charTheme', card.accent); } catch (_) {}
+        if (persist && window.GENSOKYO_THEME) {
+            window.GENSOKYO_THEME.setAccent(card.accent);
+        } else {
+            document.documentElement.dataset.accent = card.accent;
         }
 
-        document.querySelectorAll('#galleryRow .gal-card').forEach((btn) => {
+        document.querySelectorAll('#galleryRow .gal-thumb').forEach((btn) => {
             btn.setAttribute('aria-pressed', String(btn.dataset.hero === activeHero));
         });
 
-        $('heroBackdrop').style.backgroundImage = `url('${card.art}')`;
-        $('heroArtImg').src = card.art;
+        swapHeroImage(card.art, card.name);
+        $('heroArtImg').src = card.avatar;
         $('heroArtImg').alt = card.name;
         $('heroArtName').textContent = card.name;
         $('heroArtSub').textContent = card.sub;
@@ -866,6 +967,8 @@
     async function loadLiveOrderStatus() {
         const pill = $('liveOrderPill');
         const text = $('liveOrderText');
+        const countEl = $('sideOrderCount');
+        const stateEl = $('sideOrderState');
         const api = window.RICE_CONFIG && window.RICE_CONFIG.API_URL;
         if (!api) return;
 
@@ -883,18 +986,24 @@
                 try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) {}
             }
 
+            if (countEl) countEl.textContent = `${count} 份`;
+
             if (schedule && schedule.enabled && !schedule.open) {
                 pill.dataset.state = 'closed';
                 text.textContent = `205 点饭 · ${schedule.message || '当前已封盘'}（今日已点 ${count} 份）`;
+                if (stateEl) stateEl.textContent = '已封盘';
             } else {
                 pill.dataset.state = 'open';
                 text.textContent = count
                     ? `205 点饭开放中 · 今日已点 ${count} 份，点击参战`
                     : '205 点饭开放中 · 还没人点餐，抢个沙发 →';
+                if (stateEl) stateEl.textContent = '开放中';
             }
         } catch (_) {
             pill.dataset.state = 'open';
             text.textContent = '205 点饭系统 · 点击立即点餐 →';
+            if (countEl) countEl.textContent = '--';
+            if (stateEl) stateEl.textContent = '在线';
         } finally {
             clearTimeout(timer);
         }
@@ -909,9 +1018,18 @@
         applyHero(initialHero, false);
 
         $('galleryRow').addEventListener('click', (e) => {
-            const btn = e.target.closest('.gal-card');
+            const btn = e.target.closest('.gal-thumb');
             if (!btn) return;
             applyHero(btn.dataset.hero, true);
+        });
+
+        document.addEventListener('gensokyo:themechange', (e) => {
+            const accent = e.detail && e.detail.accent;
+            if (!accent) return;
+            const curCard = HERO_CARDS[activeHero];
+            if (curCard && curCard.accent !== accent && accent in HERO_CARDS) {
+                applyHero(accent, false);
+            }
         });
 
         $('portalDialogue').addEventListener('click', () => {

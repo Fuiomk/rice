@@ -1,20 +1,173 @@
 /* =====================================================================
-   幻想乡和风二次元 · 共享样式系统
-   适用于：main.html / admin.html / index.html / Web/intro.html
+   幻想乡和风二次元 · 全站共享样式系统（Kizumi 轻漫画 × 现代纸白/炭灰双模）
+   适用于：index.html / src/main.html / src/admin.html / Web/intro.html / game.html
    ===================================================================== */
 
-/* 和风麻叶纹底纹：极低透明度叠在夜空之上，增强和风层次感 */
+:root {
+    --k-bg: #f7f7f5;
+    --k-surface: #ffffff;
+    --k-surface-2: #f1f1ee;
+    --k-surface-hover: #eaeae5;
+
+    --k-ink: #18181b;
+    --k-ink-2: #52525b;
+    --k-ink-3: #8a8a93;
+
+    --k-line: rgba(24, 24, 27, 0.10);
+    --k-line-strong: rgba(24, 24, 27, 0.22);
+    --k-hard: rgba(24, 24, 27, 0.16);
+    --k-backdrop: rgba(247, 247, 245, 0.86);
+    --k-shadow-soft: 0 10px 28px rgba(24, 24, 27, 0.06), 0 1px 3px rgba(24, 24, 27, 0.04);
+
+    /* 默认强调色：博丽灵梦 */
+    --accent: #dc2645;
+    --accent-rgb: 220, 38, 69;
+    --accent-hover: #be1d38;
+    --accent-soft: rgba(220, 38, 69, 0.08);
+    --accent-border: rgba(220, 38, 69, 0.36);
+    --accent-ink: #ffffff;
+
+    --k-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --k-bounce: cubic-bezier(0.5, 2.5, 0.7, 0.7);
+}
+
+html[data-theme="dark"] {
+    --k-bg: #0f1012;
+    --k-surface: #17181c;
+    --k-surface-2: #202227;
+    --k-surface-hover: #282a31;
+
+    --k-ink: #f4f4f5;
+    --k-ink-2: #a1a1aa;
+    --k-ink-3: #71717a;
+
+    --k-line: rgba(255, 255, 255, 0.10);
+    --k-line-strong: rgba(255, 255, 255, 0.22);
+    --k-hard: rgba(255, 255, 255, 0.18);
+    --k-backdrop: rgba(15, 16, 18, 0.86);
+    --k-shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* 4 位东方角色强调色（浅色默认 + 深色适配；保持低优先级不覆盖 game.html 专用色） */
+:where(html)[data-accent="reimu"] {
+    --accent: #dc2645;
+    --accent-rgb: 220, 38, 69;
+    --accent-hover: #be1d38;
+    --accent-soft: rgba(220, 38, 69, 0.08);
+    --accent-border: rgba(220, 38, 69, 0.36);
+    --accent-ink: #ffffff;
+}
+:where(html[data-theme="dark"])[data-accent="reimu"] {
+    --accent: #f45b76;
+    --accent-rgb: 244, 91, 118;
+    --accent-hover: #fb7185;
+    --accent-soft: rgba(244, 91, 118, 0.14);
+    --accent-border: rgba(244, 91, 118, 0.42);
+    --accent-ink: #ffffff;
+}
+
+:where(html)[data-accent="cirno"] {
+    --accent: #0284c7;
+    --accent-rgb: 2, 132, 199;
+    --accent-hover: #0369a1;
+    --accent-soft: rgba(2, 132, 199, 0.09);
+    --accent-border: rgba(2, 132, 199, 0.36);
+    --accent-ink: #ffffff;
+}
+:where(html[data-theme="dark"])[data-accent="cirno"] {
+    --accent: #38bdf8;
+    --accent-rgb: 56, 189, 248;
+    --accent-hover: #7dd3fc;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-border: rgba(56, 189, 248, 0.42);
+    --accent-ink: #08121f;
+}
+
+:where(html)[data-accent="marisa"] {
+    --accent: #d97706;
+    --accent-rgb: 217, 119, 6;
+    --accent-hover: #b45309;
+    --accent-soft: rgba(217, 119, 6, 0.09);
+    --accent-border: rgba(217, 119, 6, 0.38);
+    --accent-ink: #ffffff;
+}
+:where(html[data-theme="dark"])[data-accent="marisa"] {
+    --accent: #fbbf24;
+    --accent-rgb: 251, 191, 36;
+    --accent-hover: #fcd34d;
+    --accent-soft: rgba(251, 191, 36, 0.14);
+    --accent-border: rgba(251, 191, 36, 0.42);
+    --accent-ink: #1c1404;
+}
+
+:where(html)[data-accent="yuyuko"] {
+    --accent: #7c3aed;
+    --accent-rgb: 124, 58, 237;
+    --accent-hover: #6d28d9;
+    --accent-soft: rgba(124, 58, 237, 0.08);
+    --accent-border: rgba(124, 58, 237, 0.36);
+    --accent-ink: #ffffff;
+}
+:where(html[data-theme="dark"])[data-accent="yuyuko"] {
+    --accent: #a78bfa;
+    --accent-rgb: 167, 139, 250;
+    --accent-hover: #c4b5fd;
+    --accent-soft: rgba(167, 139, 250, 0.14);
+    --accent-border: rgba(167, 139, 250, 0.42);
+    --accent-ink: #130b24;
+}
+
+/* =====================================================================
+   全站通用表面（由 body.k-surface 显式启用，不污染 game.html 深色画布）
+   ===================================================================== */
+body.k-surface {
+    background-color: var(--k-bg);
+    color: var(--k-ink);
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+}
+
+/* Kizumi .body_color 启发的多点柔和角色光晕（克制透明度） */
+body.k-surface::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle at 12% 14%, rgba(var(--accent-rgb), 0.09), transparent 42vw),
+        radial-gradient(circle at 86% 20%, rgba(167, 139, 250, 0.06), transparent 38vw),
+        radial-gradient(circle at 52% 86%, rgba(56, 189, 248, 0.05), transparent 40vw);
+    transition: opacity 0.4s ease;
+}
+
+html[data-theme="dark"] body.k-surface::before {
+    background-image:
+        radial-gradient(circle at 14% 12%, rgba(var(--accent-rgb), 0.11), transparent 44vw),
+        radial-gradient(circle at 86% 22%, rgba(167, 139, 250, 0.07), transparent 40vw),
+        radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.05), transparent 40vw);
+}
+
+/* 和风麻叶纹底纹：按页面底色自动切换黑白线稿，保留极低存在感 */
 body::after {
     content: '';
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: 0.03;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='0.7'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z'/%3E%3Cpath d='M32 0V64M0 32H64M16 16L48 48M48 16L16 48'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
     background-size: 64px 64px;
     -webkit-mask-image: radial-gradient(ellipse 100% 90% at 50% 30%, #000 0%, transparent 82%);
     mask-image: radial-gradient(ellipse 100% 90% at 50% 30%, #000 0%, transparent 82%);
+}
+
+html:not([data-theme="dark"]) body.k-surface::after {
+    opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%2318181b' stroke-width='0.7'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z'/%3E%3Cpath d='M32 0V64M0 32H64M16 16L48 48M48 16L16 48'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* 飘落樱花 / 冰晶 / 星尘 / 幽冥蝶 环境画布 */
@@ -33,12 +186,536 @@ body::after {
     aspect-ratio: auto !important;
 }
 
-/* 和风衬线标题 */
 .serif-title {
     font-family: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
 }
 
-/* 幻想乡全站传送门导航栏 */
+/* =====================================================================
+   统一顶栏 & Kizumi 盒装吸顶导航
+   ===================================================================== */
+.k-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--k-backdrop);
+    border-bottom: 1px solid var(--k-line);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease,
+                max-width 0.32s var(--k-ease), margin 0.32s var(--k-ease), border-radius 0.32s var(--k-ease);
+}
+
+.k-header--over-hero {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to bottom, rgba(15, 16, 18, 0.42), transparent);
+    border-bottom-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.k-header--over-hero:not(.is-scrolled) .k-brand-title,
+.k-header--over-hero:not(.is-scrolled) .k-brand-sub {
+    color: #ffffff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.k-header--over-hero:not(.is-scrolled) .k-nav {
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
+    background: rgba(23, 24, 28, 0.82);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.k-header--over-hero.is-scrolled {
+    max-width: 1140px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: var(--k-backdrop);
+    border: 1.5px solid var(--k-line-strong);
+    box-shadow: var(--k-shadow-soft), 2px 2px 0 0 var(--k-hard);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+.k-header-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    min-height: 56px;
+    padding: 8px max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.k-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.k-brand-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 22%;
+    border: 1.5px solid var(--accent-border);
+    background: var(--k-surface);
+    flex-shrink: 0;
+    transition: transform 0.3s var(--k-bounce);
+}
+.k-brand:hover .k-brand-avatar {
+    transform: rotate(-8deg) scale(1.06);
+}
+
+.k-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+}
+
+.k-brand-title {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--k-ink);
+    white-space: nowrap;
+}
+
+.k-brand-sub {
+    font-size: 0.68rem;
+    color: var(--k-ink-3);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+}
+
+.k-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.k-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--k-ink-2);
+    text-decoration: none;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, transform 0.22s var(--k-bounce);
+}
+
+.k-nav-link:hover {
+    color: var(--k-ink);
+    background: rgba(var(--accent-rgb), 0.06);
+}
+
+.k-nav-link:active {
+    transform: scale(0.95);
+}
+
+.k-nav-link.is-active {
+    color: var(--accent);
+    background: var(--k-surface);
+    border-color: var(--accent-border);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.k-nav-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.72;
+}
+
+.k-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.k-char-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+}
+
+.k-char-dot {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: var(--k-surface);
+    opacity: 0.58;
+    cursor: pointer;
+    transition: opacity 0.16s ease, transform 0.25s var(--k-bounce), box-shadow 0.18s ease;
+}
+
+.k-char-dot:hover {
+    opacity: 0.94;
+    transform: translateY(-2px);
+}
+
+.k-char-dot[aria-pressed="true"] {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--k-surface), 0 0 0 3.5px var(--accent);
+}
+
+.k-char-dot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+}
+
+.k-char-dot[data-char="marisa"] img {
+    object-position: 54% 34%;
+}
+
+.k-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--k-line-strong);
+    background: var(--k-surface);
+    color: var(--k-ink-2);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.25s var(--k-bounce), box-shadow 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.k-theme-btn:hover {
+    color: var(--k-ink);
+    border-color: var(--accent-border);
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+}
+
+.k-theme-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+}
+
+.k-theme-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 860px) {
+    .k-header-inner {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+    .k-nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .k-nav::-webkit-scrollbar { display: none; }
+    .k-nav-link {
+        flex: 1;
+        justify-content: center;
+        padding: 5px 8px;
+        font-size: 0.74rem;
+    }
+    .k-header--over-hero.is-scrolled {
+        margin: 8px 10px 0;
+        border-radius: 18px;
+    }
+}
+
+@media (max-width: 440px) {
+    .k-brand-sub { display: none; }
+    .k-theme-label { display: none; }
+    .k-theme-btn { padding: 0 8px; }
+    .k-char-dot { width: 23px; height: 23px; }
+}
+
+/* =====================================================================
+   Kizumi 轻漫画卡片、骑跨标题与统计卡片
+   ===================================================================== */
+.k-card {
+    position: relative;
+    background: var(--k-surface);
+    border: 1.5px solid var(--k-line-strong);
+    border-radius: 20px;
+    box-shadow: var(--k-shadow-soft);
+    transition: transform 0.28s var(--k-bounce), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* 轻错位叠纸底卡（使用 ::before，不与 .jp-card-deco::after 冲突） */
+.k-card--stacked::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    width: 94%;
+    height: 100%;
+    left: 3%;
+    bottom: -7px;
+    border-radius: inherit;
+    border: 1.5px solid var(--k-line);
+    background: var(--k-surface-2);
+    transition: transform 0.28s var(--k-bounce), border-color 0.2s ease;
+    pointer-events: none;
+}
+
+.k-card--interactive:hover {
+    transform: translate(-2px, -2px);
+    border-color: var(--accent-border);
+    box-shadow: 3px 3px 0 0 var(--k-hard), var(--k-shadow-soft);
+}
+
+.k-card--interactive.k-card--stacked:hover::before {
+    transform: translate(1px, 2px);
+    border-color: var(--accent-border);
+}
+
+/* 骑跨卡片上边框的胶囊标题（参考 Kizumi .widget-title） */
+.k-card-tab {
+    position: absolute;
+    top: -13px;
+    left: 20px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background: var(--k-surface);
+    border: 1.5px solid var(--k-line-strong);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--k-ink);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+    white-space: nowrap;
+}
+
+.k-card-tab-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+/* 栏目标题横线（参考 Kizumi .breadcrumb-head） */
+.k-section-crumb {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--k-ink-2);
+}
+
+.k-section-crumb::before {
+    content: '';
+    width: 38px;
+    height: 1.5px;
+    background: var(--k-line-strong);
+    border-radius: 2px;
+}
+
+/* 顶部彩色渐变条统计卡（参考 Kizumi skills-page.css .stat-card） */
+.k-stat-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--k-surface);
+    border: 1.5px solid var(--k-line-strong);
+    border-radius: 16px;
+    padding: 16px 14px;
+    box-shadow: var(--k-shadow-soft);
+    transition: transform 0.26s var(--k-bounce), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.k-stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--stat-from, var(--accent)), var(--stat-to, var(--accent-hover)));
+}
+
+.k-stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-border);
+    box-shadow: 2px 2px 0 0 var(--k-hard), var(--k-shadow-soft);
+}
+
+/* Kizumi 轻弹性按钮与标签 */
+.k-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1.5px solid var(--k-line-strong);
+    background: var(--k-surface);
+    color: var(--k-ink);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+    transition: transform 0.28s var(--k-bounce), box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.k-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 0 var(--k-hard);
+    border-color: var(--accent-border);
+}
+
+.k-btn:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+}
+
+.k-btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+}
+
+.k-btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--accent-ink);
+}
+
+.k-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    transition: transform 0.25s var(--k-bounce), box-shadow 0.16s ease;
+}
+
+.k-tag:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+}
+
+/* 右下角轻量角色悬浮回顶挂件（参考 Kizumi #lolijump） */
+.k-float-mascot {
+    position: fixed;
+    right: 22px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    width: 52px;
+    height: 52px;
+    padding: 3px;
+    border-radius: 50%;
+    border: 1.5px solid var(--k-line-strong);
+    background: var(--k-surface);
+    box-shadow: 2px 2px 0 0 var(--k-hard), var(--k-shadow-soft);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(0.9);
+    transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.3s var(--k-bounce), border-color 0.2s ease;
+}
+
+.k-float-mascot.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+}
+
+.k-float-mascot:hover {
+    transform: translateY(-4px) scale(1.06);
+    border-color: var(--accent);
+    box-shadow: 3px 4px 0 0 var(--k-hard), var(--k-shadow-soft);
+}
+
+.k-float-mascot:active {
+    transform: translateY(0) scale(0.96);
+    box-shadow: none;
+}
+
+.k-float-mascot img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 22%;
+    display: block;
+}
+
+.k-float-mascot::after {
+    content: '↑';
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    border: 1.5px solid var(--k-surface);
+}
+
+/* =====================================================================
+   向后兼容旧版导航与印章类（适配双模对比度）
+   ===================================================================== */
 .gensokyo-nav-wrap {
     display: flex;
     justify-content: center;
@@ -54,9 +731,9 @@ body::after {
     gap: 5px;
     padding: 5px 8px;
     border-radius: 999px;
-    background: rgba(13, 10, 19, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    background: var(--k-backdrop);
+    border: 1px solid var(--k-line-strong);
+    box-shadow: var(--k-shadow-soft);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
@@ -70,15 +747,15 @@ body::after {
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.5px;
-    color: rgba(241, 236, 245, 0.68);
+    color: var(--k-ink-2);
     text-decoration: none;
     border: 1px solid transparent;
     transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
 .gnav-link:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.06);
+    color: var(--k-ink);
+    background: var(--k-surface-2);
 }
 
 .gnav-link:active {
@@ -86,10 +763,9 @@ body::after {
 }
 
 .gnav-link.is-active {
-    color: var(--accent, #ff91bd);
-    background: rgba(var(--accent-rgb, 255, 145, 189), 0.14);
-    border-color: rgba(var(--accent-rgb, 255, 145, 189), 0.4);
-    box-shadow: 0 0 16px rgba(var(--accent-rgb, 255, 145, 189), 0.16);
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
 }
 
 .gnav-dot {
@@ -114,10 +790,9 @@ body::after {
     line-height: 1.15;
     padding: 5px 3px;
     border-radius: 4px;
-    color: var(--accent, #ff91bd);
-    border: 1px solid rgba(var(--accent-rgb, 255, 145, 189), 0.45);
-    background: rgba(var(--accent-rgb, 255, 145, 189), 0.08);
-    box-shadow: inset 0 0 8px rgba(var(--accent-rgb, 255, 145, 189), 0.12);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
     user-select: none;
     flex-shrink: 0;
 }
@@ -134,8 +809,8 @@ body::after {
     border-radius: inherit;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.45;
-    --c: rgba(var(--accent-rgb, 255, 145, 189), 0.55);
+    opacity: 0.36;
+    --c: rgba(var(--accent-rgb), 0.45);
     background:
         linear-gradient(var(--c), var(--c)) 0 0 / 10px 1px no-repeat,
         linear-gradient(var(--c), var(--c)) 0 0 / 1px 10px no-repeat,
@@ -156,10 +831,23 @@ body::after {
         padding: 4px 9px;
         font-size: 0.7rem;
     }
+    .k-float-mascot {
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        width: 46px;
+        height: 46px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .gensokyo-petals {
         display: none !important;
+    }
+    .k-card,
+    .k-btn,
+    .k-theme-btn,
+    .k-char-dot,
+    .k-float-mascot {
+        transition-duration: 0.01ms !important;
     }
 }
