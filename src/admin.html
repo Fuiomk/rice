@@ -62,6 +62,9 @@
             --toast-error-bg: #2a0f1c;
             --toast-error-fg: #ffb8cf;
             --toast-error-border: rgba(255, 184, 207, 0.25);
+            --toast-hint-bg: #1a1426;
+            --toast-hint-fg: #d9c7ff;
+            --toast-hint-border: rgba(217, 199, 255, 0.22);
 
             color-scheme: dark;
         }
@@ -128,16 +131,18 @@
         .header h1 { font-size: 1.6rem; font-weight: 900; }
         .header h1 .accent { background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 
-        input[type="password"], select {
+        .field { margin-bottom: 14px; }
+
+        input[type="text"], input[type="password"], select {
             width: 100%; padding: 14px 18px; border-radius: 18px; border: 1.5px solid var(--border-soft);
-            background: var(--input-bg); color: var(--text-primary); font-size: 0.95rem; outline: none; transition: 0.25s;
+            background: var(--input-bg); color: var(--text-primary); font-size: 16px; outline: none; transition: 0.25s;
         }
         select {
             appearance: none; cursor: pointer; padding-right: 44px; font-weight: 500;
             background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF7EB3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
             background-repeat: no-repeat; background-position: right 14px center; background-size: 16px;
         }
-        input[type="password"]:focus, select:focus { border-color: var(--accent-pink); box-shadow: 0 0 0 4px var(--accent-pink-glow); }
+        input[type="text"]:focus, input[type="password"]:focus, select:focus { border-color: var(--accent-pink); box-shadow: 0 0 0 4px var(--accent-pink-glow); }
         [data-theme="dark"] select { background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF8FBF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e"); }
 
         .btn {
@@ -158,6 +163,15 @@
             border: 1px solid var(--border-medium); box-shadow: none;
         }
         .btn-danger:hover:not(:disabled) { background: rgba(255, 145, 189, 0.14); }
+        .btn-ghost {
+            background: var(--surface-light); color: var(--text-secondary);
+            border: 1px solid var(--border-soft); box-shadow: none;
+        }
+        .btn-ghost:hover:not(:disabled) {
+            background: var(--surface-medium); border-color: var(--border-medium);
+            color: var(--accent-pink); box-shadow: none;
+        }
+        .btn-sm { padding: 9px 14px; font-size: 0.8rem; border-radius: 12px; }
 
         .btn-copy {
             background: var(--gradient-badge); color: var(--text-primary); font-size: 0.78rem; padding: 8px 16px;
@@ -187,9 +201,13 @@
         .section-icon.purple { background: linear-gradient(135deg, rgba(176,136,249,0.12), rgba(176,136,249,0.05)); }
         .section-icon.mint { background: linear-gradient(135deg, rgba(111,212,181,0.12), rgba(111,212,181,0.05)); }
 
+        .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
         th { text-align: left; padding: 8px 12px; color: var(--text-tertiary); font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; }
         td { padding: 12px; font-size: 0.88rem; font-weight: 600; background: var(--table-row-bg); }
+        .num { text-align: right; }
+        .empty-state { padding: 20px 12px; text-align: center; color: var(--text-tertiary); font-size: 0.84rem; }
+        .empty-icon { display: block; font-size: 1.6rem; margin-bottom: 6px; }
         tr td:first-child { border-radius: 14px 0 0 14px; }
         tr td:last-child { border-radius: 0 14px 14px 0; }
         .count-badge {
@@ -429,6 +447,10 @@
         #toast.error {
             background: var(--toast-error-bg); color: var(--toast-error-fg);
             border-color: var(--toast-error-border);
+        }
+        #toast.hint {
+            background: var(--toast-hint-bg); color: var(--toast-hint-fg);
+            border-color: var(--toast-hint-border);
         }
 
         /* 键盘可达性 */
@@ -684,6 +706,7 @@
 
 </div>
 
+<script src="./config.js"></script>
 <script>
     /* =========================================================
        Admin Console v2
@@ -694,30 +717,15 @@
        - 自动刷新可控、避免重复请求
        ========================================================= */
 
+    const SHARED_CONFIG = window.RICE_CONFIG || {};
     const CONFIG = Object.freeze({
-        API_URL: 'https://api.yukiom.us.ci/',
-        REFRESH_INTERVAL: 15000,
-        NAMES: Object.freeze(['周', '陈', '袁', '范', '祝', '何', '黄', '宋', '朱']),
-        /*
-         * 必须与点饭页 (main (2).html) 的 MENU 同序同名同价。
-         * 这里原先缺 icon 字段、顺序也不同 —— 结果「帮点一下」的卡片
-         * 拿不到 icon 全部退化成同一个 emoji，看着像图挂了。
-         */
-        MENU: Object.freeze([
-            { name: '饭', price: 6, icon: '🍛' },
-            { name: '汤粉', price: 5, icon: '🍲' },
-            { name: '炒饭', price: 6, icon: '🍚' },
-            { name: '炒粉', price: 7, icon: '🍜' },
-            { name: '炒河粉', price: 6, icon: '🍝' },
-            { name: '面', price: 5, icon: '🍜' },
-            { name: '面+蛋', price: 6, icon: '🍜' },
-            { name: '汤粉+蛋', price: 6, icon: '🍲' },
-            { name: '白饭', price: 2, icon: '🍚' },
-            { name: '拌面', price: 6, icon: '🍜' },
-            { name: '拌粉', price: 6, icon: '🍜' },
-            { name: '水饺', price: 6, icon: '🥟' },
-            { name: '混沌', price: 6, icon: '🍜' }
-        ])
+        API_URL: SHARED_CONFIG.API_URL || 'https://api.yukiom.us.ci/',
+        REFRESH_INTERVAL: SHARED_CONFIG.REFRESH_INTERVAL || 15000,
+        NAMES: SHARED_CONFIG.NAMES || Object.freeze(['周', '陈', '袁', '范', '祝', '何', '黄', '宋', '朱']),
+        MENU: Object.freeze((SHARED_CONFIG.MENU || []).map(item => ({
+            ...item,
+            icon: item.emoji || '🍽️'
+        })))
     });
 
     const state = {
@@ -852,9 +860,13 @@
             }
         }
 
-        // 顺序跟菜单走：老板看报单时按熟悉的顺序找，比按点单先后更好认
+        // 顺序跟菜单走：老板看报单时按熟悉的顺序找，未在菜单里的旧菜品垫底
         const order = CONFIG.MENU.map(m => m.name);
-        return [...map.values()].sort((a, b) => order.indexOf(a.food) - order.indexOf(b.food));
+        const menuIdx = (name) => {
+            const i = order.indexOf(name);
+            return i === -1 ? 999 : i;
+        };
+        return [...map.values()].sort((a, b) => menuIdx(a.food) - menuIdx(b.food));
     }
 
     function getOrderedNames() {
@@ -865,15 +877,16 @@
 
     let toastTimer = null;
 
-    function showToast(message, isError = false) {
+    function showToast(message, type = 'ok') {
         const toast = $('toast');
         if (!toast) return;
 
-        toast.textContent = `${isError ? '⚠️' : '✅'} ${message}`;
-        toast.style.background = isError
-            ? 'rgba(255, 70, 100, 0.92)'
-            : 'rgba(45, 35, 50, 0.92)';
+        const level = type === true ? 'error' : (!type ? 'ok' : type);
+        const prefix = level === 'error' ? '⚠️' : (level === 'hint' ? '💡' : '✅');
 
+        toast.textContent = `${prefix} ${message}`;
+        toast.classList.toggle('error', level === 'error');
+        toast.classList.toggle('hint', level === 'hint');
         toast.classList.add('show');
 
         clearTimeout(toastTimer);
@@ -887,16 +900,21 @@
     async function apiRequest(path = '', options = {}) {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10000);
+        const { onResponse, ...fetchOptions } = options;
 
         try {
             const response = await fetch(CONFIG.API_URL + path, {
-                ...options,
+                ...fetchOptions,
                 signal: controller.signal,
                 headers: {
-                    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-                    ...(options.headers || {})
+                    ...(fetchOptions.body ? { 'Content-Type': 'application/json' } : {}),
+                    ...(fetchOptions.headers || {})
                 }
             });
+
+            if (typeof onResponse === 'function') {
+                onResponse(response);
+            }
 
             const contentType = response.headers.get('content-type') || '';
             const data = contentType.includes('application/json')
@@ -922,7 +940,21 @@
 
     const API = {
         async getOrders() {
-            return normalizeOrders(await apiRequest());
+            let scheduleFromHeader = null;
+            const data = await apiRequest('', {
+                onResponse(res) {
+                    const raw = res.headers.get('X-Rice-Schedule');
+                    if (!raw) return;
+                    try {
+                        scheduleFromHeader = JSON.parse(decodeURIComponent(raw));
+                    } catch (_) { /* 头部损坏就忽略 */ }
+                }
+            });
+            if (scheduleFromHeader) {
+                state.schedule = { ...(state.schedule || {}), ...scheduleFromHeader };
+                syncSchedulePill();
+            }
+            return normalizeOrders(data);
         },
 
         async createOrder({ name, food, price }) {
@@ -1137,7 +1169,21 @@
         // 关掉自动清空后，清空时刻没有意义
         $('resetTime').disabled = !s.autoDailyReset;
 
+        syncSchedulePill();
+
+        // 未启用时段时，时间段输入没有意义，置灰以示区分
+        document.querySelectorAll('#windowList input, #addWindowBtn').forEach(el => {
+            el.disabled = !s.enabled;
+        });
+
+        renderMissing();
+    }
+
+    function syncSchedulePill() {
+        const s = state.schedule;
         const pill = $('scheduleStatus');
+        if (!s || !pill) return;
+
         if (!s.enabled) {
             pill.textContent = '未启用时段限制';
             pill.className = 'status-pill';
@@ -1148,14 +1194,6 @@
             pill.textContent = '已封盘';
             pill.className = 'status-pill is-closed';
         }
-
-        // 未启用时段时，时间段输入没有意义，置灰以示区分
-        document.querySelectorAll('#windowList input, #addWindowBtn').forEach(el => {
-            el.disabled = !s.enabled;
-        });
-
-        // 缺勤名单随响应头一起回来，和设置同一份数据
-        renderMissing();
     }
 
     async function fetchSettings() {
@@ -1498,6 +1536,7 @@
         renderMerchantSummary();
         renderDetailedList();
         renderManualForm();
+        renderMissing();
     }
 
     /* -------------------- Theme -------------------- */
@@ -1614,10 +1653,14 @@
         body.innerHTML = rows + foot;
     }
 
+    function getMissingNames() {
+        const ordered = getOrderedNames();
+        return CONFIG.NAMES.filter(n => !ordered.has(n));
+    }
+
     function renderMissing() {
         const box = $('missingBox');
-        // 缺勤名单随响应头一起回来，和订单同步更新
-        const missing = (state.schedule && state.schedule.missing) || [];
+        const missing = getMissingNames();
 
         if (!missing.length) {
             box.innerHTML = '<div class="miss-none">🎉 所有人都点过了</div>';
@@ -1629,16 +1672,11 @@
     }
 
     async function copyMissing() {
-        const missing = (state.schedule && state.schedule.missing) || [];
+        const missing = getMissingNames();
         if (!missing.length) return showToast('所有人都点过了', 'hint');
 
         const text = `🍚 还没点饭的：${missing.join('、')}（共 ${missing.length} 人）`;
-        try {
-            await copyText(text);
-            showToast('已复制，发群里就行');
-        } catch {
-            showToast('复制失败，请手动选择', 'error');
-        }
+        await copyText(text, '已复制，发群里就行');
     }
 
     /* -------------------- Actions -------------------- */
@@ -1759,10 +1797,10 @@
         ].join('\n');
     }
 
-    async function copyText(text) {
+    async function copyText(text, successMsg = '复制成功') {
         if (!text) {
             showToast('暂无数据', true);
-            return;
+            return false;
         }
 
         try {
@@ -1781,10 +1819,12 @@
                 if (!success) throw new Error('clipboard fallback failed');
             }
 
-            showToast('复制成功');
+            showToast(successMsg);
+            return true;
         } catch (error) {
             console.error('[Admin] copy:', error);
             showToast('复制失败，请手动复制', true);
+            return false;
         }
     }
 
@@ -1948,15 +1988,6 @@
 
     async function boot() {
         applyTheme();
-
-        /*
-         * 旧版把管理密码写死为 '123' 并存在 sessionStorage 里。
-         * 那个键（以及旧的明文密码）不能再被当成已登录凭证使用 —— 清掉，
-         * 让所有人重新用服务端校验过的密码登录。
-         */
-        if (session.password === '123') {
-            session.logout();
-        }
 
         renderAuth();
 

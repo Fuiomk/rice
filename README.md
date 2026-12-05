@@ -2,8 +2,8 @@
 
 寝室点饭用的小页面。打开、点名字、点餐品、提交，就这样。
 
-- **点饭页** —— 给同学用，手机上打开就能点
-- **后台** —— 给管饭的人用，看汇总、报单、改开关时间
+- **点饭页**（`src/main.html`）—— 给同学用，手机上打开就能点
+- **后台**（`src/admin.html`）—— 给管饭的人用，看汇总、报单、改开关时间
 
 后端跑在 Cloudflare Worker 上，数据存在 KV。零成本，不用服务器。
 
@@ -24,7 +24,7 @@
 
 ## 给管饭的人
 
-后台地址：`你的域名/admin.html`　密码：**`123`**（没改过的话）
+后台地址：`你的域名/src/admin.html`　点饭页：`你的域名/src/main.html`　密码：**`123`**（没改过的话）
 
 上面能看：
 
@@ -68,11 +68,13 @@
 
 不设的话密码就是公开的 `123`，谁都能进后台清空数据。**设完记得告诉同学新密码。**
 
-**4. 传文件**　把点饭页和 `admin.html` 传到静态托管目录。
+**4. 传文件**　把静态文件上传到托管目录（确保 `src/config.js`、`src/main.html`、`src/admin.html` 在同一目录下）。
 
-**5. 改后端地址**　两个前端文件顶部都有这行，**两个都要改**：
+**5. 改后端地址**　直接改 `src/config.js`（前后端页面共用同一份配置）：
 
-
+```js
+API_URL: 'https://你的worker域名/',
+```
 
 ---
 
@@ -80,12 +82,15 @@
 
 | 文件 | 是什么 |
 |---|---|
-| 点饭页 | 同学点的那个页面，单文件 |
-| `admin.html` | 后台控制台，单文件 |
-| `rice_api.js` | 后端，Cloudflare Worker |
+| `src/config.js` | 前端共用配置（后端地址、名单、菜单） |
+| `src/main.html` | 同学用的点饭页，单文件 |
+| `src/admin.html` | 后台控制台，单文件 |
+| `index.html` | 幻想乡 · 弹幕演舞小游戏（站点首页） |
+| `Web/intro.html` | 个人简介页 |
+| `rice_api.js` | 后端，Cloudflare Worker（部署在 Cloudflare，未在本仓库） |
 | `img/` | 封面 + 四张人物立绘（已压成 WebP，最大的才 141KB） |
 
-三个文件都是独立的，没有构建步骤 —— 改完直接传上去就行。
+所有页面均无构建步骤 —— 改完直接上传即可。
 
 ---
 
@@ -96,7 +101,7 @@
 
 后端连不上。检查：
 
-1. 前端里的 `API_URL` 对不对（注意**两个文件都要改**）
+1. `src/config.js` 里的 `API_URL` 对不对
 2. Worker 是不是在运行
 3. KV 绑定的名字是不是正好 `Rice`（绑错会返回「KV 綁定 Rice 不存在」）
 </details>
@@ -104,7 +109,7 @@
 <details>
 <summary><b>封面和人物卡片是空白的</b></summary>
 
-图片路径不对。点饭页里写的是 `img/opt/xxx.webp`，确认你的图片实际放在哪，把路径改一致。
+图片路径不对。`src/main.html` 和 `Web/intro.html` 里写的是 `../img/xxx.webp`，确认 `img/` 目录位置一致。
 </details>
 
 <details>
@@ -147,9 +152,9 @@
 <details>
 <summary><b>几个容易踩的坑</b></summary>
 
-**菜单写在三个地方，改要一起改**
+**菜单与名单写在两个地方，改要一起改**
 
-点饭页、`admin.html`、`rice_api.js` 各有一份。曾经管理页漏了 `icon` 字段，结果 13 个餐品全显示成同一个 emoji。
+点饭页（`src/main.html`）与后台（`src/admin.html`）现已共用 `src/config.js`；修改名单或菜品时，只需同步更新 `src/config.js` 和 Cloudflare Worker 里的 `rice_api.js` 即可。
 
 **折叠用的隐藏标记必须带父级限定**
 
@@ -177,7 +182,11 @@
 <details>
 <summary><b>本地想试后端</b></summary>
 
-后端是标准 ES Module，不用部署也能跑：
+后端是标准 ES Module，可用 Wrangler 本地运行：
+
+```bash
+npx wrangler dev rice_api.js
+```
 
 </details>
 

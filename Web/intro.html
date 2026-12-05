@@ -7,7 +7,7 @@
     
     <!-- 优化搜索引擎抓取与社交分享 -->
     <meta name="description" content="fuiomk's personal workspace - High school student & Kotlin developer" />
-    <link rel="icon" href="../img/intro.png" type="image/png" />
+    <link rel="icon" href="../img/intro.webp" type="image/webp" />
 
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
 
@@ -465,7 +465,7 @@
         <!-- LEFT PANEL -->
         <div class="left">
             <div class="avatar">
-                <img src="../img/intro.png" alt="Avatar">
+                <img src="../img/intro.webp" alt="Avatar">
             </div>
 
             <div class="identity">
@@ -720,11 +720,16 @@ const commandMap = {
     think: "cat thoughts.txt"
 };
 
+let typeTimer = null;
+
 function switchTab(event, tab){
+    clearTimeout(typeTimer);
+
     document.querySelectorAll(".tab")
         .forEach(btn => btn.classList.remove("active"));
 
-    event.target.classList.add("active");
+    const activeBtn = event.currentTarget || event.target.closest(".tab");
+    if(activeBtn) activeBtn.classList.add("active");
 
     document.querySelectorAll(".tab-content")
         .forEach(content => content.classList.remove("active"));
@@ -740,7 +745,7 @@ function switchTab(event, tab){
         if(i < command.length){
             commandText.textContent += command.charAt(i);
             i++;
-            setTimeout(type, 25);
+            typeTimer = setTimeout(type, 25);
         }else{
             document.getElementById(tab)
                 .classList.add("active");

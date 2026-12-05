@@ -1248,14 +1248,14 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     </div>
 
     <!-- 封面头图 -->
-    <a class="hero" href="https://yukiom.us.ci/src/main.html" target="_blank" rel="noopener">
+    <div class="hero">
         <img src="../img/intro.webp" alt="幻想乡 · 点饭系统封面" width="800" height="800">
         <div class="hero-text">
             <div class="kicker">GENSOKYO · DREAM PORTAL</div>
             <div class="title">Rice</div>
             <div class="sub">yukiom.us.ci</div>
         </div>
-    </a>
+    </div>
 
     <!-- 人物卡片 -->
     <section class="chars" aria-label="幻想乡人物">
@@ -1375,6 +1375,7 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
     </footer>
 </main>
 
+<script src="./config.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1386,16 +1387,17 @@ footer .heart { display: inline-block; vertical-align: -2px; font-size: 13px; co
    ===================================================================== */
 
 /* ---------- 1. 配置 ---------- */
+const SHARED = window.RICE_CONFIG || {};
 const CONFIG = {
-    API_URL: 'https://api.yukiom.us.ci/',
-    REFRESH_INTERVAL: 15000,
-    PREVIEW_ROWS: 2,   // 折叠态预览几行（手机 2 列 × 2 行 = 4；桌面 3 列 × 2 行 = 6）
-    NAMES: ['周', '陈', '袁', '范', '祝', '何', '黄', '宋', '朱'],
+    API_URL: SHARED.API_URL || 'https://api.yukiom.us.ci/',
+    REFRESH_INTERVAL: SHARED.REFRESH_INTERVAL || 15000,
+    PREVIEW_ROWS: SHARED.PREVIEW_ROWS || 2,   // 折叠态预览几行（手机 2 列 × 2 行 = 4；桌面 3 列 × 2 行 = 6）
+    NAMES: SHARED.NAMES || ['周', '陈', '袁', '范', '祝', '何', '黄', '宋', '朱'],
 };
 
 // icon 对应精灵图里的 #f-xxx；extra 是叠加部件（#p-xxx）；
 // kind 决定配色：rice 金 / soup 青 / fry 粉 / dumpling 紫
-const MENU = [
+const MENU = SHARED.MENU || [
     { name: '饭',     price: 6, icon: 'rice-plate',     kind: 'rice' },
     { name: '汤粉',   price: 5, icon: 'soup-noodle',    kind: 'soup' },
     { name: '炒饭',   price: 6, icon: 'fried-rice',     kind: 'rice' },
@@ -1500,11 +1502,21 @@ function formatTime(ts) {
 }
 
 /* ---------- 4. 接口 ---------- */
+async function fetchWithTimeout(url, options = {}, ms = 10000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+        return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 // 定时状态在响应头 X-Rice-Schedule 里，响应体仍是裸数组。
 // 后端没更新时只会拿不到 schedule，不会崩。
 async function fetchOrders() {
     try {
-        const res = await fetch(CONFIG.API_URL);
+        const res = await fetchWithTimeout(CONFIG.API_URL);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const orders = await res.json();
 
@@ -1522,11 +1534,17 @@ async function fetchOrders() {
 
 // POST / DELETE 只差 method、body 和兜底文案
 async function sendOrder(method, body, fallbackMsg) {
-    const res = await fetch(CONFIG.API_URL, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
+    let res;
+    try {
+        res = await fetchWithTimeout(CONFIG.API_URL, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+    } catch (e) {
+        if (e.name === 'AbortError') throw new Error('请求超时，请稍后重试');
+        throw e;
+    }
     if (res.ok) return;
     let msg = fallbackMsg;
     try { msg = (await res.json()).error || msg; } catch (_) { /* 响应不是 JSON，用兜底文案 */ }
@@ -1736,7 +1754,8 @@ function setDeckCollapsed(collapsed) {
 
 // 治选择困难：只在「当前看得见」的餐品里随机
 function randomPickFood() {
-    if (me.name) return showToast('已经点过餐啦～', 'error');
+    if (me.name) return showToast('已经点过餐啦，想改请先撤销订单', 'hint');
+    if (isClosed()) return showToast(state.schedule.message || '当前不在点单时间内', 'error');
     const pool = [...visibleIndices()];
     if (pool.length < 2) return;
 
@@ -1802,7 +1821,8 @@ function renderNameGrid() {
 }
 
 function selectName(name) {
-    if (me.name) return;
+    if (me.name) return showToast('已经点过餐啦，想改请先撤销订单', 'hint');
+    if (isClosed()) return showToast(state.schedule.message || '当前不在点单时间内', 'error');
     const taken = state.orders.find((o) => o.name === name);
     if (taken) return showToast(`${name} 已经点了 ${taken.food}，换一个名字吧～`, 'hint');
     if (state.selectedName === name) return;
@@ -1837,33 +1857,52 @@ function updateSubmitButton() {
 }
 
 /* ---------- 8. 汇总与记录 ---------- */
-function renderSummary() {
-    const counts = foodCounts();
-    let total = 0, totalCount = 0;
-    const rows = [];
-    // 两趟处理：先拿到总数才能算占比条宽度
-    MENU.forEach((m) => {
-        const count = counts.get(m.name) || 0;
-        if (!count) return;
-        total += count * m.price;
-        totalCount += count;
-        rows.push({ m, count });
-    });
+function buildFoodSummary() {
+    const map = new Map();
+    const orderIdx = MENU.map((m) => m.name);
+    const rank = (name) => {
+        const i = orderIdx.indexOf(name);
+        return i === -1 ? 999 : i;
+    };
 
+    let total = 0;
+    let totalCount = 0;
+    for (const o of state.orders) {
+        if (!o || !o.food) continue;
+        const m = menuItem(o.food) || null;
+        const price = Number(o.price) || (m ? m.price : 0);
+        total += price;
+        totalCount += 1;
+
+        const existing = map.get(o.food);
+        if (existing) {
+            existing.count += 1;
+            existing.amount += price;
+        } else {
+            map.set(o.food, { name: o.food, count: 1, amount: price, menu: m });
+        }
+    }
+
+    const rows = [...map.values()].sort((a, b) => rank(a.name) - rank(b.name));
+    return { rows, total, totalCount };
+}
+
+function renderSummary() {
+    const { rows, total, totalCount } = buildFoodSummary();
     const maxCount = Math.max(0, ...rows.map((r) => r.count));
     $('summaryBody').innerHTML = rows.length
-        ? rows.map(({ m, count }) => `<tr>
+        ? rows.map(({ name, count, amount, menu: m }) => `<tr>
             <td>
-                <div class="food-cell" data-kind="${m.kind}">
-                    <span class="food-cell-icon" aria-hidden="true">${foodIcon(m)}</span>
+                <div class="food-cell"${m ? ` data-kind="${m.kind}"` : ''}>
+                    <span class="food-cell-icon" aria-hidden="true">${m ? foodIcon(m) : icon('utensils')}</span>
                     <span class="food-cell-body">
-                        <span class="food-cell-name">${esc(m.name)}</span>
+                        <span class="food-cell-name">${esc(name)}</span>
                         <span class="share-bar${count === maxCount ? ' lead' : ''}"><i style="width:${Math.round(count * 100 / totalCount)}%"></i></span>
                     </span>
                 </div>
             </td>
             <td><span class="count-badge">${count}</span></td>
-            <td class="sub-amount">¥${count * m.price}</td>
+            <td class="sub-amount">¥${amount}</td>
         </tr>`).join('')
         : `<tr><td colspan="3"><div class="empty-state">
                 <span class="empty-icon" aria-hidden="true">${icon('sofa')}</span>
@@ -1992,6 +2031,18 @@ async function fetchData() {
         state.orders = result.orders;
         const unlocked = checkDeviceLock();
 
+        if (!me.name) {
+            if (state.selectedName && state.orders.some((o) => o.name === state.selectedName)) {
+                state.selectedName = null;
+            }
+            if (!state.selectedName && !isClosed()) {
+                const last = store.get('lastUsedName');
+                if (last && CONFIG.NAMES.includes(last) && !state.orders.some((o) => o.name === last)) {
+                    state.selectedName = last;
+                }
+            }
+        }
+
         // 只有订单内容真的变了才重建列表：轮询每 15 秒一次，无条件重建会让人看到记录整体闪一下
         const sig = ordersSignature(state.orders);
         if (sig !== state.sig.orders) {
@@ -2040,6 +2091,7 @@ async function submitOrder() {
         await submitOrderToServer({ name, food: food.name, price: food.price, time: Date.now(), token: deviceToken });
         showToast(`点餐成功！${food.name}`);
         me.name = name;
+        store.set('lastUsedName', name);
         await fetchData();
     } catch (e) {
         showToast(e.message || '提交失败了 (╥_╥)', 'error');
@@ -2076,15 +2128,10 @@ const handlePrimaryAction = () => (me.name ? cancelPersonalOrder(me.name) : subm
 function copySummaryText() {
     if (!state.orders.length) return showToast('还没有数据哦～', 'error');
 
-    const counts = foodCounts();
-    let total = 0, totalCount = 0;
+    const { rows, total, totalCount } = buildFoodSummary();
     let text = `今日点饭汇总 (${hhmm(new Date())})\n═══════════════════\n`;
-    MENU.forEach((m) => {
-        const count = counts.get(m.name) || 0;
-        if (!count) return;
-        total += count * m.price;
-        totalCount += count;
-        text += `${m.name} × ${count}份 = ¥${count * m.price}\n`;
+    rows.forEach(({ name, count, amount }) => {
+        text += `${name} × ${count}份 = ¥${amount}\n`;
     });
     text += `───────────────────\n总金额: ¥${total}（共${totalCount}份）\n\n详细：\n`;
     [...state.orders].sort((a, b) => (b.time || 0) - (a.time || 0))

@@ -13,7 +13,7 @@ button{font:inherit}
 #game{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 310px;opacity:1;pointer-events:auto;transition:opacity .25s}
 #game.active{opacity:1;pointer-events:auto}
 #stageWrap{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;background:#020207}
-canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78vw * 1.282));max-width:900px;max-height:100vh;aspect-ratio:0.78;border-left:1px solid #ffffff10;border-right:1px solid #ffffff10;background:#05050b}
+canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78vw * 1.282));max-width:900px;max-height:100vh;aspect-ratio:0.78;border-left:1px solid #ffffff10;border-right:1px solid #ffffff10;background:#05050b;touch-action:none}
 #hud{position:absolute;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;pointer-events:none;font-size:12px;text-shadow:0 2px 5px #000}
 .hudCol{display:flex;gap:16px;align-items:center}.label{color:#9d96a4}.value{color:#fff}.pink{color:var(--pink)}.cyan{color:var(--cyan)}.gold{color:var(--gold)}
 #bossHud{position:absolute;left:13%;right:13%;top:40px;pointer-events:none;text-align:center}
@@ -37,11 +37,13 @@ canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78v
 .modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:18px 0}.modeBtn{padding:12px 8px;border-radius:11px;border:1px solid #ffffff15;background:#ffffff07;color:#ddd;cursor:pointer;font-size:11px}.modeBtn.active{border-color:#ff91bd77;background:#ff91bd14;color:#fff}
 .primary{border:1px solid #ff91bd66;background:#ff91bd19;color:#fff;border-radius:999px;padding:11px 26px;cursor:pointer}.primary:hover{background:#ff91bd2b;box-shadow:0 0 30px #ff91bd1f}
 #resultScreen,#pauseScreen{display:none}
-#mobileHint{display:none}
+#mobileHint,#mobileBomb{display:none}
 @media(max-width:850px){
  #game{grid-template-columns:1fr}#side{display:none}
  canvas{width:min(78vw,100vh * .78);height:min(100vh,78vw * 1.282)}
- #mobileHint{display:block;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:#ffffff55;pointer-events:none}
+ #mobileHint{display:block;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:#ffffff55;pointer-events:none;white-space:nowrap}
+ #mobileBomb{display:block;position:absolute;right:14px;bottom:28px;z-index:5;padding:9px 14px;border-radius:999px;border:1px solid #ffe29a66;background:#140f1cdd;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;backdrop-filter:blur(6px)}
+ #mobileBomb:active{transform:scale(.94)}
 }
 </style>
 </head>
@@ -55,7 +57,8 @@ canvas{display:block;width:min(78vw,calc(100vh * .78));height:min(100vh,calc(78v
         <div class="hudCol"><span class="pink" id="lives">♥♥♥</span><span class="gold" id="bombs">☆ ☆ ☆</span><span class="cyan" id="graze">GRAZE 000</span></div>
       </div>
       <div id="bossHud"><div id="bossName"></div><div id="bossBar"><i></i></div><div id="spellTimer"></div></div>
-      <div id="mobileHint">WASD / 方向键 · SHIFT 聚焦 · Z 射击 · X Bomb · ESC 暂停</div>
+      <button id="mobileBomb" type="button">BOMB ☆</button>
+      <div id="mobileHint">触屏拖动移动并自动射击 · 点击 BOMB 释放 · 键盘 WASD / Z / X</div>
 
       <div id="startScreen">
         <div class="overlayBox">
@@ -133,29 +136,48 @@ document.getElementById("resumeBtn").onclick=()=>resume();
 
 const hiKey="gensokyo_danmaku_hi";
 let hi=Number(localStorage.getItem(hiKey)||0);
-const state={running:false,paused:false,mode:"stage",score:0,lives:3,bombs:3,power:1,grazes:0,time:0,frame:0,phase:1};
-let p,bullets,enemies,shots,particles,lasers,boss,stage,spawnTimer,last=0,raf=0,bombVisual=0;
+const state={running:false,paused:false,mode:"stage",score:0,lives:3,bombs:3,power:1,grazes:0,time:0,frame:0,phase:1,bannerText:"",bannerTimer:0};
+let p,bullets,enemies,shots,particles,lasers,boss,stage,spawnTimer,last=0,acc=0,raf=0,bombVisual=0;
+const pointer={active:false,id:null,x:0,y:0};
+
+const bulletColors={pink:"#ff8fbd",red:"#ff657f",blue:"#74dfff",purple:"#b68cff",gold:"#ffe08a"};
+const bulletSprites={};
+for(const [name,hex] of Object.entries(bulletColors)){
+ const off=document.createElement("canvas");off.width=32;off.height=32;
+ const octx=off.getContext("2d");
+ const g=octx.createRadialGradient(16,16,1,16,16,14);
+ g.addColorStop(0,"#ffffff");
+ g.addColorStop(.32,hex);
+ g.addColorStop(.55,hex+"aa");
+ g.addColorStop(1,hex+"00");
+ octx.fillStyle=g;octx.beginPath();octx.arc(16,16,14,0,Math.PI*2);octx.fill();
+ bulletSprites[name]=off;
+}
+
+function cancelLoop(){if(raf){cancelAnimationFrame(raf);raf=0}}
 
 function reset(){
- state.mode=selectedMode;state.score=0;state.lives=3;state.bombs=3;state.power=1;state.grazes=0;state.time=0;state.frame=0;state.phase=1;bombVisual=0;
+ state.mode=selectedMode;state.score=0;state.lives=3;state.bombs=3;state.power=1;state.grazes=0;state.time=0;state.frame=0;state.phase=1;state.bannerText="";state.bannerTimer=0;bombVisual=0;acc=0;
  p={x:350,y:780,r:3.2,speed:4.8,shotCd:0,inv:0,grazeCd:0};
  bullets=[];enemies=[];shots=[];particles=[];lasers=[];spawnTimer=0;
- boss=state.mode==="boss"?{x:350,y:145,hp:1000,max:1000,phase:0,t:0,spell:0}:null;
+ boss=state.mode==="boss"?{x:350,y:145,hp:900,max:900,phase:0,t:0,limit:2,spell:0}:null;
  stage={wave:0,ended:false};
  syncUI();
 }
 function start(){
+ cancelLoop();
  reset();
  document.getElementById("startScreen").style.display="none";
  document.getElementById("resultScreen").style.display="none";
  document.getElementById("pauseScreen").style.display="none";
  document.getElementById("game").classList.add("active");
- state.running=true;state.paused=false;last=performance.now();snd("plstart",.4);loop(last);
+ state.running=true;state.paused=false;last=performance.now();acc=0;snd("plstart",.4);raf=requestAnimationFrame(loop);
 }
-function pause(){if(!state.running)return;state.running=false;state.paused=true;document.getElementById("pauseScreen").style.display="flex";snd("pause",.3)}
-function resume(){if(!state.paused)return;state.paused=false;document.getElementById("pauseScreen").style.display="none";state.running=true;last=performance.now();loop(last)}
+function pause(){if(!state.running)return;cancelLoop();state.running=false;state.paused=true;document.getElementById("pauseScreen").style.display="flex";snd("pause",.3)}
+function resume(){if(!state.paused)return;cancelLoop();state.paused=false;document.getElementById("pauseScreen").style.display="none";state.running=true;last=performance.now();acc=0;raf=requestAnimationFrame(loop)}
 function end(win,reason){
- state.running=false;state.paused=false;
+ cancelLoop();
+ state.running=false;state.paused=false;pointer.active=false;pointer.id=null;
  if(state.score>hi){hi=state.score;localStorage.setItem(hiKey,hi)}
  document.getElementById("resultTitle").textContent=win?"SPELL CARD CLEAR":"MISS";
  document.getElementById("resultText").innerHTML=`${reason}<br>SCORE <b>${fmt(state.score)}</b> · GRAZE <b>${state.grazes}</b><br>HI SCORE <b>${fmt(hi)}</b>`;
@@ -165,12 +187,16 @@ function end(win,reason){
 
 function loop(t){
  if(!state.running)return;
- const dt=Math.min(2.2,(t-last)/16.6667);last=t;
- update(dt);draw();raf=requestAnimationFrame(loop);
+ acc=Math.min(acc+(t-last),100);last=t;
+ const STEP=1000/60;
+ while(acc>=STEP && state.running){update(1);acc-=STEP}
+ draw();
+ if(state.running)raf=requestAnimationFrame(loop);
 }
 
 function update(dt){
  state.frame++;state.time+=dt/60;
+ if(state.bannerTimer>0)state.bannerTimer=Math.max(0,state.bannerTimer-dt/60);
  control(dt);playerShoot(dt);
  if(state.mode==="stage")updateStage(dt);
  if(state.mode==="free")updateFree(dt);
@@ -190,7 +216,7 @@ function control(dt){
 
 function playerShoot(dt){
  if(p.shotCd>0)p.shotCd-=dt;
- if(!keys.has("z")||p.shotCd>0)return;
+ if((!keys.has("z")&&!pointer.active)||p.shotCd>0)return;
  p.shotCd=4.5;
  const n=state.power>=3?5:state.power>=2?3:2;
  if(n===2){shots.push({x:p.x-7,y:p.y-15,vx:0,vy:-13,d:8});shots.push({x:p.x+7,y:p.y-15,vx:0,vy:-13,d:8})}
@@ -220,50 +246,52 @@ function updateFree(dt){
 }
 function updateBoss(dt){
  if(!boss)return;
- boss.t+=dt;
+ boss.t+=dt/60;
  if(boss.phase===0){
-   if(boss.t>2){boss.phase=1;boss.t=0;boss.spell=0;boss.hp=900;boss.max=900}
+   if(boss.t>=2){boss.phase=1;boss.t=0;boss.limit=25;boss.spell=0;boss.hp=900;boss.max=900;state.phase=1}
+   return;
+ }
+ const phase=boss.phase;
+ if(phase===1){
+   if(state.frame%20===0)ring(22,1.65,state.frame*.025,"pink");
+   if(state.frame%70===0)aimed(7,.08,3.0,"red");
+ }else if(phase===2){
+   if(state.frame%12===0)ring(28,1.8,-state.frame*.035,"red");
+   if(state.frame%58===0)aimed(11,.065,3.45,"blue");
+   if(state.frame%95===0)spiral(22,2.0,.17,"purple");
+ }else if(phase===3){
+   if(state.frame%8===0)ring(36,2.05,state.frame*.052,"purple");
+   if(state.frame%42===0)aimed(15,.052,4.0,"gold");
+   if(state.frame%110===0)laserBurst();
  }else{
-   const phase=boss.phase;
-   if(phase===1){
-     if(state.frame%20===0)ring(22,1.65,state.frame*.025,"pink");
-     if(state.frame%70===0)aimed(7,.08,3.0,"red");
-     if(boss.t>20){nextSpell("红符「Scarlet Shoot」")}
-   }else if(phase===2){
-     if(state.frame%12===0)ring(28,1.8,-state.frame*.035,"red");
-     if(state.frame%58===0)aimed(11,.065,3.45,"blue");
-     if(state.frame%95===0)spiral(22,2.0,.17,"purple");
-     if(boss.t>25){nextSpell("幻符「红雾旋回」")}
-   }else if(phase===3){
-     if(state.frame%8===0)ring(36,2.05,state.frame*.052,"purple");
-     if(state.frame%42===0)aimed(15,.052,4.0,"gold");
-     if(state.frame%110===0)laserBurst();
-     if(boss.t>28){nextSpell("終符「Scarlet Devil」")}
-   }else{
-     if(state.frame%6===0)ring(44,2.25,-state.frame*.075,"gold");
-     if(state.frame%35===0)aimed(19,.04,4.3,"red");
-     if(state.frame%70===0)spiral(30,2.15,-.14,"pink");
-     if(boss.t>35){boss.phase=4;boss.t=0}
-   }
-   if(boss.hp<=0){
-     state.score+=10000+Math.max(0,Math.floor(boss.t*50));
-     if(boss.phase<4){snd("card",.5);nextSpell("SPELL CARD BREAK")}else end(true,"红魔馆 · 全符卡击破");
-   }
-   if(boss.t>45){snd("timeout",.4);nextSpell("TIME OUT")}
+   if(state.frame%6===0)ring(44,2.25,-state.frame*.075,"gold");
+   if(state.frame%35===0)aimed(19,.04,4.3,"red");
+   if(state.frame%70===0)spiral(30,2.15,-.14,"pink");
+ }
+ const nextNames={1:"红符「Scarlet Shoot」",2:"幻符「红雾旋回」",3:"終符「Scarlet Devil」"};
+ if(boss.hp<=0){
+   state.score+=10000+Math.max(0,Math.floor((boss.limit-boss.t)*50));
+   if(boss.phase<4)nextSpell(nextNames[boss.phase]||"SPELL CARD BREAK");
+   else end(true,"红魔馆 · 全符卡击破");
+   return;
+ }
+ if(boss.t>=boss.limit){
+   snd("timeout",.4);
+   if(boss.phase<4)nextSpell("TIME OUT · "+(nextNames[boss.phase]||"NEXT SPELL"));
+   else end(true,"终符耐久 · 时间到");
  }
 }
 
 function nextSpell(name){
  if(boss.phase>=4){end(true,"终符击破");return}
- boss.phase++;boss.t=0;boss.hp=Math.max(450,1000-boss.phase*120);boss.max=boss.hp;state.phase=boss.phase;
+ const limits={1:25,2:30,3:35,4:45};
+ boss.phase++;boss.t=0;boss.limit=limits[boss.phase]||45;boss.hp=Math.max(450,1000-boss.phase*120);boss.max=boss.hp;state.phase=boss.phase;
  bullets=[];lasers=[];flashText(name);
  snd("card",.45);
 }
 
 function flashText(name){
- const old=document.getElementById("bossName").textContent;
- document.getElementById("bossName").textContent=name;
- setTimeout(()=>{if(boss)document.getElementById("bossName").textContent=old},1500);
+ state.bannerText=name;state.bannerTimer=1.6;
 }
 
 function spawnPair(){
@@ -290,6 +318,7 @@ function updateObjects(dt){
  for(const b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.life!=null)b.life-=dt}
  bullets=bullets.filter(b=>b.life===undefined||b.life>0);
  for(const l of lasers){l.t+=dt}
+ lasers=lasers.filter(l=>l.t<l.duration);
  enemies=enemies.filter(e=>!e.dead&&e.hp>0);
  bullets=bullets.filter(b=>b.x>-45&&b.x<W+45&&b.y>-45&&b.y<H+45);
 }
@@ -305,6 +334,15 @@ function collisions(){
    if(d<18 && d>p.r+b.r && p.grazeCd<=0){state.grazes++;state.score+=50;p.grazeCd=2;snd("graze",.18);burst(p.x,p.y,3)}
    if(d<p.r+b.r && p.inv<=0){damage();b.life=0;break}
  }
+ for(const l of lasers){
+   if(l.t<24 || l.t>=l.duration-12)continue;
+   const dx=p.x-l.x,dy=p.y-l.y,cos=Math.cos(l.a),sin=Math.sin(l.a);
+   const proj=dx*cos+dy*sin;
+   if(proj<0 || proj>760)continue;
+   const perp=Math.abs(-dx*sin+dy*cos);
+   if(perp<18 && perp>=p.r+4 && p.grazeCd<=0){state.grazes++;state.score+=50;p.grazeCd=2;snd("graze",.18);burst(p.x,p.y,3)}
+   if(perp<p.r+4 && p.inv<=0){damage();break}
+ }
 }
 function damage(){
  state.lives--;p.inv=100;bullets=[];lasers=[];burst(p.x,p.y,30);snd("damage",.45);
@@ -316,6 +354,24 @@ function useBomb(){
  state.bombs--;bullets=[];lasers=[];p.inv=80;state.score+=500;burst(p.x,p.y,50);bombVisual=1;snd("laser",.35);
 }
 addEventListener("keydown",e=>{if(e.key.toLowerCase()==="x")useBomb()});
+document.getElementById("mobileBomb").onclick=()=>useBomb();
+C.addEventListener("pointerdown",e=>{
+ if(!state.running)return;
+ pointer.active=true;pointer.id=e.pointerId;pointer.x=e.clientX;pointer.y=e.clientY;
+ try{C.setPointerCapture(e.pointerId)}catch(_){}
+});
+C.addEventListener("pointermove",e=>{
+ if(!pointer.active||e.pointerId!==pointer.id||!state.running)return;
+ const rect=C.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ const dx=(e.clientX-pointer.x)*(W/rect.width),dy=(e.clientY-pointer.y)*(H/rect.height);
+ pointer.x=e.clientX;pointer.y=e.clientY;
+ p.x=Math.max(22,Math.min(W-22,p.x+dx));
+ p.y=Math.max(70,Math.min(H-25,p.y+dy));
+});
+const endPointer=e=>{if(pointer.id===e.pointerId){pointer.active=false;pointer.id=null}};
+C.addEventListener("pointerup",endPointer);
+C.addEventListener("pointercancel",endPointer);
 
 function ring(n,s,off,color){
  for(let i=0;i<n;i++){const a=off+i*Math.PI*2/n;bullets.push({x:350,y:145,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:5,color})}
@@ -391,9 +447,8 @@ function drawBombCircle(){
 }
 function drawShot(s){ctx.fillStyle="#aaf2ff";ctx.shadowBlur=12;ctx.shadowColor="#aaf2ff";ctx.fillRect(s.x-2,s.y-8,4,14);ctx.shadowBlur=0}
 function drawBullet(b){
- const colors={pink:"#ff8fbd",red:"#ff657f",blue:"#74dfff",purple:"#b68cff",gold:"#ffe08a"};
- const c=colors[b.color]||colors.pink;
- ctx.fillStyle=c;ctx.shadowBlur=10;ctx.shadowColor=c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0
+ const sp=bulletSprites[b.color]||bulletSprites.pink;
+ ctx.drawImage(sp,b.x-16,b.y-16);
 }
 function drawEnemy(e){
  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.t*.02);
@@ -408,9 +463,12 @@ function drawBoss(){
  ctx.restore()
 }
 function drawLaser(l){
- ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.a);ctx.globalAlpha=Math.min(1,l.t/12)*Math.max(0,1-(l.t-l.duration+20)/20);
- const grad=ctx.createLinearGradient(0,0,0,700);grad.addColorStop(0,"#fff");grad.addColorStop(.15,"#ff8fbd");grad.addColorStop(1,"#ff8fbd00");
- ctx.fillStyle=grad;ctx.fillRect(-5,0,10,700);ctx.restore()
+ const active=l.t>=24 && l.t<l.duration-12;
+ const halfW=l.t<24?1.5:5.5;
+ const alpha=l.t<24?.45:l.t>=l.duration-12?Math.max(0,(l.duration-l.t)/12):1;
+ ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.a);ctx.globalAlpha=alpha;
+ const grad=ctx.createLinearGradient(0,0,760,0);grad.addColorStop(0,"#fff");grad.addColorStop(.15,active?"#ff8fbd":"#ffd0e4");grad.addColorStop(1,"#ff8fbd00");
+ ctx.fillStyle=grad;ctx.fillRect(0,-halfW,760,halfW*2);ctx.restore()
 }
 
 function fmt(n){return String(Math.max(0,Math.floor(n))).padStart(8,"0")}
@@ -427,7 +485,11 @@ function syncUI(){
  document.getElementById("modeText").textContent={stage:"道中 · 妖怪之山",free:"自由躲弹幕",boss:"符卡战 · 红魔馆"}[state.mode];
  document.getElementById("timeText").textContent=`${String(Math.floor(state.time/60)).padStart(2,"0")}:${String(Math.floor(state.time%60)).padStart(2,"0")}`;
  document.getElementById("phaseText").textContent=state.mode==="boss"?boss?.phase||0:"—";
- if(boss){document.querySelector("#bossBar i").style.width=Math.max(0,boss.hp/boss.max*100)+"%";document.getElementById("bossName").textContent=`PHASE ${boss.phase} · SCARLET DANMAKU`;document.getElementById("spellTimer").textContent=`${Math.max(0,45-boss.t/60).toFixed(1)}s`}
+ if(boss){
+  document.querySelector("#bossBar i").style.width=Math.max(0,boss.hp/boss.max*100)+"%";
+  document.getElementById("bossName").textContent=state.bannerTimer>0?state.bannerText:(boss.phase===0?"REMILIA SCARLET":`PHASE ${boss.phase} · SCARLET DANMAKU`);
+  document.getElementById("spellTimer").textContent=boss.phase===0?"READY":`${Math.max(0,boss.limit-boss.t).toFixed(1)}s`;
+ }
  else {document.querySelector("#bossBar i").style.width="0";document.getElementById("bossName").textContent="";document.getElementById("spellTimer").textContent=""}
 }
 </script>
