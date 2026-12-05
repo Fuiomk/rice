@@ -1,628 +1,802 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-mode="light" data-accent="reimu">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
+    <meta name="theme-color" id="themeColorMeta" content="#f7f7f5" />
+    <script>
+        try {
+            var m = localStorage.getItem('riceThemeMode');
+            var mode = (m === 'light' || m === 'dark' || m === 'auto') ? m : 'light';
+            var resolved = mode === 'auto'
+                ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                : mode;
+            document.documentElement.dataset.themeMode = mode;
+            document.documentElement.dataset.theme = resolved;
+            document.documentElement.style.colorScheme = resolved;
+            var tc = document.getElementById('themeColorMeta');
+            if (tc) tc.content = resolved === 'dark' ? '#0f1012' : '#f7f7f5';
+            var c = localStorage.getItem('charTheme');
+            if (/^(reimu|cirno|marisa|yuyuko)$/.test(c)) document.documentElement.dataset.accent = c;
+        } catch (e) {}
+    </script>
     <title>fuiomk @ BNE</title>
-    
-    <!-- 优化搜索引擎抓取与社交分享 -->
     <meta name="description" content="fuiomk's personal workspace - High school student & Kotlin developer" />
     <link rel="icon" href="../img/intro.webp" type="image/webp" />
-
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../src/gensokyo.css">
 
     <style>
-        :root{
-            --bg:#0b0c10;
-            --panel:#12131a;
-            --panel2:#181a22;
-            --border:rgba(255,255,255,.06);
+        :root {
+            --purple: #7c3aed;
+            --green: #16a34a;
+            --green-soft: rgba(22, 163, 74, 0.1);
+            --green-border: rgba(22, 163, 74, 0.28);
+            --cyan: #0284c7;
+            --yellow: #d97706;
+            --red: #dc2645;
 
-            --text:#f5f7ff;
-            --muted:#7f849c;
+            --code-bg: #f8f9fb;
+            --term-bg: #f4f5f7;
+            --syn-kw: #0033b3;
+            --syn-fn: #00627a;
+            --syn-str: #067d17;
+            --syn-typ: #7a3e9d;
+            --syn-cm: #7c8290;
 
-            --purple:#7F52FF;
-            --green:#50fa7b;
-            --cyan:#8be9fd;
-            --yellow:#f1fa8c;
-            --red:#ff5555;
-            --accent:#ff91bd;
-            --accent-rgb:255,145,189;
-
-            --shadow:
-                0 0 0 1px rgba(255,255,255,.03),
-                0 25px 80px rgba(0,0,0,.7);
-
-            --font:'JetBrains Mono', monospace;
+            --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
         }
 
-        [data-accent="reimu"]  { --accent:#ff91bd; --accent-rgb:255,145,189; }
-        [data-accent="cirno"]  { --accent:#8deaff; --accent-rgb:141,234,255; }
-        [data-accent="marisa"] { --accent:#ffe29a; --accent-rgb:255,226,154; }
-        [data-accent="yuyuko"] { --accent:#d9a2ff; --accent-rgb:217,162,255; }
+        html[data-theme="dark"] {
+            --purple: #a78bfa;
+            --green: #4ade80;
+            --green-soft: rgba(74, 222, 128, 0.12);
+            --green-border: rgba(74, 222, 128, 0.3);
+            --cyan: #38bdf8;
+            --yellow: #fbbf24;
+            --red: #f87171;
 
-        *{
-            margin:0;
-            padding:0;
-            box-sizing:border-box;
+            --code-bg: #121318;
+            --term-bg: #101117;
+            --syn-kw: #ff79c6;
+            --syn-fn: #50fa7b;
+            --syn-str: #f1fa8c;
+            --syn-typ: #8be9fd;
+            --syn-cm: #7a809c;
         }
 
-        html{
-            scroll-behavior:smooth;
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        body{
-            min-height:100vh;
-            display:flex;
-            justify-content:center;
-            align-items:center;
-            padding:40px;
-            font-family:var(--font);
-            color:var(--text);
+        html { scroll-behavior: smooth; }
 
-            background:
-                radial-gradient(circle at top left, rgba(127,82,255,.18), transparent 30%),
-                radial-gradient(circle at bottom right, rgba(80,250,123,.08), transparent 25%),
-                radial-gradient(circle at center, rgba(139,233,253,.05), transparent 40%),
-                var(--bg);
-
-            overflow-x:hidden;
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            overflow-x: hidden;
         }
 
-        /* ambient grid background */
-        body::before{
-            content:"";
-            position:fixed;
-            inset:0;
-            background-image:
-                linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px);
-            background-size:40px 40px;
-            pointer-events:none;
+        .page-wrap {
+            position: relative;
+            z-index: 1;
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 26px max(16px, env(safe-area-inset-left)) 52px;
+            padding-right: max(16px, env(safe-area-inset-right));
         }
 
-        .page-wrap{
-            position:relative;
-            z-index:1;
-            width:1180px;
-            max-width:100%;
-            display:flex;
-            flex-direction:column;
-            gap:16px;
+        .terminal-window {
+            width: 100%;
+            border-radius: 22px;
+            background: var(--k-surface);
+            border: 1.5px solid var(--k-line-strong);
+            box-shadow: var(--k-shadow-soft);
         }
 
-        .terminal-window{
-            width:100%;
-            border-radius:22px;
-            overflow:hidden;
-            backdrop-filter:blur(18px);
-            background:rgba(18,19,26,.84);
-            border:1px solid rgba(var(--accent-rgb),.18);
-            box-shadow:var(--shadow), 0 0 42px rgba(var(--accent-rgb),.07);
-            animation:float 7s ease-in-out infinite;
+        .window-header {
+            min-height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px 20px;
+            background: var(--k-surface-2);
+            border-bottom: 1.5px solid var(--k-line);
+            border-radius: 20px 20px 0 0;
         }
 
-        .char-switcher{
-            margin-top:24px;
-            display:flex;
-            align-items:center;
-            gap:10px;
-            flex-wrap:wrap;
-        }
-        .cs-label{
-            font-size:11px;
-            color:var(--muted);
-            letter-spacing:1px;
-            margin-right:2px;
-        }
-        .cs-btn{
-            width:34px;
-            height:34px;
-            border-radius:50%;
-            padding:0;
-            border:1.5px solid rgba(255,255,255,.14);
-            background:#161822;
-            overflow:hidden;
-            cursor:pointer;
-            transition:transform .16s ease, border-color .2s ease, box-shadow .2s ease;
-        }
-        .cs-btn:hover{ transform:translateY(-2px); border-color:rgba(var(--accent-rgb),.65); }
-        .cs-btn.is-active{
-            border-color:var(--accent);
-            box-shadow:0 0 14px rgba(var(--accent-rgb),.45);
-        }
-        .cs-btn img{ width:100%; height:100%; object-fit:cover; object-position:center 22%; display:block; }
-
-        @keyframes float{
-            0%,100%{ transform:translateY(0px); }
-            50%{ transform:translateY(-6px); }
+        .window-controls {
+            display: flex;
+            gap: 8px;
         }
 
-        .window-header{
-            height:58px;
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            padding:0 20px;
-            background:rgba(255,255,255,.02);
-            border-bottom:1px solid var(--border);
+        .control-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+        }
+        .control-dot.red { background: #ef4444; }
+        .control-dot.yellow { background: #f59e0b; }
+        .control-dot.green { background: #22c55e; }
+
+        .window-title {
+            font-family: var(--mono);
+            color: var(--k-ink-2);
+            font-size: 13px;
+            font-weight: 600;
         }
 
-        .window-controls{
-            display:flex;
-            gap:10px;
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
         }
 
-        .control-dot{
-            width:12px;
-            height:12px;
-            border-radius:50%;
-        }
-
-        .red{background:var(--red);}
-        .yellow{background:var(--yellow);}
-        .green{background:var(--green);}
-
-        .window-title{
-            color:var(--muted);
-            font-size:13px;
-        }
-
-        .header-right{
-            color:var(--purple);
-            font-size:12px;
-        }
-
-        .window-body{
-            display:flex;
-            min-height:720px;
+        .window-body {
+            display: flex;
+            min-height: 680px;
         }
 
         /* LEFT SIDEBAR */
-        .left{
-            width:360px;
-            border-right:1px solid var(--border);
-            padding:38px 32px;
-            background:linear-gradient(to bottom, rgba(255,255,255,.01), transparent);
+        .left {
+            width: 340px;
+            flex-shrink: 0;
+            border-right: 1.5px solid var(--k-line);
+            padding: 32px 26px;
+            background: var(--k-surface-2);
+            border-bottom-left-radius: 20px;
         }
 
-        .avatar{
-            width:170px;
-            height:170px;
-            border-radius:24px;
-            overflow:hidden;
-            position:relative;
-            margin-bottom:30px;
-            border:1px solid rgba(255,255,255,.08);
-            background:#1d1f29;
-            transition: transform 0.3s ease;
+        /* Kizumi .profile-avatar 旋转虚线饰框 + 在线小圆点 */
+        .avatar-wrap {
+            position: relative;
+            width: 148px;
+            height: 148px;
+            margin-bottom: 24px;
+            z-index: 1;
         }
 
-        .avatar:hover{
-            transform: scale(1.02);
+        .avatar-wrap::after {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            border-radius: 28px;
+            border: 1.5px dashed var(--accent);
+            transform: rotate(6deg);
+            z-index: -1;
+            transition: transform 0.45s var(--k-ease);
         }
 
-        .avatar::before{
-            content:"";
-            position:absolute;
-            inset:-2px;
-            background:linear-gradient(45deg, var(--purple), var(--green), var(--cyan));
-            z-index:-1;
-            filter:blur(25px);
-            opacity:.45;
+        .avatar-wrap:hover::after {
+            transform: rotate(12deg);
         }
 
-        .avatar img{
-            width:100%;
-            height:100%;
-            object-fit:cover;
+        .avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1.5px solid var(--k-line-strong);
+            background: var(--k-surface);
+            box-shadow: 3px 3px 0 0 var(--k-hard);
+            transition: transform 0.3s var(--k-bounce);
         }
 
-        .identity{
-            margin-bottom:28px;
+        .avatar-wrap:hover .avatar {
+            transform: translate(-2px, -2px);
         }
 
-        .name{
-            font-size:28px;
-            font-weight:700;
-            margin-bottom:10px;
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
         }
 
-        .subtitle{
-            color:var(--muted);
-            line-height:1.7;
-            font-size:14px;
-            margin-bottom: 12px;
+        .avatar-online {
+            position: absolute;
+            right: -4px;
+            bottom: -4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--green);
+            border: 3px solid var(--k-surface-2);
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
+        }
+
+        .identity {
+            margin-bottom: 22px;
+        }
+
+        .name {
+            font-family: var(--mono);
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--k-ink);
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--k-ink-2);
+            line-height: 1.65;
+            font-size: 13px;
+            margin-bottom: 10px;
         }
 
         .bio-cn {
             font-size: 13px;
-            color: #ccc;
-            line-height: 1.6;
+            color: var(--k-ink);
+            line-height: 1.7;
         }
 
-        .fetch{
-            margin-top:24px;
+        .fetch {
+            margin-top: 20px;
+            padding: 14px 14px 6px;
+            border-radius: 14px;
+            background: var(--k-surface);
+            border: 1px solid var(--k-line);
+            font-family: var(--mono);
         }
 
-        .fetch-line{
-            margin-bottom:16px;
-            font-size:14px;
-            display:flex;
-            gap:10px;
+        .fetch-line {
+            margin-bottom: 9px;
+            font-size: 12.5px;
+            display: flex;
+            gap: 10px;
+            color: var(--k-ink);
         }
 
-        .fetch-label{
-            color:var(--cyan);
-            min-width:95px;
+        .fetch-label {
+            color: var(--cyan);
+            font-weight: 700;
+            min-width: 82px;
         }
 
-        .palette{
-            display:flex;
-            gap:8px;
-            margin-top:35px;
+        .palette {
+            display: flex;
+            gap: 7px;
+            margin-top: 22px;
         }
 
-        .palette div{
-            width:28px;
-            height:12px;
-            border-radius:999px;
+        .palette div {
+            width: 26px;
+            height: 10px;
+            border-radius: 999px;
         }
 
-        .quote{
-            margin-top:38px;
-            padding:18px;
-            border-radius:14px;
-            background:rgba(255,255,255,.03);
-            border:1px solid var(--border);
-            line-height:1.8;
-            font-size:13px;
-            color:var(--muted);
+        .char-switcher {
+            margin-top: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .cs-label {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--k-ink-3);
+            letter-spacing: 1px;
+            margin-right: 2px;
+        }
+        .cs-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            padding: 0;
+            border: 1.5px solid var(--k-line-strong);
+            background: var(--k-surface);
+            overflow: hidden;
+            cursor: pointer;
+            opacity: 0.65;
+            transition: transform 0.24s var(--k-bounce), border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+        }
+        .cs-btn:hover { opacity: 0.95; transform: translateY(-2px); border-color: var(--accent-border); }
+        .cs-btn.is-active {
+            opacity: 1;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-soft);
+        }
+        .cs-btn img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+
+        .quote {
+            margin-top: 22px;
+            padding: 15px;
+            border-radius: 14px;
+            background: var(--k-surface);
+            border: 1px solid var(--k-line);
+            border-left: 3px solid var(--accent);
+            line-height: 1.75;
+            font-size: 12.5px;
+            color: var(--k-ink-2);
         }
 
         /* RIGHT MAIN PANEL */
-        .right{
-            flex:1;
-            padding:30px;
+        .right {
+            flex: 1;
+            min-width: 0;
+            padding: 28px;
             display: flex;
             flex-direction: column;
         }
 
-        .topbar{
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-            margin-bottom:26px;
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
         }
 
-        .fake-cli{
-            font-size:14px;
+        .fake-cli {
+            font-family: var(--mono);
+            font-size: 14px;
+            font-weight: 600;
         }
 
-        .prompt{color:var(--green);}
-        .path{color:var(--purple);}
-        .typing{color:white;}
+        .prompt { color: var(--green); }
+        .path { color: var(--accent); }
+        .typing { color: var(--k-ink); }
 
-        .cursor{
-            display:inline-block;
-            width:8px;
-            height:16px;
-            background:var(--green);
-            margin-left:4px;
-            animation:blink 1s infinite;
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 15px;
+            vertical-align: -2px;
+            background: var(--green);
+            margin-left: 4px;
+            animation: blink 1s infinite;
         }
 
-        @keyframes blink{
-            0%,50%{ opacity:1; }
-            51%,100%{ opacity:0; }
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
         }
 
-        .status-pill{
-            padding:8px 14px;
-            border-radius:999px;
-            background:rgba(80,250,123,.08);
-            border:1px solid rgba(80,250,123,.2);
-            color:var(--green);
-            font-size:12px;
+        .status-pill {
+            font-family: var(--mono);
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--green-soft);
+            border: 1px solid var(--green-border);
+            color: var(--green);
+            font-size: 11.5px;
+            font-weight: 700;
         }
 
         /* Tabs */
-        .tabs{
-            display:flex;
-            gap:12px;
-            margin-bottom:24px;
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
             flex-wrap: wrap;
         }
 
-        .tab{
-            border:none;
-            padding:12px 18px;
-            border-radius:12px;
-            background:rgba(255,255,255,.03);
-            color:var(--muted);
-            font-family:var(--font);
-            cursor:pointer;
-            transition:.25s;
+        .tab {
+            border: 1.5px solid var(--k-line);
+            padding: 9px 15px;
+            border-radius: 999px;
+            background: var(--k-surface-2);
+            color: var(--k-ink-2);
+            font-family: var(--mono);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.24s var(--k-bounce), box-shadow 0.16s ease, border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
         }
 
-        .tab:hover{
-            transform:translateY(-2px);
-            color:white;
+        .tab:hover {
+            transform: translate(-1px, -1px);
+            color: var(--k-ink);
+            border-color: var(--accent-border);
+            box-shadow: 2px 2px 0 0 var(--k-hard);
         }
 
-        .tab.active{
-            color:white;
-            background:rgba(127,82,255,.14);
-            border:1px solid rgba(127,82,255,.35);
-            box-shadow:
-                inset 0 0 18px rgba(127,82,255,.12),
-                0 0 25px rgba(127,82,255,.1);
+        .tab:active {
+            transform: translate(1px, 1px);
+            box-shadow: none;
         }
 
-        /* Console Area */
-        .console{
-            position:relative;
+        .tab.active {
+            color: var(--accent-ink);
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 2px 2px 0 0 var(--k-hard);
+        }
+
+        .console {
+            position: relative;
             flex: 1;
         }
 
-        .tab-content{
-            display:none;
+        .tab-content { display: none; }
+        .tab-content.active {
+            display: block;
+            animation: fade 0.25s ease;
         }
 
-        .tab-content.active{
-            display:block;
-            animation:fade .25s ease;
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
-        @keyframes fade{
-            from{ opacity:0; transform:translateY(8px); }
-            to{ opacity:1; transform:translateY(0); }
-        }
-
-        .code{
-            background:rgba(255,255,255,.025);
-            border:1px solid var(--border);
-            border-radius:18px;
-            padding:28px;
-            overflow:auto;
-            line-height:2;
-            font-size:14px;
-        }
-
-        /* Syntax Highlighting */
-        .kw{color:#ff79c6;}
-        .fn{color:#50fa7b;}
-        .str{color:#f1fa8c;}
-        .typ{color:#8be9fd;}
-        .cm{color:#6d7390;font-style:italic;}
-
-        .terminal-box{
-            background:#101117;
-            border-radius:18px;
-            padding:24px;
-            border:1px solid var(--border);
-            line-height:2;
+        .code {
+            font-family: var(--mono);
+            background: var(--code-bg);
+            border: 1.5px solid var(--k-line);
+            border-radius: 16px;
+            padding: 22px 24px;
             overflow: auto;
+            line-height: 1.9;
+            font-size: 13.5px;
+            color: var(--k-ink);
         }
 
-        .ascii{
-            color:var(--yellow);
-            line-height:1.5;
-            font-size:14px;
+        .kw { color: var(--syn-kw); font-weight: 600; }
+        .fn { color: var(--syn-fn); font-weight: 600; }
+        .str { color: var(--syn-str); }
+        .typ { color: var(--syn-typ); font-weight: 600; }
+        .cm { color: var(--syn-cm); font-style: italic; }
+
+        .terminal-box {
+            font-family: var(--mono);
+            background: var(--term-bg);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1.5px solid var(--k-line);
+            line-height: 1.85;
+            overflow: auto;
+            color: var(--k-ink);
+        }
+
+        .ascii {
+            color: var(--yellow);
+            line-height: 1.45;
+            font-size: 13.5px;
+            font-weight: 700;
             overflow-x: auto;
         }
 
-        .stats{
-            margin-top:24px;
-            display:grid;
-            grid-template-columns:repeat(3,1fr);
-            gap:16px;
+        .motto-lines {
+            margin-top: 20px;
+            line-height: 2;
+            color: var(--k-ink);
+            font-size: 14px;
         }
 
-        .stat{
-            background:rgba(255,255,255,.03);
-            border:1px solid var(--border);
-            padding:20px;
-            border-radius:18px;
+        .thought-meta {
+            color: var(--k-ink-3);
+            font-size: 12px;
+        }
+        .thought-heading {
+            color: var(--accent);
+            font-weight: 700;
+            margin-top: 16px;
+        }
+        .thought-body {
+            margin-top: 8px;
+            color: var(--k-ink-2);
+            line-height: 1.75;
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 13.5px;
         }
 
-        .stat-title{
-            color:var(--muted);
-            font-size:12px;
-            margin-bottom:10px;
+        /* Kizumi skills-page.css 统计卡 + 技能条 */
+        .stats {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
         }
 
-        .stat-value{
-            font-size:22px;
-            font-weight:700;
+        .stat-title {
+            font-family: var(--mono);
+            color: var(--k-ink-3);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            margin-bottom: 8px;
         }
 
-        /* Responsive design */
-        @media(max-width:980px){
-            body{
-                padding: 15px;
+        .stat-value {
+            font-family: var(--mono);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--k-ink);
+        }
+
+        .skills-grid {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .skill-card {
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1.5px solid var(--k-line);
+            background: var(--k-surface-2);
+            transition: transform 0.24s var(--k-bounce), border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .skill-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-border);
+            box-shadow: 2px 2px 0 0 var(--k-hard);
+        }
+
+        .skill-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .skill-name {
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--k-ink);
+        }
+
+        .skill-level {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+        }
+
+        .skill-desc {
+            font-size: 12px;
+            color: var(--k-ink-2);
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .skill-bar {
+            height: 6px;
+            border-radius: 999px;
+            background: var(--k-line);
+            overflow: hidden;
+        }
+
+        .skill-bar > i {
+            display: block;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent), var(--cyan));
+        }
+
+        @media (max-width: 980px) {
+            .window-body {
+                flex-direction: column;
             }
-
-            .window-body{
-                flex-direction:column;
-            }
-
-            .left{
-                width:100%;
-                border-right:none;
-                border-bottom:1px solid var(--border);
-                padding: 30px 20px;
+            .left {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1.5px solid var(--k-line);
+                border-bottom-left-radius: 0;
+                padding: 26px 20px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 text-align: center;
             }
-
-            .avatar{
-                width: 130px;
-                height: 130px;
-                margin-bottom: 20px;
+            .avatar-wrap {
+                width: 124px;
+                height: 124px;
+                margin-bottom: 18px;
             }
-
-            .fetch{
+            .fetch {
                 width: 100%;
-                max-width: 300px;
+                max-width: 340px;
                 text-align: left;
             }
-
-            .palette{
+            .palette, .char-switcher {
                 justify-content: center;
             }
-
-            .right{
+            .quote {
+                text-align: left;
+                width: 100%;
+            }
+            .right {
                 padding: 20px;
             }
-
-            .stats{
-                grid-template-columns:1fr;
+            .stats, .skills-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
 </head>
 
-<body>
+<body class="k-surface">
 
-<div class="page-wrap">
-    <nav class="gensokyo-nav-wrap" aria-label="幻想乡传送门">
-        <div class="gensokyo-nav">
-            <a class="gnav-link" href="../index.html"><span class="gnav-dot"></span>主站</a>
-            <a class="gnav-link" href="../src/main.html"><span class="gnav-dot"></span>205点饭</a>
-            <a class="gnav-link" href="../game.html"><span class="gnav-dot"></span>弹幕演舞</a>
-            <a class="gnav-link" href="../src/admin.html"><span class="gnav-dot"></span>后台御札</a>
-            <a class="gnav-link is-active" href="./intro.html"><span class="gnav-dot"></span>个人终端</a>
-        </div>
-    </nav>
+<header class="k-header">
+    <div class="k-header-inner">
+        <a class="k-brand" href="../index.html">
+            <img class="k-brand-avatar" src="../img/intro-avatar.webp" alt="fuiomk">
+            <span class="k-brand-text">
+                <span class="k-brand-title">fuiomk @ BNE</span>
+                <span class="k-brand-sub">DEV TERMINAL</span>
+            </span>
+        </a>
 
-<div class="terminal-window jp-card-deco">
+        <nav class="k-nav" aria-label="幻想乡全站导航">
+            <a class="k-nav-link" href="../index.html"><span class="k-nav-dot"></span>主站</a>
+            <a class="k-nav-link" href="../src/main.html"><span class="k-nav-dot"></span>点饭</a>
+            <a class="k-nav-link" href="../game.html"><span class="k-nav-dot"></span>弹幕</a>
+            <a class="k-nav-link" href="../src/admin.html"><span class="k-nav-dot"></span>后台</a>
+            <a class="k-nav-link is-active" href="./intro.html"><span class="k-nav-dot"></span>终端</a>
+        </nav>
 
-    <!-- HEADER -->
-    <div class="window-header">
-        <div class="window-controls">
-            <div class="control-dot red"></div>
-            <div class="control-dot yellow"></div>
-            <div class="control-dot green"></div>
-        </div>
-
-        <div class="window-title">
-            fuiomk@BNE: ~/workspace
-        </div>
-
-        <div class="header-right" style="display:flex;align-items:center;gap:8px;">
-            <span>Kotlin • JetBrains • Backend</span>
-            <span class="jp-seal" style="writing-mode:horizontal-tb;padding:2px 8px;letter-spacing:1.5px;">幻想端末</span>
+        <div class="k-controls">
+            <div class="k-char-switcher" data-k-char-switcher role="group" aria-label="切换主题角色">
+                <button type="button" class="k-char-dot" data-char="reimu" aria-pressed="true" title="博丽灵梦">
+                    <img src="../img/reimu-avatar.webp" alt="博丽灵梦">
+                </button>
+                <button type="button" class="k-char-dot" data-char="cirno" aria-pressed="false" title="琪露诺">
+                    <img src="../img/cirno-avatar.webp" alt="琪露诺">
+                </button>
+                <button type="button" class="k-char-dot" data-char="marisa" aria-pressed="false" title="雾雨魔理沙">
+                    <img src="../img/marisa.webp" alt="雾雨魔理沙">
+                </button>
+                <button type="button" class="k-char-dot" data-char="yuyuko" aria-pressed="false" title="西行寺幽幽子">
+                    <img src="../img/yuyuko-avatar.webp" alt="西行寺幽幽子">
+                </button>
+            </div>
+            <button type="button" class="k-theme-btn" data-k-theme-toggle title="切换明暗模式" aria-label="切换明暗模式">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+                <span class="k-theme-label">浅色</span>
+            </button>
         </div>
     </div>
+</header>
 
-    <!-- BODY -->
-    <div class="window-body">
+<div class="page-wrap">
+    <div class="terminal-window k-card k-card--stacked">
 
-        <!-- LEFT PANEL -->
-        <div class="left">
-            <div class="avatar">
-                <img src="../img/intro.webp" alt="Avatar">
+        <!-- HEADER -->
+        <div class="window-header">
+            <div class="window-controls">
+                <div class="control-dot red"></div>
+                <div class="control-dot yellow"></div>
+                <div class="control-dot green"></div>
             </div>
 
-            <div class="identity">
-                <div class="name">fuiomk</div>
-                <div class="subtitle">
-                    High school student.<br>
-                    Building things with Kotlin, Spring Boot and terminal aesthetics.
-                </div>
-                <div class="bio-cn">
-                    一个来自中国的高中生，热爱编程，喜欢用Kotlin和SpringBoot构建项目。
-                    最近感觉vibe coding好爽
-                </div>       
+            <div class="window-title">
+                fuiomk@BNE: ~/workspace
             </div>
 
-            <div class="fetch">
-                <div class="fetch-line">
-                    <span class="fetch-label">OS</span>
-                    <span>Windows && Linux</span>
-                </div>
-                <div class="fetch-line">
-                    <span class="fetch-label">IDE</span>
-                    <span>IntelliJ IDEA</span>
-                </div>
-                <div class="fetch-line">
-                    <span class="fetch-label">Stack</span>
-                    <span>KMP / Spring Boot</span>
-                </div>
-                <div class="fetch-line">
-                    <span class="fetch-label">Focus</span>
-                    <span>Backend & Systems</span>
-                </div>
-                <div class="fetch-line">
-                    <span class="fetch-label">Currently</span>
-                    <span>Grinding Kotlin</span>
-                </div>
-                <div class="fetch-line">
-                    <span class="fetch-label">Location</span>
-                    <span>BNE</span>
-                </div>
-                <div class="fetch-line">
-                    <span class="fetch-label">Status</span>
-                    <span style="color: var(--green)">● Online</span>
-                </div>
-            </div>
-
-            <div class="palette">
-                <div style="background:var(--red)"></div>
-                <div style="background:var(--yellow)"></div>
-                <div style="background:var(--green)"></div>
-                <div style="background:var(--cyan)"></div>
-                <div style="background:var(--purple)"></div>
-                <div style="background:#6272a4"></div>
-            </div>
-
-            <div class="char-switcher" id="charSwitcher" role="group" aria-label="切换幻想乡氛围角色">
-                <span class="cs-label">THEME</span>
-                <button type="button" class="cs-btn is-active" data-char="reimu" title="博丽灵梦"><img src="../img/reimu-avatar.webp" alt="博丽灵梦"></button>
-                <button type="button" class="cs-btn" data-char="cirno" title="琪露诺"><img src="../img/cirno-avatar.webp" alt="琪露诺"></button>
-                <button type="button" class="cs-btn" data-char="marisa" title="雾雨魔理沙"><img src="../img/marisa.webp" alt="雾雨魔理沙"></button>
-                <button type="button" class="cs-btn" data-char="yuyuko" title="西行寺幽幽子"><img src="../img/yuyuko-avatar.webp" alt="西行寺幽幽子"></button>
-            </div>
-
-            <div class="quote">
-                ❯ “Done is better than perfect.”<br><br>
-                I enjoy terminal ricing, clean UI, backend development and turning weird ideas into actual projects.
+            <div class="header-right">
+                <span>Kotlin • JetBrains • Backend</span>
+                <span class="jp-seal" style="writing-mode:horizontal-tb;padding:2px 8px;letter-spacing:1.5px;">幻想端末</span>
             </div>
         </div>
 
-        <!-- RIGHT PANEL -->
-        <div class="right">
+        <!-- BODY -->
+        <div class="window-body">
 
-            <!-- Top CLI Simulation -->
-            <div class="topbar">
-                <div class="fake-cli">
-                    <span class="prompt">❯</span>
-                    <span class="path">~/workspace</span>
-                    <span class="typing" id="command-text">cat about.kt</span>
-                    <span class="cursor"></span>
+            <!-- LEFT PANEL -->
+            <div class="left">
+                <div class="avatar-wrap">
+                    <div class="avatar">
+                        <img src="../img/intro.webp" alt="Avatar">
+                    </div>
+                    <span class="avatar-online" title="Online"></span>
                 </div>
-                <div class="status-pill">ACTIVE LEARNING</div>
+
+                <div class="identity">
+                    <div class="name">fuiomk</div>
+                    <div class="subtitle">
+                        High school student.<br>
+                        Building things with Kotlin, Spring Boot and terminal aesthetics.
+                    </div>
+                    <div class="bio-cn">
+                        一个来自中国的高中生，热爱编程，喜欢用Kotlin和SpringBoot构建项目。
+                        最近感觉vibe coding好爽
+                    </div>
+                </div>
+
+                <div class="fetch">
+                    <div class="fetch-line">
+                        <span class="fetch-label">OS</span>
+                        <span>Windows &amp;&amp; Linux</span>
+                    </div>
+                    <div class="fetch-line">
+                        <span class="fetch-label">IDE</span>
+                        <span>IntelliJ IDEA</span>
+                    </div>
+                    <div class="fetch-line">
+                        <span class="fetch-label">Stack</span>
+                        <span>KMP / Spring Boot</span>
+                    </div>
+                    <div class="fetch-line">
+                        <span class="fetch-label">Focus</span>
+                        <span>Backend &amp; Systems</span>
+                    </div>
+                    <div class="fetch-line">
+                        <span class="fetch-label">Currently</span>
+                        <span>Grinding Kotlin</span>
+                    </div>
+                    <div class="fetch-line">
+                        <span class="fetch-label">Location</span>
+                        <span>BNE</span>
+                    </div>
+                    <div class="fetch-line">
+                        <span class="fetch-label">Status</span>
+                        <span style="color: var(--green); font-weight: 700;">● Online</span>
+                    </div>
+                </div>
+
+                <div class="palette">
+                    <div style="background:var(--red)"></div>
+                    <div style="background:var(--yellow)"></div>
+                    <div style="background:var(--green)"></div>
+                    <div style="background:var(--cyan)"></div>
+                    <div style="background:var(--purple)"></div>
+                    <div style="background:#6272a4"></div>
+                </div>
+
+                <div class="char-switcher" id="charSwitcher" role="group" aria-label="切换幻想乡氛围角色">
+                    <span class="cs-label">THEME</span>
+                    <button type="button" class="cs-btn is-active" data-char="reimu" title="博丽灵梦"><img src="../img/reimu-avatar.webp" alt="博丽灵梦"></button>
+                    <button type="button" class="cs-btn" data-char="cirno" title="琪露诺"><img src="../img/cirno-avatar.webp" alt="琪露诺"></button>
+                    <button type="button" class="cs-btn" data-char="marisa" title="雾雨魔理沙"><img src="../img/marisa.webp" alt="雾雨魔理沙"></button>
+                    <button type="button" class="cs-btn" data-char="yuyuko" title="西行寺幽幽子"><img src="../img/yuyuko-avatar.webp" alt="西行寺幽幽子"></button>
+                </div>
+
+                <div class="quote">
+                    ❯ “Done is better than perfect.”<br><br>
+                    I enjoy terminal ricing, clean UI, backend development and turning weird ideas into actual projects.
+                </div>
             </div>
 
-            <!-- Tabs Navigation -->
-            <div class="tabs">
-                <button class="tab active" onclick="switchTab(event,'about')">about.kt</button>
-                <button class="tab" onclick="switchTab(event,'stack')">build.gradle.kts</button>
-                <button class="tab" onclick="switchTab(event,'motto')">motto.txt</button>
-                <button class="tab" onclick="switchTab(event,'think')">thoughts.txt</button>
-            </div>
+            <!-- RIGHT PANEL -->
+            <div class="right">
 
-            <!-- Console Content Container -->
-            <div class="console">
+                <!-- Top CLI Simulation -->
+                <div class="topbar">
+                    <div class="fake-cli">
+                        <span class="prompt">❯</span>
+                        <span class="path">~/workspace</span>
+                        <span class="typing" id="command-text">cat about.kt</span>
+                        <span class="cursor"></span>
+                    </div>
+                    <div class="status-pill">ACTIVE LEARNING</div>
+                </div>
 
-                <!-- 1. About Tab -->
-                <div class="tab-content active" id="about">
-                    <pre class="code"><span class="kw">data class</span> <span class="typ">Developer</span>(
+                <!-- Tabs Navigation -->
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab(event,'about')">about.kt</button>
+                    <button class="tab" onclick="switchTab(event,'stack')">build.gradle.kts</button>
+                    <button class="tab" onclick="switchTab(event,'motto')">motto.txt</button>
+                    <button class="tab" onclick="switchTab(event,'think')">thoughts.txt</button>
+                </div>
+
+                <!-- Console Content Container -->
+                <div class="console">
+
+                    <!-- 1. About Tab -->
+                    <div class="tab-content active" id="about">
+                        <pre class="code"><span class="kw">data class</span> <span class="typ">Developer</span>(
     <span class="kw">val</span> name: String,
     <span class="kw">val</span> age: Int,
     <span class="kw">val</span> mainStack: List&lt;String&gt;,
@@ -649,28 +823,28 @@
     }
 }</pre>
 
-                    <div class="stats">
-                        <div class="stat">
-                            <div class="stat-title">MAIN LANGUAGE</div>
-                            <div class="stat-value">Kotlin</div>
-                        </div>
-                        <div class="stat">
-                            <div class="stat-title">CURRENT TARGET</div>
-                            <div class="stat-value">University</div>
-                        </div>
-                        <div class="stat">
-                            <div class="stat-title">FAVORITE TOOL</div>
-                            <div class="stat-value">IntelliJ</div>
+                        <div class="stats">
+                            <div class="k-stat-card" style="--stat-from: var(--accent); --stat-to: var(--accent-hover);">
+                                <div class="stat-title">MAIN LANGUAGE</div>
+                                <div class="stat-value">Kotlin</div>
+                            </div>
+                            <div class="k-stat-card" style="--stat-from: var(--cyan); --stat-to: #38bdf8;">
+                                <div class="stat-title">CURRENT TARGET</div>
+                                <div class="stat-value">University</div>
+                            </div>
+                            <div class="k-stat-card" style="--stat-from: var(--purple); --stat-to: var(--accent);">
+                                <div class="stat-title">FAVORITE TOOL</div>
+                                <div class="stat-value">IntelliJ</div>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- 2. Build Gradle Tab -->
-                <div class="tab-content" id="stack">
-                    <pre class="code">plugins {
+                    <!-- 2. Build Gradle Tab -->
+                    <div class="tab-content" id="stack">
+                        <pre class="code">plugins {
     kotlin(<span class="str">"multiplatform"</span>) version <span class="str">"2.0.0"</span>
     id(<span class="str">"org.springframework.boot"</span>)
-    id("org.jetbrains.compose")
+    id(<span class="str">"org.jetbrains.compose"</span>)
 }
 
 kotlin {
@@ -699,88 +873,127 @@ kotlin {
         }
     }
 }</pre>
-                </div>
 
-                <!-- 3. Motto Tab -->
-                <div class="tab-content" id="motto">
-                    <div class="terminal-box">
-                        <pre class="ascii">
+                        <div class="skills-grid" aria-label="技能熟练度">
+                            <div class="skill-card">
+                                <div class="skill-head">
+                                    <span class="skill-name">Kotlin / Coroutines</span>
+                                    <span class="skill-level">主力 · 88%</span>
+                                </div>
+                                <div class="skill-desc">日常项目首选语言，偏好函数式建模与协程异步流。</div>
+                                <div class="skill-bar"><i style="width: 88%;"></i></div>
+                            </div>
+                            <div class="skill-card">
+                                <div class="skill-head">
+                                    <span class="skill-name">Spring Boot &amp; JPA</span>
+                                    <span class="skill-level">后端 · 80%</span>
+                                </div>
+                                <div class="skill-desc">构建 REST API、数据持久化与轻量化服务端系统。</div>
+                                <div class="skill-bar"><i style="width: 80%;"></i></div>
+                            </div>
+                            <div class="skill-card">
+                                <div class="skill-head">
+                                    <span class="skill-name">Compose Multiplatform</span>
+                                    <span class="skill-level">跨端 · 74%</span>
+                                </div>
+                                <div class="skill-desc">Android 与 Desktop 共享 UI，保持声明式开发体验。</div>
+                                <div class="skill-bar"><i style="width: 74%;"></i></div>
+                            </div>
+                            <div class="skill-card">
+                                <div class="skill-head">
+                                    <span class="skill-name">Linux &amp; Terminal Rice</span>
+                                    <span class="skill-level">折腾 · 78%</span>
+                                </div>
+                                <div class="skill-desc">桌面美化、Shell 工具链与极简高对比终端美学。</div>
+                                <div class="skill-bar"><i style="width: 78%;"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Motto Tab -->
+                    <div class="tab-content" id="motto">
+                        <div class="terminal-box">
+                            <pre class="ascii">
  ____                        _ 
 |  _ \  ___  _ __   ___     | |
 | | | |/ _ \| '_ \ / _ \    | |
 | |_| | (_) | | | |  __/    |_|
 |____/ \___/|_| |_|\___|    (_)
-                        </pre>
-                        <div style="margin-top:20px;line-height:2;color:#fff">
-                            ❯ Done is better than perfect.<br>
-                            ❯ 能通就行。<br>
-                            ❯ Keep building.
+                            </pre>
+                            <div class="motto-lines">
+                                ❯ Done is better than perfect.<br>
+                                ❯ 能通就行。<br>
+                                ❯ Keep building.
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- 4. Thoughts Tab (Bug Fixed: Moved inside .console) -->
-                <div class="tab-content" id="think">
-                    <div class="terminal-box" style="border-left: 4px solid var(--purple);">
-                        <div style="margin-bottom: 20px;">
-                            <span class="cm">// Loading thought_logs... Success.</span>
-                        </div>
-
-                        <div style="margin-bottom: 25px;">
-                            <div style="color: var(--muted); font-size: 12px;">[ 2026-05-29 23:15:04 ]</div>
-                            
-                            <div style="color: var(--cyan); margin-top: 15px;">❯ 关于学校</div>
-                            <div style="margin-top: 8px; color: #ccc; line-height: 1.6;">
-                                在我看来，我们学校是全世界最垃圾的学校。<br>
-                                教学质量一般，无法填补城乡之间的差距。<br>
-                                学校的伙食也是一大问题，有人吃出虫子，存在很多问题。<br>
-                                我想学校应该支持我们吃外送，😁😁<br>
-                                这样我们才能吃得好，吃得健康，吃得开心！
+                    <!-- 4. Thoughts Tab -->
+                    <div class="tab-content" id="think">
+                        <div class="terminal-box" style="border-left: 4px solid var(--accent);">
+                            <div style="margin-bottom: 18px;">
+                                <span class="cm">// Loading thought_logs... Success.</span>
                             </div>
 
-                            <div style="color: var(--cyan); margin-top: 15px;">❯ 关于教师</div>
-                            <div style="margin-top: 8px; color: #ccc; line-height: 1.6;">
-                                莫过于无语的就是信息老师，居然教人先开主机还是显示器，我只能说放在二十年前适用，ATX接口对比AT接口不知道迭代了多少次。<br>
-                                特别喜欢刷自己的存在感，喜欢在课堂上说一些和课程无关的话题，喜欢在课堂上讲一些过时的技术，比如怎么ping, ifconfig之类的，或者是过于简单的技术。<br>
-                                我承认当代人生活在了 icon 时代，手机确实可以解决大部分问题，电脑于他们而言并不是必需品。甚至手机厂商都在阻止用户接触文件系统、网络设置等，以至于他们根本无法理解这些东西。<br>
-                                <br>
-                                最喜欢的莫过于语文老师亮哥了，每次都可以水课。
+                            <div style="margin-bottom: 24px;">
+                                <div class="thought-meta">[ 2026-05-29 23:15:04 ]</div>
+
+                                <div class="thought-heading">❯ 关于学校</div>
+                                <div class="thought-body">
+                                    在我看来，我们学校是全世界最垃圾的学校。<br>
+                                    教学质量一般，无法填补城乡之间的差距。<br>
+                                    学校的伙食也是一大问题，有人吃出虫子，存在很多问题。<br>
+                                    我想学校应该支持我们吃外送，😁😁<br>
+                                    这样我们才能吃得好，吃得健康，吃得开心！
+                                </div>
+
+                                <div class="thought-heading">❯ 关于教师</div>
+                                <div class="thought-body">
+                                    莫过于无语的就是信息老师，居然教人先开主机还是显示器，我只能说放在二十年前适用，ATX接口对比AT接口不知道迭代了多少次。<br>
+                                    特别喜欢刷自己的存在感，喜欢在课堂上说一些和课程无关的话题，喜欢在课堂上讲一些过时的技术，比如怎么ping, ifconfig之类的，或者是过于简单的技术。<br>
+                                    我承认当代人生活在了 icon 时代，手机确实可以解决大部分问题，电脑于他们而言并不是必需品。甚至手机厂商都在阻止用户接触文件系统、网络设置等，以至于他们根本无法理解这些东西。<br>
+                                    <br>
+                                    最喜欢的莫过于语文老师亮哥了，每次都可以水课。
+                                </div>
+
+                                <div class="thought-heading">❯ 关于朋友</div>
+                                <div class="thought-body">
+                                    朋友这个东西，感觉很难说清楚，也很难定义。<br>
+                                    可能是因为我比较内向的性格，我并不是很能开得起玩笑的人，有时候一句话会让我记很久的.....。<br>
+                                    不过我觉得朋友这个东西，还是挺好的，有个朋友可以一起吃个饭，一起聊个天，一起玩个游戏什么的，感觉还是挺不错的。<br>
+                                    当然了，朋友这个东西，也不是必须的，我觉得一个人过得好好的，也挺好的。
+                                </div>
+
+                                <div class="thought-heading">❯ 关于我自己</div>
+                                <div class="thought-body">
+                                    感觉自己十分容易陷入虚无主义的漩涡里，感觉自己做什么事情都没有意义，感觉自己好像也没有什么目标一样的。<br>
+                                    我为什么要学习编程呢？我为什么要学习这些技术呢？我为什么要追求这些目标呢？感觉自己好像也没有什么特别想要的东西了。<br>
+                                    为什么要考大学？考了个双非有什么用？出来了能找到什么工作？<br>
+                                    有时候搞不清做这些的意义在哪里，像是生活在推着自己前进的机器里一样，感觉自己好像也没有什么选择了。
+                                </div>
+
+                                <div class="thought-heading">❯ </div>
+                                <div class="thought-body" style="color: var(--k-ink-3);">未完待续。。。。</div>
                             </div>
 
-                            <div style="color: var(--cyan); margin-top: 15px;">❯ 关于朋友</div>
-                            <div style="margin-top: 8px; color: #ccc; line-height: 1.6;">
-                                朋友这个东西，感觉很难说清楚，也很难定义。<br>
-                                可能是因为我比较内向的性格，我并不是很能开得起玩笑的人，有时候一句话会让我记很久的.....。<br>
-                                不过我觉得朋友这个东西，还是挺好的，有个朋友可以一起吃个饭，一起聊个天，一起玩个游戏什么的，感觉还是挺不错的。<br>
-                                当然了，朋友这个东西，也不是必须的，我觉得一个人过得好好的，也挺好的。
+                            <div style="margin-top: 26px; border-top: 1px solid var(--k-line); padding-top: 14px;">
+                                <span class="cursor"></span> <span style="color: var(--k-ink-3);">Waiting for new inspiration...</span>
                             </div>
-
-                            <div style="color: var(--cyan); margin-top: 15px;">❯ 关于我自己</div>
-                            <div style="margin-top: 8px; color: #ccc; line-height: 1.6;">
-                                感觉自己十分容易陷入虚无主义的漩涡里，感觉自己做什么事情都没有意义，感觉自己好像也没有什么目标一样的。<br>
-                                我为什么要学习编程呢？我为什么要学习这些技术呢？我为什么要追求这些目标呢？感觉自己好像也没有什么特别想要的东西了。<br>
-                                为什么要考大学？考了个双非有什么用？出来了能找到什么工作？<br>
-                                有时候搞不清做这些的意义在哪里，像是生活在推着自己前进的机器里一样，感觉自己好像也没有什么选择了。
-                            </div>
-
-                            <div style="color: var(--cyan); margin-top: 15px;">❯ </div>
-                            <div style="margin-top: 8px; color: var(--muted);">未完待续。。。。</div>
-                        </div>
-
-                        <div style="margin-top: 30px; border-top: 1px solid var(--border); padding-top: 15px;">
-                            <span class="cursor"></span> <span style="color: var(--muted)">Waiting for new inspiration...</span>
                         </div>
                     </div>
-                </div>
 
-            </div> <!-- /console -->
+                </div> <!-- /console -->
 
-        </div> <!-- /right -->
+            </div> <!-- /right -->
 
-    </div> <!-- /window-body -->
+        </div> <!-- /window-body -->
 
-</div> <!-- /terminal-window -->
+    </div> <!-- /terminal-window -->
 </div> <!-- /page-wrap -->
+
+<button type="button" class="k-float-mascot" data-img-prefix="../img/" title="返回顶部" aria-label="返回顶部">
+    <img src="../img/reimu-avatar.webp" alt="返回顶部">
+</button>
 
 <script src="../src/gensokyo.js"></script>
 <script>
@@ -793,14 +1006,14 @@ const commandMap = {
 
 let typeTimer = null;
 
-function switchTab(event, tab){
+function switchTab(event, tab) {
     clearTimeout(typeTimer);
 
     document.querySelectorAll(".tab")
         .forEach(btn => btn.classList.remove("active"));
 
     const activeBtn = event.currentTarget || event.target.closest(".tab");
-    if(activeBtn) activeBtn.classList.add("active");
+    if (activeBtn) activeBtn.classList.add("active");
 
     document.querySelectorAll(".tab-content")
         .forEach(content => content.classList.remove("active"));
@@ -812,14 +1025,13 @@ function switchTab(event, tab){
 
     let i = 0;
 
-    function type(){
-        if(i < command.length){
+    function type() {
+        if (i < command.length) {
             commandText.textContent += command.charAt(i);
             i++;
             typeTimer = setTimeout(type, 25);
-        }else{
-            document.getElementById(tab)
-                .classList.add("active");
+        } else {
+            document.getElementById(tab).classList.add("active");
         }
     }
 
@@ -830,23 +1042,34 @@ function switchTab(event, tab){
     const ids = ["reimu", "cirno", "marisa", "yuyuko"];
     function syncIntroTheme(id) {
         const next = ids.includes(id) ? id : "reimu";
-        document.documentElement.dataset.accent = next;
         document.querySelectorAll("#charSwitcher .cs-btn").forEach(btn => {
             btn.classList.toggle("is-active", btn.dataset.char === next);
         });
     }
-    let saved = null;
-    try { saved = localStorage.getItem("charTheme"); } catch (_) {}
-    syncIntroTheme(saved);
+
+    const initial = (window.GENSOKYO_THEME && window.GENSOKYO_THEME.getAccent())
+        || document.documentElement.dataset.accent
+        || "reimu";
+    syncIntroTheme(initial);
+
     const box = document.getElementById("charSwitcher");
     if (box) {
         box.addEventListener("click", e => {
             const btn = e.target.closest(".cs-btn");
             if (!btn) return;
+            if (window.GENSOKYO_THEME) {
+                window.GENSOKYO_THEME.setAccent(btn.dataset.char);
+            } else {
+                document.documentElement.dataset.accent = btn.dataset.char;
+                try { localStorage.setItem("charTheme", btn.dataset.char); } catch (_) {}
+            }
             syncIntroTheme(btn.dataset.char);
-            try { localStorage.setItem("charTheme", btn.dataset.char); } catch (_) {}
         });
     }
+
+    document.addEventListener("gensokyo:themechange", e => {
+        if (e.detail && e.detail.accent) syncIntroTheme(e.detail.accent);
+    });
 })();
 </script>
 
