@@ -41,7 +41,7 @@
             name: '雾雨魔理沙',
             title: '普通的魔法使',
             seal: '魔理',
-            avatar: 'marisa.webp',
+            avatar: 'marisa-avatar.webp',
             portrait: 'marisa.webp',
             color: '#d97706',
             darkColor: '#fbbf24',

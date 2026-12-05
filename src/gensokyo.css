@@ -363,8 +363,9 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
 .k-char-switcher {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 3px;
+    flex-shrink: 0;
+    gap: 8px;
+    padding: 6px;
     border-radius: 999px;
     background: var(--k-surface-2);
     border: 1px solid var(--k-line);
@@ -372,6 +373,7 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
 
 .k-char-dot {
     position: relative;
+    flex-shrink: 0;
     width: 26px;
     height: 26px;
     border-radius: 50%;
@@ -379,13 +381,12 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
     padding: 0;
     border: 0;
     background: var(--k-surface);
-    opacity: 0.58;
+    opacity: 1;
     cursor: pointer;
-    transition: opacity 0.16s ease, transform 0.25s var(--k-bounce), box-shadow 0.18s ease;
+    transition: transform 0.25s var(--k-bounce), box-shadow 0.18s ease;
 }
 
 .k-char-dot:hover {
-    opacity: 0.94;
     transform: translateY(-2px);
 }
 
@@ -399,11 +400,7 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 22%;
-}
-
-.k-char-dot[data-char="marisa"] img {
-    object-position: 54% 34%;
+    object-position: center;
 }
 
 .k-theme-btn {
