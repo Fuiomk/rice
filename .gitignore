@@ -1,0 +1,14 @@
+# IDE & Editor
+.idea/
+.vscode/
+*.iml
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Local dev / Wrangler
+node_modules/
+.wrangler/
+.dev.vars
+*.log

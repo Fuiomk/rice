@@ -110,7 +110,7 @@
         return CHARS[key] ? key : 'reimu';
     }
 
-    function applyMode(mode, persist = false) {
+    function applyMode(mode, persist = false, trigger = 'api') {
         const nextMode = normalizeMode(mode);
         const resolved = resolveTheme(nextMode);
         const root = document.documentElement;
@@ -123,26 +123,27 @@
 
         if (persist) store.set('riceThemeMode', nextMode);
         syncThemeButtons(nextMode, resolved);
-        dispatchChange();
+        dispatchChange(trigger);
         return { mode: nextMode, theme: resolved };
     }
 
-    function applyAccent(id, persist = false) {
+    function applyAccent(id, persist = false, trigger = 'api') {
         const key = CHARS[id] ? id : 'reimu';
         document.documentElement.dataset.accent = key;
         if (persist) store.set('charTheme', key);
         syncCharButtons(key);
         syncMascotAvatar(key);
-        dispatchChange();
+        dispatchChange(trigger);
         return key;
     }
 
-    function dispatchChange() {
+    function dispatchChange(trigger = 'api') {
         document.dispatchEvent(new CustomEvent('gensokyo:themechange', {
             detail: {
                 mode: document.documentElement.dataset.themeMode || 'light',
                 theme: document.documentElement.dataset.theme || 'light',
                 accent: currentAccent(),
+                trigger,
             },
         }));
     }
@@ -178,13 +179,30 @@
         });
     }
 
+    function propagateDemoLinks() {
+        let isDemo = false;
+        try {
+            isDemo = new URLSearchParams(window.location.search).get('demo') === '1';
+        } catch (_) {}
+        if (!isDemo) return;
+        document.querySelectorAll('a[href]').forEach((a) => {
+            const raw = a.getAttribute('href');
+            if (!raw || raw.startsWith('#') || raw.startsWith('http') || raw.startsWith('mailto:')) return;
+            if (raw.includes('demo=1')) return;
+            const [base, hash] = raw.split('#');
+            if (!base.endsWith('.html')) return;
+            const sep = base.includes('?') ? '&' : '?';
+            a.setAttribute('href', `${base}${sep}demo=1${hash ? '#' + hash : ''}`);
+        });
+    }
+
     function bindUI() {
         const isManagedSurface = document.body && document.body.classList.contains('k-surface');
         if (isManagedSurface) {
             const savedMode = normalizeMode(store.get('riceThemeMode'));
             const savedChar = CHARS[store.get('charTheme')] ? store.get('charTheme') : currentAccent();
-            applyMode(savedMode, false);
-            applyAccent(savedChar, false);
+            applyMode(savedMode, false, 'init');
+            applyAccent(savedChar, false, 'init');
         } else {
             syncMascotAvatar(currentAccent());
         }
@@ -195,7 +213,7 @@
             btn.addEventListener('click', () => {
                 const cur = normalizeMode(document.documentElement.dataset.themeMode || store.get('riceThemeMode'));
                 const next = MODE_ORDER[(MODE_ORDER.indexOf(cur) + 1) % MODE_ORDER.length];
-                applyMode(next, true);
+                applyMode(next, true, 'toggle');
             });
         });
 
@@ -205,7 +223,7 @@
             box.addEventListener('click', (e) => {
                 const btn = e.target.closest('[data-char]');
                 if (!btn) return;
-                applyAccent(btn.dataset.char, true);
+                applyAccent(btn.dataset.char, true, 'switcher');
             });
         });
 
@@ -213,7 +231,18 @@
             window.__gensokyoMediaBound = true;
             mediaDark.addEventListener('change', () => {
                 if ((document.documentElement.dataset.themeMode || store.get('riceThemeMode')) === 'auto') {
-                    applyMode('auto', false);
+                    applyMode('auto', false, 'system');
+                }
+            });
+        }
+
+        if (!window.__gensokyoStorageBound) {
+            window.__gensokyoStorageBound = true;
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'riceThemeMode' && isManagedSurface) {
+                    applyMode(e.newValue, false, 'storage');
+                } else if (e.key === 'charTheme' && e.newValue && CHARS[e.newValue]) {
+                    applyAccent(e.newValue, false, 'storage');
                 }
             });
         }
@@ -238,7 +267,99 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
         }
+
+        propagateDemoLinks();
     }
+
+    /* ---------- 共享无障碍确认弹窗（GENSOKYO_MODAL.confirm） ---------- */
+    const modalState = { el: null, resolve: null, lastFocus: null };
+
+    function ensureModal() {
+        if (modalState.el) return modalState.el;
+        const wrap = document.createElement('div');
+        wrap.className = 'k-modal';
+        wrap.id = 'gensokyoConfirmModal';
+        wrap.hidden = true;
+        wrap.innerHTML = `
+            <div class="k-modal-backdrop" data-k-modal-cancel></div>
+            <div class="k-modal-box" role="alertdialog" aria-modal="true" aria-labelledby="kModalTitle" aria-describedby="kModalDesc">
+                <div class="k-modal-icon" id="kModalIcon" aria-hidden="true">✦</div>
+                <h2 class="k-modal-title" id="kModalTitle">确认操作</h2>
+                <p class="k-modal-desc" id="kModalDesc"></p>
+                <div class="k-modal-actions">
+                    <button type="button" class="k-modal-btn is-cancel" id="kModalCancelBtn">取消</button>
+                    <button type="button" class="k-modal-btn is-confirm" id="kModalConfirmBtn">确认</button>
+                </div>
+            </div>`;
+        document.body.appendChild(wrap);
+
+        const close = (result) => {
+            if (wrap.hidden) return;
+            wrap.hidden = true;
+            document.documentElement.style.removeProperty('overflow');
+            if (modalState.lastFocus && typeof modalState.lastFocus.focus === 'function') {
+                modalState.lastFocus.focus();
+            }
+            const res = modalState.resolve;
+            modalState.resolve = null;
+            if (res) res(result);
+        };
+
+        wrap.querySelector('[data-k-modal-cancel]').addEventListener('click', () => close(false));
+        wrap.querySelector('#kModalCancelBtn').addEventListener('click', () => close(false));
+        wrap.querySelector('#kModalConfirmBtn').addEventListener('click', () => close(true));
+
+        document.addEventListener('keydown', (e) => {
+            if (wrap.hidden) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                close(false);
+                return;
+            }
+            if (e.key === 'Tab') {
+                const btns = [wrap.querySelector('#kModalCancelBtn'), wrap.querySelector('#kModalConfirmBtn')];
+                const idx = btns.indexOf(document.activeElement);
+                const next = idx < 0 ? 0 : (idx + (e.shiftKey ? -1 : 1) + btns.length) % btns.length;
+                btns[next].focus();
+                e.preventDefault();
+            }
+        });
+
+        modalState.el = wrap;
+        return wrap;
+    }
+
+    window.GENSOKYO_MODAL = {
+        confirm({
+            title = '确认操作',
+            html = '',
+            text = '',
+            confirmText = '确认',
+            cancelText = '取消',
+            danger = false,
+            icon = danger ? '⚠' : '✦',
+        } = {}) {
+            const el = ensureModal();
+            const box = el.querySelector('.k-modal-box');
+            box.classList.toggle('is-danger', !!danger);
+            el.querySelector('#kModalIcon').textContent = icon;
+            el.querySelector('#kModalTitle').textContent = title;
+            const descEl = el.querySelector('#kModalDesc');
+            if (html) descEl.innerHTML = html;
+            else descEl.textContent = text;
+            el.querySelector('#kModalCancelBtn').textContent = cancelText;
+            el.querySelector('#kModalConfirmBtn').textContent = confirmText;
+
+            modalState.lastFocus = document.activeElement;
+            el.hidden = false;
+            document.documentElement.style.overflow = 'hidden';
+            requestAnimationFrame(() => el.querySelector('#kModalCancelBtn').focus());
+
+            return new Promise((resolve) => {
+                modalState.resolve = resolve;
+            });
+        },
+    };
 
     window.GENSOKYO_THEME = {
         normalizeMode,
@@ -246,12 +367,12 @@
         getMode: () => normalizeMode(document.documentElement.dataset.themeMode || store.get('riceThemeMode')),
         getTheme: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
         getAccent: currentAccent,
-        setMode: (mode) => applyMode(mode, true),
-        setAccent: (id) => applyAccent(id, true),
+        setMode: (mode) => applyMode(mode, true, 'api'),
+        setAccent: (id, trigger = 'api') => applyAccent(id, true, trigger),
         cycleMode: () => {
             const cur = normalizeMode(document.documentElement.dataset.themeMode || store.get('riceThemeMode'));
             const next = MODE_ORDER[(MODE_ORDER.indexOf(cur) + 1) % MODE_ORDER.length];
-            return applyMode(next, true);
+            return applyMode(next, true, 'api');
         },
         syncUI: () => {
             const mode = normalizeMode(document.documentElement.dataset.themeMode || store.get('riceThemeMode'));

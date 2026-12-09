@@ -381,12 +381,13 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
     padding: 0;
     border: 0;
     background: var(--k-surface);
-    opacity: 1;
+    opacity: 0.68;
     cursor: pointer;
-    transition: transform 0.25s var(--k-bounce), box-shadow 0.18s ease;
+    transition: opacity 0.18s ease, transform 0.25s var(--k-bounce), box-shadow 0.18s ease;
 }
 
 .k-char-dot:hover {
+    opacity: 0.96;
     transform: translateY(-2px);
 }
 
@@ -836,6 +837,218 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
     }
 }
 
+/* =====================================================================
+   全站共享双色矢量餐品图标系统（与 main.css 保持完全一致的配色语义）
+   ===================================================================== */
+:root {
+    --k-tint: #d97706;
+    --k-tint-soft: rgba(217, 119, 6, 0.10);
+    --ic-2: #d97706;
+    --ic-3: #e11d48;
+    --ic-4: #0284c7;
+}
+
+[data-kind="rice"] {
+    --k-tint: #d97706;
+    --k-tint-soft: rgba(217, 119, 6, 0.10);
+    --ic-2: #d97706;
+    --ic-3: #e11d48;
+}
+[data-kind="soup"] {
+    --k-tint: #0284c7;
+    --k-tint-soft: rgba(2, 132, 199, 0.10);
+    --ic-2: #0284c7;
+    --ic-3: #e11d48;
+}
+[data-kind="fry"] {
+    --k-tint: #e11d48;
+    --k-tint-soft: rgba(225, 29, 72, 0.09);
+    --ic-2: #e11d48;
+    --ic-3: #d97706;
+}
+[data-kind="dumpling"] {
+    --k-tint: #7c3aed;
+    --k-tint-soft: rgba(124, 58, 237, 0.09);
+    --ic-2: #7c3aed;
+    --ic-3: #d97706;
+}
+
+html[data-theme="dark"] [data-kind="rice"] {
+    --k-tint: #fbbf24;
+    --k-tint-soft: rgba(251, 191, 36, 0.14);
+    --ic-2: #fbbf24;
+    --ic-3: #fb7185;
+}
+html[data-theme="dark"] [data-kind="soup"] {
+    --k-tint: #38bdf8;
+    --k-tint-soft: rgba(56, 189, 248, 0.14);
+    --ic-2: #38bdf8;
+    --ic-3: #fb7185;
+}
+html[data-theme="dark"] [data-kind="fry"] {
+    --k-tint: #fb7185;
+    --k-tint-soft: rgba(251, 113, 133, 0.14);
+    --ic-2: #fb7185;
+    --ic-3: #fbbf24;
+}
+html[data-theme="dark"] [data-kind="dumpling"] {
+    --k-tint: #c084fc;
+    --k-tint-soft: rgba(192, 132, 252, 0.14);
+    --ic-2: #c084fc;
+    --ic-3: #fbbf24;
+}
+
+.ic {
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    overflow: visible;
+}
+.ic-food {
+    width: 1em;
+    height: 1em;
+}
+.k-a    { stroke: var(--ic-2); }
+.k-af   { fill: var(--ic-2); fill-opacity: 0.16; stroke: var(--ic-2); }
+.k-as   { fill: var(--ic-2); stroke: none; }
+.k-b    { stroke: var(--ic-3); }
+.k-bf   { fill: var(--ic-3); fill-opacity: 0.18; stroke: var(--ic-3); }
+.k-bs   { fill: var(--ic-3); stroke: none; }
+.k-c    { stroke: var(--ic-4); }
+.k-cs   { fill: var(--ic-4); stroke: none; }
+.k-egg  { fill: #fff9ef; stroke: var(--k-surface, #ffffff); stroke-width: 3; paint-order: stroke; }
+.k-yolk { fill: #f59e0b; stroke: none; }
+
+/* =====================================================================
+   全站共享无障碍确认弹窗（替代浏览器原生 confirm）
+   ===================================================================== */
+.k-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+.k-modal[hidden] {
+    display: none;
+}
+.k-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 16, 18, 0.48);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+.k-modal-box {
+    position: relative;
+    width: min(370px, 100%);
+    padding: 24px 22px 20px;
+    border-radius: 20px;
+    border: 1.5px solid var(--k-line-strong);
+    background: var(--k-surface);
+    color: var(--k-ink);
+    box-shadow: var(--k-shadow-soft), 3px 3px 0 0 var(--k-hard);
+    text-align: center;
+    animation: k-modal-in 0.2s var(--k-ease);
+}
+@keyframes k-modal-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+.k-modal-icon {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 12px;
+    border-radius: 13px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+}
+.k-modal-box.is-danger .k-modal-icon {
+    background: rgba(220, 38, 38, 0.11);
+    border-color: rgba(220, 38, 38, 0.3);
+    color: #dc2626;
+}
+html[data-theme="dark"] .k-modal-box.is-danger .k-modal-icon {
+    background: rgba(248, 113, 113, 0.14);
+    border-color: rgba(248, 113, 113, 0.34);
+    color: #f87171;
+}
+.k-modal-title {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: 1.04rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: var(--k-ink);
+}
+.k-modal-desc {
+    margin-top: 8px;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: var(--k-ink-2);
+}
+.k-modal-desc b {
+    color: var(--k-ink);
+    font-weight: 700;
+}
+.k-modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
+.k-modal-btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 13px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    border: 1.5px solid var(--k-line-strong);
+    background: var(--k-surface-2);
+    color: var(--k-ink-2);
+    transition: transform 0.24s var(--k-bounce), box-shadow 0.16s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.k-modal-btn:hover {
+    color: var(--k-ink);
+    border-color: var(--accent-border);
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+}
+.k-modal-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+}
+.k-modal-btn.is-confirm {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+}
+.k-modal-btn.is-confirm:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--accent-ink);
+}
+.k-modal-box.is-danger .k-modal-btn.is-confirm {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+.k-modal-box.is-danger .k-modal-btn.is-confirm:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .gensokyo-petals {
         display: none !important;
@@ -844,7 +1057,10 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
     .k-btn,
     .k-theme-btn,
     .k-char-dot,
-    .k-float-mascot {
+    .k-float-mascot,
+    .k-modal-box,
+    .k-modal-btn {
+        animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
 }

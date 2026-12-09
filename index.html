@@ -26,582 +26,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./src/gensokyo.css?v=74868b481a63">
-    <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; }
-        a { color: inherit; text-decoration: none; }
-        button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-        /* 1. Kizumi 风格全幅 Hero Banner + 4 层 SVG 波浪过渡 */
-        .k-hero {
-            position: relative;
-            z-index: 1;
-            min-height: 440px;
-            height: 58vh;
-            max-height: 600px;
-            display: flex;
-            align-items: center;
-            overflow: hidden;
-            background: #141219;
-        }
-
-        .k-hero-bg {
-            position: absolute;
-            inset: 0;
-            z-index: 0;
-            overflow: hidden;
-        }
-
-        .k-hero-bg img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 22%;
-            display: block;
-            transform: scale(1.07);
-            opacity: 0;
-            transition: transform 1.2s var(--k-ease), opacity 0.6s ease;
-        }
-
-        .k-hero-bg.is-loaded img {
-            transform: scale(1);
-            opacity: 1;
-        }
-
-        /* 保证白色前景文案在任何立绘明暗下都能清晰阅读 */
-        .k-hero-bg::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background:
-                linear-gradient(90deg, rgba(12, 11, 16, 0.78) 0%, rgba(12, 11, 16, 0.48) 52%, rgba(12, 11, 16, 0.28) 100%),
-                linear-gradient(to top, rgba(12, 11, 16, 0.56) 0%, transparent 45%);
-        }
-
-        .k-hero-inner {
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            max-width: 1160px;
-            margin: 0 auto;
-            padding: 76px max(20px, env(safe-area-inset-left)) 68px;
-            padding-right: max(20px, env(safe-area-inset-right));
-        }
-
-        .k-hero-copy {
-            max-width: 600px;
-            color: #ffffff;
-        }
-
-        .k-hero-kicker {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .kicker-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 1.8px;
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            backdrop-filter: blur(8px);
-        }
-
-        .k-hero .jp-seal {
-            color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.45);
-            background: rgba(var(--accent-rgb), 0.35);
-        }
-
-        .k-hero-title {
-            font-family: 'Noto Serif SC', 'Songti SC', serif;
-            font-size: clamp(2rem, 4.3vw, 3.1rem);
-            font-weight: 900;
-            line-height: 1.18;
-            letter-spacing: 2px;
-            color: #ffffff;
-            text-shadow: 0 3px 18px rgba(0, 0, 0, 0.38);
-            margin-bottom: 12px;
-        }
-
-        .k-hero-desc {
-            font-size: 0.94rem;
-            color: rgba(255, 255, 255, 0.88);
-            line-height: 1.75;
-            margin-bottom: 16px;
-            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
-        }
-
-        .live-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            padding: 6px 14px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: #ffffff;
-            background: rgba(15, 16, 18, 0.56);
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            backdrop-filter: blur(10px);
-            margin-bottom: 18px;
-            transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, background-color 0.2s ease;
-        }
-
-        .live-pill:hover {
-            transform: translateY(-2px);
-            border-color: rgba(255, 255, 255, 0.55);
-            background: rgba(15, 16, 18, 0.72);
-        }
-
-        .live-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #a1a1aa;
-            flex-shrink: 0;
-        }
-        .live-pill[data-state="open"] .live-dot {
-            background: #22c55e;
-            box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
-        }
-        .live-pill[data-state="closed"] .live-dot {
-            background: #f43f5e;
-            box-shadow: 0 0 10px rgba(244, 63, 94, 0.8);
-        }
-
-        .k-hero-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .k-hero .k-btn-ghost-hero {
-            background: rgba(255, 255, 255, 0.14);
-            color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.45);
-            backdrop-filter: blur(8px);
-        }
-        .k-hero .k-btn-ghost-hero:hover {
-            background: rgba(255, 255, 255, 0.24);
-            border-color: #ffffff;
-        }
-
-        /* 4 层视差波浪 */
-        .k-hero-waves {
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: -1px;
-            z-index: 3;
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        .k-hero-waves svg {
-            display: block;
-            width: 100%;
-            height: 68px;
-        }
-
-        .k-wave-parallax > use {
-            fill: var(--k-bg);
-            animation: k-wave-move 24s cubic-bezier(.55, .5, .45, .5) infinite;
-            transition: fill 0.3s ease;
-        }
-        .k-wave-parallax > use:nth-child(1) { animation-delay: -2s; animation-duration: 7s; opacity: 0.45; }
-        .k-wave-parallax > use:nth-child(2) { animation-delay: -3s; animation-duration: 10s; opacity: 0.65; }
-        .k-wave-parallax > use:nth-child(3) { animation-delay: -4s; animation-duration: 13s; opacity: 0.82; }
-        .k-wave-parallax > use:nth-child(4) { animation-delay: -5s; animation-duration: 20s; opacity: 1; }
-
-        @keyframes k-wave-move {
-            0% { transform: translate3d(-90px, 0, 0); }
-            100% { transform: translate3d(85px, 0, 0); }
-        }
-
-        /* 2. 主内容区（Kizumi 左主栏 + 右侧栏） */
-        .portal-main {
-            position: relative;
-            z-index: 1;
-            max-width: 1160px;
-            margin: 0 auto;
-            padding: 26px max(18px, env(safe-area-inset-left)) 54px;
-            padding-right: max(18px, env(safe-area-inset-right));
-        }
-
-        .portal-top-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 22px;
-            flex-wrap: wrap;
-        }
-
-        .portal-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 330px;
-            gap: 26px;
-            align-items: start;
-        }
-
-        /* 左主栏：水平图文轻漫画卡片 */
-        .portal-list {
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        .portal-entry {
-            display: grid;
-            grid-template-columns: 220px minmax(0, 1fr);
-            gap: 20px;
-            padding: 16px;
-            align-items: center;
-        }
-
-        .portal-thumb {
-            position: relative;
-            height: 158px;
-            border-radius: 14px;
-            overflow: hidden;
-            border: 1px solid var(--k-line);
-            background: var(--k-surface-2);
-        }
-
-        .portal-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 22%;
-            display: block;
-            transition: transform 0.45s var(--k-ease);
-        }
-
-        .portal-entry:hover .portal-thumb img {
-            transform: scale(1.06);
-        }
-
-        .portal-seal-pos {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            z-index: 2;
-            background: rgba(255, 255, 255, 0.88);
-            backdrop-filter: blur(6px);
-        }
-        html[data-theme="dark"] .portal-seal-pos {
-            background: rgba(23, 24, 28, 0.86);
-        }
-
-        .portal-content {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            min-width: 0;
-        }
-
-        .portal-meta-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .portal-title {
-            font-family: 'Noto Serif SC', 'Songti SC', serif;
-            font-size: 1.18rem;
-            font-weight: 700;
-            color: var(--k-ink);
-            letter-spacing: 0.8px;
-        }
-
-        .portal-desc {
-            font-size: 0.85rem;
-            color: var(--k-ink-2);
-            line-height: 1.68;
-        }
-
-        .portal-foot {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 4px;
-            padding-top: 10px;
-            border-top: 1px dashed var(--k-line);
-            font-size: 0.76rem;
-            color: var(--k-ink-3);
-        }
-
-        .portal-enter {
-            font-weight: 700;
-            color: var(--accent);
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            transition: transform 0.25s var(--k-bounce);
-        }
-
-        .portal-entry:hover .portal-enter {
-            transform: translateX(4px);
-        }
-
-        /* 右侧栏（粘性） */
-        .portal-aside {
-            display: flex;
-            flex-direction: column;
-            gap: 28px;
-            position: sticky;
-            top: 82px;
-        }
-
-        .aside-card {
-            padding: 28px 18px 18px;
-        }
-
-        .mascot-head {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 14px;
-        }
-
-        /* Kizumi .profile-avatar 旋转饰框 */
-        .mascot-avatar-wrap {
-            position: relative;
-            width: 68px;
-            height: 68px;
-            flex-shrink: 0;
-            z-index: 1;
-        }
-
-        .mascot-avatar-wrap::after {
-            content: '';
-            position: absolute;
-            inset: 3px;
-            border-radius: 50%;
-            border: 1.5px dashed var(--accent);
-            transform: rotate(45deg);
-            z-index: -1;
-            transition: transform 0.45s var(--k-ease);
-        }
-
-        .aside-card:hover .mascot-avatar-wrap::after {
-            transform: rotate(90deg);
-        }
-
-        .mascot-avatar-wrap img {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            object-fit: cover;
-            object-position: center 20%;
-            padding: 4px;
-            background: var(--k-surface);
-            border: 1.5px solid var(--k-line-strong);
-            display: block;
-        }
-
-        .mascot-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .mascot-name {
-            font-family: 'Noto Serif SC', serif;
-            font-size: 1rem;
-            font-weight: 700;
-            color: var(--k-ink);
-        }
-
-        .mascot-sub {
-            font-size: 0.74rem;
-            color: var(--accent);
-            font-weight: 600;
-            margin-top: 2px;
-        }
-
-        /* 5 角色缩略图选择器 */
-        .gallery-mini {
-            display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 7px;
-            margin-bottom: 12px;
-        }
-
-        .gal-thumb {
-            position: relative;
-            aspect-ratio: 1 / 1;
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1.5px solid var(--k-line);
-            background: var(--k-surface-2);
-            opacity: 0.68;
-            transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .gal-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 20%;
-            display: block;
-        }
-
-        .gal-thumb:hover {
-            opacity: 0.95;
-            transform: translateY(-2px);
-        }
-
-        .gal-thumb[aria-pressed="true"] {
-            opacity: 1;
-            border-color: var(--accent);
-            box-shadow: 0 0 0 2px var(--accent-soft), 2px 2px 0 0 var(--k-hard);
-        }
-
-        /* 对话气泡（参考 Kizumi .comment-content 小三角气泡） */
-        .portal-dialogue {
-            position: relative;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            width: 100%;
-            padding: 11px 12px;
-            border-radius: 14px;
-            border: 1px solid var(--accent-border);
-            background: var(--accent-soft);
-            text-align: left;
-            transition: transform 0.25s var(--k-bounce), box-shadow 0.2s ease;
-        }
-
-        .portal-dialogue:hover {
-            transform: translate(-1px, -1px);
-            box-shadow: 2px 2px 0 0 var(--k-hard);
-        }
-
-        .pd-avatar {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            object-fit: cover;
-            object-position: center 22%;
-            border: 1.5px solid var(--accent);
-            flex-shrink: 0;
-        }
-
-        .pd-body { flex: 1; min-width: 0; }
-        .pd-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-            margin-bottom: 3px;
-        }
-        .pd-name {
-            font-size: 0.76rem;
-            font-weight: 700;
-            color: var(--accent);
-        }
-        .pd-hint {
-            font-size: 0.66rem;
-            color: var(--k-ink-3);
-        }
-        .pd-line {
-            font-size: 0.79rem;
-            color: var(--k-ink);
-            line-height: 1.55;
-        }
-
-        /* 侧栏 205 状态小统计卡 */
-        .side-stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .side-stat-val {
-            font-size: 1.25rem;
-            font-weight: 800;
-            color: var(--k-ink);
-            font-variant-numeric: tabular-nums;
-            line-height: 1.2;
-            margin-bottom: 3px;
-        }
-
-        .side-stat-val.is-accent {
-            color: var(--accent);
-        }
-
-        .side-stat-lbl {
-            font-size: 0.7rem;
-            color: var(--k-ink-3);
-            font-weight: 600;
-        }
-
-        .portal-footer {
-            position: relative;
-            z-index: 1;
-            max-width: 1160px;
-            margin: 0 auto;
-            padding: 18px 18px 34px;
-            border-top: 1px dashed var(--k-line);
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 0.76rem;
-            color: var(--k-ink-3);
-        }
-
-        @media (max-width: 940px) {
-            .portal-layout {
-                grid-template-columns: 1fr;
-            }
-            .portal-aside {
-                position: static;
-            }
-        }
-
-        @media (max-width: 680px) {
-            .k-hero {
-                min-height: 410px;
-                height: auto;
-            }
-            .k-hero-inner {
-                padding-top: 116px;
-                padding-bottom: 72px;
-            }
-            .k-hero-waves svg {
-                height: 46px;
-            }
-            .portal-entry {
-                grid-template-columns: 1fr;
-                gap: 14px;
-            }
-            .portal-thumb {
-                height: 170px;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .k-wave-parallax > use,
-            .k-hero-bg img {
-                animation: none !important;
-                transition: none !important;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="./src/gensokyo.css?v=20261209">
+    <link rel="stylesheet" href="./src/portal.css?v=20261209">
 </head>
 <body class="k-surface">
 
@@ -657,8 +83,6 @@
                 <span class="jp-seal" id="heroSeal">紅魔</span>
             </div>
             <h1 class="k-hero-title">幻想乡 · 结界之扉</h1>
-            <p class="k-hero-desc">
-            </p>
             <a class="live-pill" id="liveOrderPill" href="./src/main.html" data-state="loading">
                 <span class="live-dot" aria-hidden="true"></span>
                 <span id="liveOrderText">正在感知博丽结界点单状态…</span>
@@ -692,7 +116,7 @@
     </div>
 
     <div class="portal-layout">
-        <!-- 左栏：4 个主要站点入口 -->
+        <!-- 左栏：3 个主要站点入口 -->
         <div class="portal-list">
             <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./src/main.html">
                 <div class="portal-thumb">
@@ -704,7 +128,7 @@
                         <span class="k-tag">实时同步 · 抽签选菜</span>
                     </div>
                     <h2 class="portal-title">205 点饭系统</h2>
-                    <p class="portal-desc">手机打开选名字、挑菜品、一键提交与撤销。支持浅/深/自动三态模式、四角色强调色切换和实时汇总。</p>
+                    <p class="portal-desc">手机打开选名字、挑菜品、一键提交与撤销。支持浅/深/自动三态模式、未点催单复制、四角色强调色与实时汇总。</p>
                     <div class="portal-foot">
                         <span>Cloudflare Worker + KV</span>
                         <span class="portal-enter">前往点饭 →</span>
@@ -719,12 +143,12 @@
                 </div>
                 <div class="portal-content">
                     <div class="portal-meta-row">
-                        <span class="k-tag">60FPS STG · 符卡战</span>
+                        <span class="k-tag">60FPS STG · 四自机符卡</span>
                     </div>
                     <h2 class="portal-title">幻想乡 · 弹幕演舞</h2>
-                    <p class="portal-desc">支持道中波次、自由练习与红魔馆 Boss 符卡战。自带擦弹判定、阴阳玉火力升级、Bomb 消弹与触屏操作。</p>
+                    <p class="portal-desc">支持灵梦/魔理沙/琪露诺/幽幽子四自机与专属 Bomb、阴阳玉僚机开火、决死结界、符卡收卡奖励与触屏低速操控。</p>
                     <div class="portal-foot">
-                        <span>单文件 Canvas 引擎</span>
+                        <span id="danmakuFootMeta">单文件 Canvas 引擎</span>
                         <span class="portal-enter">启动演舞 →</span>
                     </div>
                 </div>
@@ -737,10 +161,10 @@
                 </div>
                 <div class="portal-content">
                     <div class="portal-meta-row">
-                        <span class="k-tag">KOTLIN · DEV WORKSPACE</span>
+                        <span class="k-tag">KOTLIN · INTERACTIVE CLI</span>
                     </div>
                     <h2 class="portal-title">fuiomk 个人终端</h2>
-                    <p class="portal-desc">双模 IDE 终端风格个人主页，展示 Kotlin / Spring Boot / Compose Multiplatform 技术栈与随想记录。</p>
+                    <p class="portal-desc">双模 IDE 终端风格个人主页，内置可交互 Shell 命令行，展示 Kotlin / Spring Boot / Compose Multiplatform 技术栈与随想。</p>
                     <div class="portal-foot">
                         <span>fuiomk @ BNE</span>
                         <span class="portal-enter">进入终端 →</span>
@@ -791,7 +215,7 @@
                     <div class="pd-body">
                         <div class="pd-head">
                             <span class="pd-name" id="pdName">芙兰朵露 · 斯卡蕾特</span>
-                            <span class="pd-hint">点我换台词</span>
+                            <span class="pd-hint" id="pdHint">点我换台词 · 1/3</span>
                         </div>
                         <div class="pd-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～」</div>
                     </div>
@@ -804,6 +228,10 @@
                     <span class="k-card-tab-dot" aria-hidden="true"></span>
                     今日 205
                 </div>
+                <button type="button" class="side-card-head-action" id="sideRefreshBtn" title="刷新今日点单状态" aria-label="刷新今日点单状态">
+                    <span class="refresh-ic" aria-hidden="true">↻</span>
+                    <span>刷新</span>
+                </button>
 
                 <div class="side-stats-grid">
                     <div class="k-stat-card" style="--stat-from: var(--accent); --stat-to: var(--accent-hover);">
@@ -814,6 +242,18 @@
                         <div class="side-stat-val" id="sideOrderState">感知中</div>
                         <div class="side-stat-lbl">结界状态</div>
                     </div>
+                </div>
+
+                <div class="side-progress-box" id="sideProgressBox" hidden>
+                    <div class="side-progress-meta">
+                        <span id="sideProgressText">寝室进度 0/9</span>
+                        <b id="sideTotalMoney">¥0</b>
+                    </div>
+                    <div class="side-progress-track" aria-hidden="true">
+                        <i class="side-progress-fill" id="sideProgressFill"></i>
+                    </div>
+                    <div class="side-dish-chips" id="sideDishChips"></div>
+                    <div class="side-feed-hint" id="sideFeedHint"></div>
                 </div>
             </section>
         </aside>
@@ -829,200 +269,8 @@
     <img src="./img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
-<script src="./src/config.js"></script>
-<script src="./src/gensokyo.js?v=d255d7d50403"></script>
-<script>
-(() => {
-    'use strict';
-
-    const HERO_CARDS = {
-        flandre: {
-            accent: 'reimu',
-            art: './img/intro.webp',
-            avatar: './img/intro-avatar.webp',
-            name: '芙兰朵露 · 斯卡蕾特',
-            sub: '红魔馆地下室的恶魔之妹',
-            seal: '紅魔',
-            quotes: [
-                '今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～',
-                '禁忌「Four of a Kind」，一口气把菜单全看一遍吧！',
-                '和大家一起玩的弹幕演舞，比待在地下室开心多啦～',
-            ],
-        },
-        reimu: {
-            accent: 'reimu',
-            art: './img/reimu.webp',
-            avatar: './img/reimu-avatar.webp',
-            name: '博丽灵梦',
-            sub: '乐园的巫女 · 博丽神社',
-            seal: '博丽',
-        },
-        cirno: {
-            accent: 'cirno',
-            art: './img/cirno.webp',
-            avatar: './img/cirno-avatar.webp',
-            name: '琪露诺',
-            sub: '湖上的冰精 · 最强 ⑨',
-            seal: '氷精',
-        },
-        marisa: {
-            accent: 'marisa',
-            art: './img/marisa.webp',
-            avatar: './img/marisa-avatar.webp',
-            name: '雾雨魔理沙',
-            sub: '普通的魔法使 · 八卦炉',
-            seal: '魔理',
-        },
-        yuyuko: {
-            accent: 'yuyuko',
-            art: './img/yuyuko.webp',
-            avatar: './img/yuyuko-avatar.webp',
-            name: '西行寺幽幽子',
-            sub: '冥界的亡灵公主 · 白玉楼',
-            seal: '幽冥',
-        },
-    };
-
-    const $ = (id) => document.getElementById(id);
-    let activeHero = 'flandre';
-    let quoteIndex = 0;
-
-    function getQuotes(heroKey) {
-        const card = HERO_CARDS[heroKey] || HERO_CARDS.flandre;
-        if (card.quotes) return card.quotes;
-        const shared = window.GENSOKYO_CHARS && window.GENSOKYO_CHARS[heroKey];
-        return (shared && shared.quotes) || HERO_CARDS.flandre.quotes;
-    }
-
-    function swapHeroImage(src, alt) {
-        const wrap = $('heroBgWrap');
-        const img = $('heroBackdropImg');
-        if (!wrap || !img) return;
-        if (img.getAttribute('src') === src) {
-            img.alt = alt;
-            wrap.classList.add('is-loaded');
-            return;
-        }
-        wrap.classList.remove('is-loaded');
-        const onReady = () => {
-            wrap.classList.add('is-loaded');
-        };
-        img.onload = onReady;
-        img.onerror = onReady;
-        img.src = src;
-        img.alt = alt;
-        if (img.complete && img.naturalWidth > 0) onReady();
-    }
-
-    function applyHero(heroKey, persist = false) {
-        const card = HERO_CARDS[heroKey] || HERO_CARDS.flandre;
-        activeHero = heroKey in HERO_CARDS ? heroKey : 'flandre';
-        quoteIndex = 0;
-
-        if (persist && window.GENSOKYO_THEME) {
-            window.GENSOKYO_THEME.setAccent(card.accent);
-        } else {
-            document.documentElement.dataset.accent = card.accent;
-        }
-
-        document.querySelectorAll('#galleryRow .gal-thumb').forEach((btn) => {
-            btn.setAttribute('aria-pressed', String(btn.dataset.hero === activeHero));
-        });
-
-        swapHeroImage(card.art, card.name);
-        $('heroArtImg').src = card.avatar;
-        $('heroArtImg').alt = card.name;
-        $('heroArtName').textContent = card.name;
-        $('heroArtSub').textContent = card.sub;
-        $('heroArtSeal').textContent = card.seal;
-        $('heroSeal').textContent = card.seal;
-
-        $('pdAvatar').src = card.avatar;
-        $('pdName').textContent = card.name;
-        $('pdSeal').textContent = card.seal;
-        const quotes = getQuotes(activeHero);
-        $('pdLine').textContent = `「${quotes[0]}」`;
-    }
-
-    async function loadLiveOrderStatus() {
-        const pill = $('liveOrderPill');
-        const text = $('liveOrderText');
-        const countEl = $('sideOrderCount');
-        const stateEl = $('sideOrderState');
-        const api = window.RICE_CONFIG && window.RICE_CONFIG.API_URL;
-        if (!api) return;
-
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 5000);
-        try {
-            const res = await fetch(api, { signal: ctrl.signal });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const orders = await res.json();
-            const count = Array.isArray(orders) ? orders.length : 0;
-
-            let schedule = null;
-            const raw = res.headers.get('X-Rice-Schedule');
-            if (raw) {
-                try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) {}
-            }
-
-            if (countEl) countEl.textContent = `${count} 份`;
-
-            if (schedule && schedule.enabled && !schedule.open) {
-                pill.dataset.state = 'closed';
-                text.textContent = `205 点饭 · ${schedule.message || '当前已封盘'}（今日已点 ${count} 份）`;
-                if (stateEl) stateEl.textContent = '已封盘';
-            } else {
-                pill.dataset.state = 'open';
-                text.textContent = count
-                    ? `205 点饭开放中 · 今日已点 ${count} 份，点击参战`
-                    : '205 点饭开放中 · 还没人点餐，抢个沙发 →';
-                if (stateEl) stateEl.textContent = '开放中';
-            }
-        } catch (_) {
-            pill.dataset.state = 'open';
-            text.textContent = '205 点饭系统 · 点击立即点餐 →';
-            if (countEl) countEl.textContent = '--';
-            if (stateEl) stateEl.textContent = '在线';
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-
-    function init() {
-        let savedAccent = null;
-        try { savedAccent = localStorage.getItem('charTheme'); } catch (_) {}
-        const initialHero = savedAccent && savedAccent !== 'reimu' && savedAccent in HERO_CARDS
-            ? savedAccent
-            : 'flandre';
-        applyHero(initialHero, false);
-
-        $('galleryRow').addEventListener('click', (e) => {
-            const btn = e.target.closest('.gal-thumb');
-            if (!btn) return;
-            applyHero(btn.dataset.hero, true);
-        });
-
-        document.addEventListener('gensokyo:themechange', (e) => {
-            const accent = e.detail && e.detail.accent;
-            if (!accent) return;
-            const curCard = HERO_CARDS[activeHero];
-            if (curCard && curCard.accent !== accent && accent in HERO_CARDS) {
-                applyHero(accent, false);
-            }
-        });
-
-        $('portalDialogue').addEventListener('click', () => {
-            const quotes = getQuotes(activeHero);
-            quoteIndex = (quoteIndex + 1) % quotes.length;
-            $('pdLine').textContent = `「${quotes[quoteIndex]}」`;
-        });
-
-        loadLiveOrderStatus();
-    }
-
-    document.addEventListener('DOMContentLoaded', init);
-})();
-</script>
+<script src="./src/config.js?v=20261209"></script>
+<script src="./src/gensokyo.js?v=20261209"></script>
+<script src="./src/portal.js?v=20261209"></script>
 </body>
 </html>

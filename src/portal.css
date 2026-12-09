@@ -1,0 +1,679 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 1. Kizumi 风格全幅 Hero Banner + 4 层 SVG 波浪过渡 */
+.k-hero {
+    position: relative;
+    z-index: 1;
+    min-height: 440px;
+    height: 58vh;
+    max-height: 600px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: #141219;
+}
+
+.k-hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.k-hero-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    display: block;
+    transform: scale(1.07);
+    opacity: 0;
+    transition: transform 1.2s var(--k-ease), opacity 0.6s ease;
+}
+
+.k-hero-bg.is-loaded img {
+    transform: scale(1);
+    opacity: 1;
+}
+
+/* 保证白色前景文案在任何立绘明暗下都能清晰阅读 */
+.k-hero-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(12, 11, 16, 0.78) 0%, rgba(12, 11, 16, 0.48) 52%, rgba(12, 11, 16, 0.28) 100%),
+        linear-gradient(to top, rgba(12, 11, 16, 0.56) 0%, transparent 45%);
+}
+
+.k-hero-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 76px max(20px, env(safe-area-inset-left)) 68px;
+    padding-right: max(20px, env(safe-area-inset-right));
+}
+
+.k-hero-copy {
+    max-width: 600px;
+    color: #ffffff;
+}
+
+.k-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.kicker-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+}
+
+.k-hero .jp-seal {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.45);
+    background: rgba(var(--accent-rgb), 0.35);
+}
+
+.k-hero-title {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: clamp(2rem, 4.3vw, 3.1rem);
+    font-weight: 900;
+    line-height: 1.18;
+    letter-spacing: 2px;
+    color: #ffffff;
+    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.38);
+    margin-bottom: 18px;
+}
+
+.live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: rgba(15, 16, 18, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(10px);
+    margin-bottom: 18px;
+    transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.live-pill:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.55);
+    background: rgba(15, 16, 18, 0.72);
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #a1a1aa;
+    flex-shrink: 0;
+}
+.live-pill[data-state="open"] .live-dot {
+    background: #22c55e;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+}
+.live-pill[data-state="closed"] .live-dot {
+    background: #f43f5e;
+    box-shadow: 0 0 10px rgba(244, 63, 94, 0.8);
+}
+
+.k-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.k-hero .k-btn-ghost-hero {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(8px);
+}
+.k-hero .k-btn-ghost-hero:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: #ffffff;
+}
+
+/* 4 层视差波浪 */
+.k-hero-waves {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    z-index: 3;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.k-hero-waves svg {
+    display: block;
+    width: 100%;
+    height: 68px;
+}
+
+.k-wave-parallax > use {
+    fill: var(--k-bg);
+    animation: k-wave-move 24s cubic-bezier(.55, .5, .45, .5) infinite;
+    transition: fill 0.3s ease;
+}
+.k-wave-parallax > use:nth-child(1) { animation-delay: -2s; animation-duration: 7s; opacity: 0.45; }
+.k-wave-parallax > use:nth-child(2) { animation-delay: -3s; animation-duration: 10s; opacity: 0.65; }
+.k-wave-parallax > use:nth-child(3) { animation-delay: -4s; animation-duration: 13s; opacity: 0.82; }
+.k-wave-parallax > use:nth-child(4) { animation-delay: -5s; animation-duration: 20s; opacity: 1; }
+
+@keyframes k-wave-move {
+    0% { transform: translate3d(-90px, 0, 0); }
+    100% { transform: translate3d(85px, 0, 0); }
+}
+
+/* 2. 主内容区（Kizumi 左主栏 + 右侧栏） */
+.portal-main {
+    position: relative;
+    z-index: 1;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 26px max(18px, env(safe-area-inset-left)) 54px;
+    padding-right: max(18px, env(safe-area-inset-right));
+}
+
+.portal-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+}
+
+.portal-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 26px;
+    align-items: start;
+}
+
+/* 左主栏：水平图文轻漫画卡片 */
+.portal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.portal-entry {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 20px;
+    padding: 16px;
+    align-items: center;
+}
+
+.portal-thumb {
+    position: relative;
+    height: 158px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--k-line);
+    background: var(--k-surface-2);
+}
+
+.portal-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    display: block;
+    transition: transform 0.45s var(--k-ease);
+}
+
+.portal-entry:hover .portal-thumb img {
+    transform: scale(1.06);
+}
+
+.portal-seal-pos {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(6px);
+}
+html[data-theme="dark"] .portal-seal-pos {
+    background: rgba(23, 24, 28, 0.86);
+}
+
+.portal-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.portal-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.portal-title {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: var(--k-ink);
+    letter-spacing: 0.8px;
+}
+
+.portal-desc {
+    font-size: 0.85rem;
+    color: var(--k-ink-2);
+    line-height: 1.68;
+}
+
+.portal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--k-line);
+    font-size: 0.76rem;
+    color: var(--k-ink-3);
+}
+
+.portal-enter {
+    font-weight: 700;
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.25s var(--k-bounce);
+}
+
+.portal-entry:hover .portal-enter {
+    transform: translateX(4px);
+}
+
+/* 右侧栏（粘性） */
+.portal-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    position: sticky;
+    top: 82px;
+}
+
+.aside-card {
+    padding: 28px 18px 18px;
+}
+
+.mascot-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+/* Kizumi .profile-avatar 旋转饰框 */
+.mascot-avatar-wrap {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    z-index: 1;
+}
+
+.mascot-avatar-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--accent);
+    transform: rotate(45deg);
+    z-index: -1;
+    transition: transform 0.45s var(--k-ease);
+}
+
+.aside-card:hover .mascot-avatar-wrap::after {
+    transform: rotate(90deg);
+}
+
+.mascot-avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 20%;
+    padding: 4px;
+    background: var(--k-surface);
+    border: 1.5px solid var(--k-line-strong);
+    display: block;
+}
+
+.mascot-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.mascot-name {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--k-ink);
+}
+
+.mascot-sub {
+    font-size: 0.74rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+/* 5 角色缩略图选择器 */
+.gallery-mini {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 12px;
+}
+
+.gal-thumb {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1.5px solid var(--k-line);
+    background: var(--k-surface-2);
+    opacity: 0.68;
+    transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gal-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    display: block;
+}
+
+.gal-thumb:hover {
+    opacity: 0.95;
+    transform: translateY(-2px);
+}
+
+.gal-thumb[aria-pressed="true"] {
+    opacity: 1;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft), 2px 2px 0 0 var(--k-hard);
+}
+
+/* 对话气泡（参考 Kizumi .comment-content 小三角气泡） */
+.portal-dialogue {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    text-align: left;
+    transition: transform 0.25s var(--k-bounce), box-shadow 0.2s ease;
+}
+
+.portal-dialogue:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+}
+
+.pd-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 22%;
+    border: 1.5px solid var(--accent);
+    flex-shrink: 0;
+}
+
+.pd-body { flex: 1; min-width: 0; }
+.pd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 3px;
+}
+.pd-name {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+.pd-hint {
+    font-size: 0.66rem;
+    color: var(--k-ink-3);
+}
+.pd-line {
+    font-size: 0.79rem;
+    color: var(--k-ink);
+    line-height: 1.55;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.pd-line.is-swapping {
+    opacity: 0;
+    transform: translateY(3px);
+}
+
+/* 侧栏 205 状态小统计卡与动态看板 */
+.side-card-head-action {
+    position: absolute;
+    top: -12px;
+    right: 16px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--k-surface);
+    border: 1.5px solid var(--k-line-strong);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--k-ink-2);
+    box-shadow: 2px 2px 0 0 var(--k-hard);
+    transition: transform 0.24s var(--k-bounce), color 0.16s ease, border-color 0.16s ease;
+}
+.side-card-head-action:hover {
+    color: var(--accent);
+    border-color: var(--accent-border);
+    transform: translate(-1px, -1px);
+}
+.side-card-head-action.is-spinning .refresh-ic {
+    display: inline-block;
+    animation: k-spin 0.65s linear infinite;
+}
+@keyframes k-spin { to { transform: rotate(360deg); } }
+
+.side-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.side-stat-val {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--k-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    margin-bottom: 3px;
+}
+
+.side-stat-val.is-accent {
+    color: var(--accent);
+}
+
+.side-stat-lbl {
+    font-size: 0.7rem;
+    color: var(--k-ink-3);
+    font-weight: 600;
+}
+
+.side-progress-box {
+    margin-top: 12px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+}
+.side-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--k-ink-2);
+    margin-bottom: 7px;
+    font-variant-numeric: tabular-nums;
+}
+.side-progress-meta b {
+    color: var(--accent);
+    font-weight: 700;
+}
+.side-progress-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--k-line);
+    overflow: hidden;
+}
+.side-progress-fill {
+    display: block;
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    transition: width 0.4s var(--k-ease);
+}
+
+.side-dish-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+.side-dish-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px 3px 6px;
+    border-radius: 999px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--k-ink);
+}
+.side-dish-chip .dish-ic {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    font-size: 14px;
+    background: var(--k-tint-soft);
+}
+.side-dish-chip .dish-cnt {
+    color: var(--accent);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.side-feed-hint {
+    margin-top: 9px;
+    font-size: 0.72rem;
+    color: var(--k-ink-3);
+    line-height: 1.5;
+}
+.side-feed-hint a {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.portal-footer {
+    position: relative;
+    z-index: 1;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 18px 18px 34px;
+    border-top: 1px dashed var(--k-line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: var(--k-ink-3);
+}
+
+@media (max-width: 940px) {
+    .portal-layout {
+        grid-template-columns: 1fr;
+    }
+    .portal-aside {
+        position: static;
+    }
+}
+
+@media (max-width: 680px) {
+    .k-hero {
+        min-height: 410px;
+        height: auto;
+    }
+    .k-hero-inner {
+        padding-top: 116px;
+        padding-bottom: 72px;
+    }
+    .k-hero-waves svg {
+        height: 46px;
+    }
+    .portal-entry {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    .portal-thumb {
+        height: 170px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .k-wave-parallax > use,
+    .k-hero-bg img {
+        animation: none !important;
+        transition: none !important;
+    }
+}

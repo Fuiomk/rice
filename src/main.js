@@ -7,6 +7,9 @@
 
 /* ---------- 1. 配置与常量 ---------- */
 const SHARED = window.RICE_CONFIG || {};
+const UTILS = window.RICE_UTILS || {};
+const DEMO = window.RICE_DEMO || { enabled: false };
+
 const CONFIG = {
     API_URL: SHARED.API_URL || 'https://api.yukiom.us.ci/',
     REFRESH_INTERVAL: SHARED.REFRESH_INTERVAL || 15000,
@@ -29,7 +32,7 @@ const MENU = SHARED.MENU || [
     { name: '混沌',   price: 6, icon: 'wonton',         kind: 'soup' },
 ];
 
-const KIND_TABS = [
+const KIND_TABS = SHARED.KIND_TABS || [
     { id: 'all',      label: '全部' },
     { id: 'rice',     label: '米饭' },
     { id: 'soup',     label: '汤面' },
@@ -54,6 +57,7 @@ const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => HTML_ESC[c]);
 
 function replay(el, cls) {
+    if (!el) return;
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
@@ -65,7 +69,7 @@ function tap(ms = 8) {
 }
 
 const icon = (name, cls = '') =>
-    `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 const foodIcon = (item) =>
     `<svg class="ic ic-food" viewBox="0 0 48 48" aria-hidden="true"><use href="#f-${item.icon}"/>` +
@@ -85,12 +89,59 @@ const me = {
 function getDeviceToken() {
     let t = store.get('deviceToken');
     if (!t) {
-        t = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        t = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : (Math.random().toString(36).slice(2) + Date.now().toString(36));
         store.set('deviceToken', t);
     }
     return t;
 }
 const deviceToken = getDeviceToken();
+
+function normalizeOrders(raw) {
+    if (UTILS.normalizeOrders) return UTILS.normalizeOrders(raw);
+    if (!Array.isArray(raw)) return [];
+    return raw
+        .filter(Boolean)
+        .map((o) => ({
+            name: String(o.name ?? '').trim(),
+            food: String(o.food ?? '').trim(),
+            price: Number(o.price) || 0,
+            time: Number(o.time) || 0,
+        }))
+        .filter((o) => o.name && o.food);
+}
+
+function formatWindows(schedule) {
+    if (UTILS.formatScheduleWindows) return UTILS.formatScheduleWindows(schedule);
+    if (Array.isArray(schedule?.windows) && schedule.windows.length) {
+        return schedule.windows.map((w) => `${w.start}–${w.end}`).join(' / ');
+    }
+    return `${schedule?.openTime || '06:00'}–${schedule?.closeTime || '10:30'}`;
+}
+
+function copyToClipboard(text, okMsg) {
+    const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;left:-9999px;';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            const ok = document.execCommand('copy');
+            showToast(ok ? okMsg : '复制失败', ok ? 'ok' : 'error');
+        } catch (_) {
+            showToast('复制失败', 'error');
+        }
+        ta.remove();
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(fallback);
+    } else {
+        fallback();
+    }
+}
 
 /* ---------- 3. 状态 ---------- */
 const state = {
@@ -116,7 +167,7 @@ function foodCounts() {
 }
 
 const ordersSignature = (orders) =>
-    orders.map((o) => `${o.name}|${o.food}|${o.price}`).sort().join(';');
+    orders.map((o) => `${o.name}|${o.food}|${o.price}|${o.time || 0}`).sort().join(';');
 
 function formatTime(ts) {
     return ts ? hhmm(new Date(ts)) : '未知';
@@ -124,6 +175,9 @@ function formatTime(ts) {
 
 /* ---------- 4. 网络接口 ---------- */
 async function fetchWithTimeout(url, options = {}, ms = 10000) {
+    if (DEMO.enabled && typeof DEMO.fetch === 'function') {
+        return DEMO.fetch(url, options);
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ms);
     try {
@@ -137,7 +191,7 @@ async function fetchOrders() {
     try {
         const res = await fetchWithTimeout(CONFIG.API_URL);
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const orders = await res.json();
+        const orders = normalizeOrders(await res.json());
 
         let schedule = null;
         const raw = res.headers.get('X-Rice-Schedule');
@@ -165,7 +219,10 @@ async function sendOrder(method, body, fallbackMsg) {
     }
     if (res.ok) return;
     let msg = fallbackMsg;
-    try { msg = (await res.json()).error || msg; } catch (_) { /* 忽略非 JSON 响应 */ }
+    try {
+        const payload = await res.json();
+        msg = payload.error || payload.message || msg;
+    } catch (_) { /* 忽略非 JSON 响应 */ }
     throw new Error(msg);
 }
 
@@ -238,7 +295,7 @@ function renderKindTabs() {
     wrap.innerHTML = KIND_TABS.map((t) => {
         const cnt = t.id === 'all' ? MENU.length : (countByKind.get(t.id) || 0);
         const selected = state.activeKind === t.id;
-        return `<button type="button" class="kind-tab" role="tab" data-kind="${t.id}" aria-selected="${selected}">
+        return `<button type="button" class="kind-tab" role="tab" data-kind="${t.id}" aria-selected="${selected}" tabindex="${selected ? '0' : '-1'}">
             <span>${t.label}</span><span class="kind-tab-count">${cnt}</span>
         </button>`;
     }).join('');
@@ -246,7 +303,9 @@ function renderKindTabs() {
 
 function applyKindFilter() {
     $('kindTabs')?.querySelectorAll('.kind-tab').forEach((btn) => {
-        btn.setAttribute('aria-selected', String(btn.dataset.kind === state.activeKind));
+        const active = btn.dataset.kind === state.activeKind;
+        btn.setAttribute('aria-selected', String(active));
+        btn.setAttribute('tabindex', active ? '0' : '-1');
     });
     $('foodGrid').querySelectorAll('.food-item').forEach((el) => {
         const show = state.activeKind === 'all' || el.dataset.kind === state.activeKind;
@@ -254,10 +313,13 @@ function applyKindFilter() {
     });
 }
 
-function setActiveKind(kind) {
+function setActiveKind(kind, focusTab = false) {
     if (state.activeKind === kind) return;
     state.activeKind = kind;
     applyKindFilter();
+    if (focusTab) {
+        $('kindTabs')?.querySelector(`.kind-tab[data-kind="${kind}"]`)?.focus();
+    }
     tap(6);
 }
 
@@ -271,6 +333,7 @@ function renderFoodGrid() {
                 <span class="food-icon" aria-hidden="true">${foodIcon(m)}</span>
                 <span class="food-name">${esc(m.name)}</span>
                 <span class="food-price">¥${m.price}</span>
+                <span class="food-last" aria-hidden="true"></span>
             </button>
         `).join('');
         applyKindFilter();
@@ -281,12 +344,21 @@ function renderFoodGrid() {
 
 function updateFoodCounts() {
     const counts = foodCounts();
+    const lastFood = store.get('lastOrderedFood');
+    const showLastHint = !me.name && !!lastFood;
+
     $('foodGrid').querySelectorAll('.food-item').forEach((el) => {
         const name = MENU[Number(el.dataset.idx)].name;
         const n = counts.get(name) || 0;
         const badge = el.querySelector('.food-count');
         const next = n > 0 ? `×${n}` : '';
         if (badge.textContent !== next) badge.textContent = next;
+
+        const lastEl = el.querySelector('.food-last');
+        if (lastEl) {
+            const nextLast = showLastHint && name === lastFood ? '上次' : '';
+            if (lastEl.textContent !== nextLast) lastEl.textContent = nextLast;
+        }
     });
 }
 
@@ -302,9 +374,8 @@ function syncFoodSelection() {
 function selectFood(i) {
     if (me.name) return showToast('已经点过餐啦，想改请先撤销订单', 'hint');
     if (isClosed()) return showToast(state.schedule.message || '当前不在点单时间内', 'error');
-    if (state.selectedFoodIdx === i) return;
-
-    state.selectedFoodIdx = i;
+    // 再次点击同一道菜支持取消选中
+    state.selectedFoodIdx = state.selectedFoodIdx === i ? null : i;
     syncFoodSelection();
     tap(8);
 }
@@ -324,7 +395,8 @@ function randomPickFood() {
         pick = pool[(pool.indexOf(pick) + 1) % pool.length];
     }
 
-    selectFood(pick);
+    state.selectedFoodIdx = pick;
+    syncFoodSelection();
     showToast(`抽中「${MENU[pick].name}」¥${MENU[pick].price}`, 'hint');
 
     if (!reducedMotion()) {
@@ -390,8 +462,7 @@ function selectName(name) {
     if (isClosed()) return showToast(state.schedule.message || '当前不在点单时间内', 'error');
     const taken = state.orders.find((o) => o.name === name);
     if (taken) return showToast(`${name} 已经点了 ${taken.food}，换一个名字吧`, 'hint');
-    if (state.selectedName === name) return;
-    state.selectedName = name;
+    state.selectedName = state.selectedName === name ? null : name;
     tap(8);
     renderNameGrid();
 }
@@ -451,7 +522,7 @@ function updateOrderDock() {
     }
 }
 
-/* ---------- 8. 汇总与点单记录 ---------- */
+/* ---------- 8. 汇总、未点催单与点单记录 ---------- */
 function buildFoodSummary() {
     const map = new Map();
     const orderIdx = MENU.map((m) => m.name);
@@ -508,11 +579,52 @@ function renderSummary() {
            </div>`;
 }
 
+function getMissingNames() {
+    const ordered = new Set(state.orders.map((o) => o.name));
+    return CONFIG.NAMES.filter((n) => !ordered.has(n));
+}
+
+function renderMissingStrip() {
+    const strip = $('missingStrip');
+    if (!strip) return;
+
+    if (!state.orders.length) {
+        strip.hidden = true;
+        strip.classList.remove('is-complete');
+        return;
+    }
+
+    const missing = getMissingNames();
+    strip.hidden = false;
+
+    if (!missing.length) {
+        strip.classList.add('is-complete');
+        strip.innerHTML = `<span class="missing-text">🎉 205 寝室 ${CONFIG.NAMES.length} 人已全部点齐！</span>`;
+        return;
+    }
+
+    strip.classList.remove('is-complete');
+    strip.innerHTML = `
+        <span class="missing-text">未点（${missing.length}人）：<b>${esc(missing.join('、'))}</b></span>
+        <button type="button" class="btn-nudge" id="copyMissingBtn" title="复制未点名单发群里催单">
+            ${icon('bell')}<span>催单</span>
+        </button>`;
+}
+
+function copyMissingText() {
+    const missing = getMissingNames();
+    if (!missing.length) return showToast('大家全都点齐啦', 'hint');
+    const text = `🍚 还没点饭的：${missing.join('、')}（共 ${missing.length} 人）`;
+    copyToClipboard(text, '已复制催单文案');
+}
+
 function renderOrderList() {
     const list = $('orderDetailList');
     if ($('recordsCount')) {
         $('recordsCount').textContent = `${state.orders.length} 人`;
     }
+
+    renderMissingStrip();
 
     if (!state.orders.length) {
         list.innerHTML = `<div class="empty-state">
@@ -553,8 +665,14 @@ function refreshUI() {
 
 /* ---------- 9. 时段控制与同步状态 ---------- */
 function updateSyncStatus(ok) {
-    $('statusBar').dataset.state = ok ? 'ok' : 'error';
-    $('syncText').textContent = ok ? `同步 ${hhmm(new Date())}` : '离线';
+    const bar = $('statusBar');
+    if (DEMO.enabled) {
+        bar.dataset.state = 'demo';
+        $('syncText').textContent = `演示沙盒 · ${hhmm(new Date())}`;
+        return;
+    }
+    bar.dataset.state = ok ? 'ok' : 'error';
+    $('syncText').textContent = ok ? `同步 ${hhmm(new Date())}` : '离线 · 点此重试';
 }
 
 function untilText(ts) {
@@ -565,12 +683,29 @@ function untilText(ts) {
     return m ? `约 ${h} 小时 ${m} 分钟后` : `约 ${h} 小时后`;
 }
 
+function renderScheduleBannerContent() {
+    const schedule = state.schedule;
+    const banner = $('scheduleBanner');
+    if (!schedule || !schedule.enabled || !banner) return;
+
+    const open = !!schedule.open;
+    const winStr = formatWindows(schedule);
+    const range = `<b>${esc(winStr)}</b>`;
+    const next = schedule.nextChangeAt ? ` · ${untilText(schedule.nextChangeAt)}${open ? '截止' : '开放'}` : '';
+    banner.innerHTML = `<span class="sb-icon" aria-hidden="true">${icon(open ? 'clock' : 'moon')}</span>
+        <div class="sb-text">
+            <span class="sb-title">${open ? '点单开放中' : esc(schedule.message || '当前不在点单时间内')}</span>
+            <span class="sb-sub">时段 ${range}${next}</span>
+        </div>`;
+}
+
 function applySchedule(schedule) {
     if (!schedule) return;
 
     const prev = state.schedule;
-    const changed = !prev || prev.open !== schedule.open
-        || prev.openTime !== schedule.openTime || prev.closeTime !== schedule.closeTime;
+    const prevWin = prev ? formatWindows(prev) : '';
+    const nextWin = formatWindows(schedule);
+    const changed = !prev || prev.open !== schedule.open || prevWin !== nextWin;
     state.schedule = schedule;
 
     const banner = $('scheduleBanner');
@@ -586,13 +721,7 @@ function applySchedule(schedule) {
         banner.classList.toggle('is-closed', !open);
         grid.classList.toggle('is-closed', !open);
 
-        const range = `<b>${esc(schedule.openTime)} – ${esc(schedule.closeTime)}</b>`;
-        const next = schedule.nextChangeAt ? ` · ${untilText(schedule.nextChangeAt)}${open ? '截止' : '开放'}` : '';
-        banner.innerHTML = `<span class="sb-icon" aria-hidden="true">${icon(open ? 'clock' : 'moon')}</span>
-            <div class="sb-text">
-                <span class="sb-title">${open ? '点单开放中' : esc(schedule.message || '当前不在点单时间内')}</span>
-                <span class="sb-sub">时段 ${range}${next}</span>
-            </div>`;
+        renderScheduleBannerContent();
 
         if (!open && state.selectedFoodIdx !== null) {
             state.selectedFoodIdx = null;
@@ -601,7 +730,7 @@ function applySchedule(schedule) {
     }
 
     updateOrderDock();
-    if (changed) tap(6);
+    if (changed && !state.firstLoad) tap(6);
 }
 
 /* ---------- 10. 核心流程 ---------- */
@@ -617,12 +746,15 @@ function checkDeviceLock() {
     return false;
 }
 
-async function fetchData() {
+async function fetchData(manual = false) {
+    if (state.polling) return;
     state.polling = true;
+    if (manual) $('syncText').textContent = '同步中…';
     try {
         const result = await fetchOrders();
         if (result === null) {
             updateSyncStatus(false);
+            if (manual) showToast('连接后端失败，请检查网络', 'error');
             return;
         }
 
@@ -651,11 +783,14 @@ async function fetchData() {
             if (!state.firstLoad) notifyNewOrders(prevNames, state.orders);
             state.prevOrders = [...state.orders];
         } else if (unlocked) {
+            refreshUI();
+            updateFoodCounts();
             updateOrderDock();
         }
 
         renderNameGrid();
         updateSyncStatus(true);
+        if (manual) tap(6);
         state.firstLoad = false;
     } finally {
         state.polling = false;
@@ -688,11 +823,13 @@ async function submitOrder() {
         showToast(`点餐成功：${name} · ${food.name}`);
         me.name = name;
         store.set('lastUsedName', name);
+        store.set('lastOrderedFood', food.name);
         await fetchData();
     } catch (e) {
         showToast(e.message || '提交失败', 'error');
     } finally {
         state.submitting = false;
+        updateFoodCounts();
         updateOrderDock();
     }
 }
@@ -709,6 +846,7 @@ async function cancelPersonalOrder(name) {
             state.selectedFoodIdx = null;
             state.selectedName = null;
             syncFoodSelection();
+            updateFoodCounts();
             renderNameGrid();
         }
         await fetchData();
@@ -731,22 +869,12 @@ function copySummaryText() {
     [...state.orders].sort((a, b) => (b.time || 0) - (a.time || 0))
         .forEach((o) => { text += `  ${o.name} → ${o.food}\n`; });
 
-    const fallback = () => {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.cssText = 'position:fixed;left:-9999px;';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); showToast('已复制汇总文本'); }
-        catch (_) { showToast('复制失败', 'error'); }
-        ta.remove();
-    };
-
-    if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(() => showToast('已复制汇总文本')).catch(fallback);
-    } else {
-        fallback();
+    const missing = getMissingNames();
+    if (missing.length) {
+        text += `\n未点（${missing.length}人）：${missing.join('、')}\n`;
     }
+
+    copyToClipboard(text, '已复制汇总文本');
 }
 
 /* ---------- 11. 主题模式（浅色 / 深色 / 自动）与角色强调色 ---------- */
@@ -831,11 +959,22 @@ function initCharTheme() {
     });
 }
 
+function propagateDemoLinks() {
+    if (!DEMO.enabled) return;
+    document.querySelectorAll('a[href$=".html"]').forEach((a) => {
+        const href = a.getAttribute('href');
+        if (href && !href.includes('demo=1')) {
+            a.setAttribute('href', `${href}?demo=1`);
+        }
+    });
+}
+
 /* ---------- 12. 初始化 ---------- */
 function init() {
     initModal();
     initThemeMode();
     initCharTheme();
+    propagateDemoLinks();
     renderKindTabs();
     renderFoodGrid();
     renderNameGrid();
@@ -843,10 +982,24 @@ function init() {
     $('submitBtn').addEventListener('click', handlePrimaryAction);
     $('copyBtn').addEventListener('click', copySummaryText);
     $('randomBtn').addEventListener('click', randomPickFood);
+    $('statusBar')?.addEventListener('click', () => fetchData(true));
 
     $('kindTabs')?.addEventListener('click', (e) => {
         const tab = e.target.closest('.kind-tab');
         if (tab) setActiveKind(tab.dataset.kind);
+    });
+
+    $('kindTabs')?.addEventListener('keydown', (e) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        const idx = KIND_TABS.findIndex((t) => t.id === state.activeKind);
+        if (idx < 0) return;
+        let next = idx;
+        if (e.key === 'ArrowRight') next = (idx + 1) % KIND_TABS.length;
+        else if (e.key === 'ArrowLeft') next = (idx - 1 + KIND_TABS.length) % KIND_TABS.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = KIND_TABS.length - 1;
+        e.preventDefault();
+        setActiveKind(KIND_TABS[next].id, true);
     });
 
     $('foodGrid').addEventListener('click', (e) => {
@@ -859,9 +1012,26 @@ function init() {
         if (btn) selectName(btn.dataset.name);
     });
 
+    $('missingStrip')?.addEventListener('click', (e) => {
+        if (e.target.closest('#copyMissingBtn')) copyMissingText();
+    });
+
     $('orderDetailList').addEventListener('click', (e) => {
         const btn = e.target.closest('.btn-delete');
         if (btn) cancelPersonalOrder(btn.dataset.name);
+    });
+
+    window.addEventListener('online', () => fetchData(true));
+    window.addEventListener('offline', () => updateSyncStatus(false));
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'riceThemeMode') applyThemeMode(e.newValue);
+        else if (e.key === 'charTheme' && CHAR_THEMES[e.newValue]) applyCharTheme(e.newValue);
+        else if (e.key === 'myOrderName') {
+            updateFoodCounts();
+            renderNameGrid();
+            refreshUI();
+        }
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -870,6 +1040,11 @@ function init() {
     setInterval(() => {
         if (!document.hidden && !state.polling) fetchData();
     }, CONFIG.REFRESH_INTERVAL);
+    setInterval(() => {
+        if (!document.hidden && state.schedule && state.schedule.enabled) {
+            renderScheduleBannerContent();
+        }
+    }, 30000);
 
     fetchData();
 }
