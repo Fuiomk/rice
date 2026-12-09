@@ -211,7 +211,12 @@ a{color:inherit;text-decoration:none}
 .primary:hover{background:rgba(var(--accent-rgb),.36);box-shadow:0 0 26px rgba(var(--accent-rgb),.28)}
 .primary:active{transform:scale(.97)}
 .ghost-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
   border:1px solid #ffffff20;background:#ffffff08;color:#d6cde0;
   border-radius:999px;padding:10px 18px;cursor:pointer;font-weight:600;font-size:12px;
 }
 .ghost-btn:hover{border-color:rgba(var(--accent-rgb),.55);color:#fff}
+.hud-icons{display:inline-flex;align-items:center;gap:2px;font-size:14px}
+.portal-chip{gap:5px}
+.portal-chip .gi{font-size:13px}
+.m-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px}

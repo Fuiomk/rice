@@ -26,8 +26,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./gensokyo.css?v=20261209">
-    <link rel="stylesheet" href="./admin.css?v=20261209">
+    <link rel="stylesheet" href="./gensokyo.css?v=20261209-ic2">
+    <link rel="stylesheet" href="./admin.css?v=20261209-ic2">
 </head>
 <body class="k-surface">
 
@@ -86,10 +86,7 @@
         <div class="pwd-wrap">
             <input type="password" id="pwdInput" placeholder="输入管理员密码..." autocomplete="current-password">
             <button type="button" class="pwd-toggle" id="pwdToggleBtn" title="显示密码" aria-label="显示或隐藏密码" aria-pressed="false">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                </svg>
+                <span data-icon="eye" aria-hidden="true"></span>
             </button>
         </div>
         <p class="tiny-hint" id="demoLoginHint" hidden style="margin: -4px 0 12px;">当前为演示沙盒，输入 <b>123</b> 或 <b>demo</b> 即可体验完整后台</p>
@@ -111,9 +108,11 @@
         <div class="header-actions">
             <span class="sync-chip" id="adminSyncChip" data-state="ok">同步中…</span>
             <button type="button" class="logout-link refresh-link" id="adminRefreshBtn" title="立即刷新全部数据">
-                <span class="refresh-spin" aria-hidden="true">↻</span>刷新
+                <span class="refresh-spin" data-icon="refresh" aria-hidden="true"></span>刷新
             </button>
-            <button type="button" class="logout-link" onclick="logout()">退出结界</button>
+            <button type="button" class="logout-link" onclick="logout()">
+                <span data-icon="logout" aria-hidden="true"></span>退出结界
+            </button>
         </div>
     </div>
 
@@ -134,16 +133,17 @@
         <div class="k-card-tab"><span class="k-card-tab-dot" aria-hidden="true"></span>报单汇总</div>
         <div class="section-header">
             <div class="section-title">
-                <span class="section-icon purple">👨‍🍳</span>
+                <span class="section-icon purple" data-icon="chef" aria-hidden="true"></span>
                 后厨报单
                 <span class="jp-seal" aria-hidden="true">報単</span>
             </div>
             <div class="copy-btn-group">
                 <button class="btn-copy" type="button" onclick="copyDistributionOrder()" title="复制按菜品归类的寝室分餐名单">
+                    <span data-icon="list-check" aria-hidden="true"></span>
                     复制分餐单
                 </button>
                 <button class="btn-copy" type="button" onclick="copyMerchantOrder()">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span data-icon="copy" aria-hidden="true"></span>
                     复制发给老板
                 </button>
             </div>
@@ -161,7 +161,7 @@
         <div class="k-card-tab"><span class="k-card-tab-dot" aria-hidden="true"></span>快捷补单</div>
         <div class="section-header" style="margin-bottom: 10px;">
             <div class="section-title">
-                <span class="section-icon mint">✍️</span>
+                <span class="section-icon mint" data-icon="edit-note" aria-hidden="true"></span>
                 帮点一下
                 <span class="jp-seal" aria-hidden="true">補単</span>
             </div>
@@ -194,7 +194,7 @@
         <div class="k-card-tab"><span class="k-card-tab-dot" aria-hidden="true"></span>时段结界</div>
         <div class="section-header">
             <div class="section-title">
-                <span class="section-icon mint">⏰</span>
+                <span class="section-icon mint" data-icon="clock" aria-hidden="true"></span>
                 定时设置
                 <span class="jp-seal" aria-hidden="true">結界</span>
             </div>
@@ -257,12 +257,12 @@
         <div class="k-card-tab"><span class="k-card-tab-dot" aria-hidden="true"></span>点单明细</div>
         <div class="section-header">
             <div class="section-title">
-                <span class="section-icon purple">📋</span>
+                <span class="section-icon purple" data-icon="receipt" aria-hidden="true"></span>
                 订单明细
                 <span class="jp-seal" aria-hidden="true">明細</span>
             </div>
             <button class="btn-copy" onclick="exportCSV()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span data-icon="download" aria-hidden="true"></span>
                 导出表格
             </button>
         </div>
@@ -276,10 +276,13 @@
         <div class="k-card-tab"><span class="k-card-tab-dot" aria-hidden="true"></span>催单名单</div>
         <div class="section-header">
             <div class="section-title">
-                <span class="section-icon">📣</span>
+                <span class="section-icon amber" data-icon="megaphone" aria-hidden="true"></span>
                 还没点的人
             </div>
-            <button class="btn-copy" id="copyMissingBtn" type="button">复制催单</button>
+            <button class="btn-copy" id="copyMissingBtn" type="button">
+                <span data-icon="copy" aria-hidden="true"></span>
+                复制催单
+            </button>
         </div>
         <div id="missingBox"></div>
     </div>
@@ -289,7 +292,7 @@
         <div class="k-card-tab"><span class="k-card-tab-dot" aria-hidden="true"></span>账单统计</div>
         <div class="section-header">
             <div class="section-title">
-                <span class="section-icon">📈</span>
+                <span class="section-icon mint" data-icon="chart" aria-hidden="true"></span>
                 近期统计
             </div>
             <select id="statsDays" style="width:auto;padding:7px 32px 7px 12px;font-size:13px;">
@@ -308,7 +311,10 @@
 
     <!-- 危险操作 -->
     <div class="card">
-        <button class="btn btn-danger" onclick="forceClearAll()">⚠️ 清空所有数据</button>
+        <button class="btn btn-danger" onclick="forceClearAll()">
+            <span data-icon="trash" aria-hidden="true"></span>
+            清空所有数据
+        </button>
     </div>
 
 </div>
@@ -317,8 +323,9 @@
     <img src="../img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
-<script src="./config.js?v=20261209"></script>
-<script src="./gensokyo.js?v=20261209"></script>
-<script src="./admin.js?v=20261209"></script>
+<script src="./icons.js?v=20261209-ic2"></script>
+<script src="./config.js?v=20261209-ic2"></script>
+<script src="./gensokyo.js?v=20261209-ic2"></script>
+<script src="./admin.js?v=20261209-ic2"></script>
 </body>
 </html>

@@ -77,16 +77,17 @@ function switchTab(event, tab, focusTabBtn = false) {
     });
 
     // 2. 代码块一键复制
+    const renderBtnIcon = (name) => (window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg(name) : "");
     document.querySelectorAll("[data-copy-code]").forEach((btn) => {
         btn.addEventListener("click", () => {
             const pre = btn.closest(".code-wrap")?.querySelector("pre.code");
             if (!pre) return;
             const raw = pre.textContent || "";
             const done = () => {
-                btn.textContent = "✓ Copied";
+                btn.innerHTML = `${renderBtnIcon("check-circle")}<span>Copied</span>`;
                 btn.classList.add("is-copied");
                 setTimeout(() => {
-                    btn.textContent = "Copy";
+                    btn.innerHTML = `${renderBtnIcon("copy")}<span>Copy</span>`;
                     btn.classList.remove("is-copied");
                 }, 1600);
             };

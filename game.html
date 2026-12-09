@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./src/gensokyo.css?v=20261209">
-<link rel="stylesheet" href="./src/game.css?v=20261209">
+<link rel="stylesheet" href="./src/gensokyo.css?v=20261209-ic2">
+<link rel="stylesheet" href="./src/game.css?v=20261209-ic2">
 </head>
 <body>
 <div id="app">
@@ -26,8 +26,8 @@
             <span class="label">PWR</span><span id="hudPower" class="value accentTxt">1.00</span>
           </div>
           <div class="hudCol">
-            <span class="pink" id="lives">♥♥♥</span>
-            <span class="gold" id="bombs">☆☆☆</span>
+            <span class="pink hud-icons" id="lives" aria-label="残机"></span>
+            <span class="gold hud-icons" id="bombs" aria-label="符卡"></span>
             <span class="cyan" id="graze">GRAZE 000</span>
           </div>
         </div>
@@ -40,11 +40,11 @@
         <div id="mobileHud">
           <div class="m-left">
             <button id="mobilePause" class="m-btn" type="button">PAUSE</button>
-            <button id="mobileMute" class="m-btn" type="button" aria-label="切换音效">🔊</button>
+            <button id="mobileMute" class="m-btn" type="button" aria-label="切换音效"><span data-icon="volume-on" aria-hidden="true"></span></button>
           </div>
           <div class="m-right">
             <button id="mobileFocus" class="m-btn m-focus" type="button">SLOW</button>
-            <button id="mobileBomb" class="m-btn m-bomb" type="button">BOMB ☆</button>
+            <button id="mobileBomb" class="m-btn m-bomb" type="button">BOMB <span data-icon="spell-star" aria-hidden="true"></span></button>
           </div>
         </div>
 
@@ -92,9 +92,9 @@
               <button class="primary" id="startBtn" type="button">开启演舞</button>
             </div>
             <div class="portal-links" style="margin-top:14px;padding-top:11px;border-top:1px solid #ffffff12">
-              <a class="portal-chip" href="./index.html">⛩ 主站</a>
-              <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
-              <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+              <a class="portal-chip" href="./index.html"><span data-icon="torii" aria-hidden="true"></span>主站</a>
+              <a class="portal-chip" href="./src/main.html"><span data-icon="rice-bowl" aria-hidden="true"></span>205点饭</a>
+              <a class="portal-chip" href="./Web/intro.html"><span data-icon="terminal" aria-hidden="true"></span>个人终端</a>
             </div>
           </div>
         </div>
@@ -105,7 +105,7 @@
             <p>按 ESC 或点击继续返回战局。被弹瞬间 10 帧内按 X 可发动「决死结界」。</p>
             <div class="btn-actions">
               <button class="primary" id="resumeBtn" type="button">继续演舞</button>
-              <button class="ghost-btn" id="pauseMuteBtn" type="button">🔊 音效</button>
+              <button class="ghost-btn" id="pauseMuteBtn" type="button"><span data-icon="volume-on" aria-hidden="true"></span><span>音效：开</span></button>
               <button class="ghost-btn" id="pauseMenuBtn" type="button">返回选单</button>
             </div>
           </div>
@@ -129,9 +129,9 @@
       <div class="panel">
         <h2>PORTAL</h2>
         <div class="portal-links">
-          <a class="portal-chip" href="./index.html">⛩ 主站</a>
-          <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
-          <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+          <a class="portal-chip" href="./index.html"><span data-icon="torii" aria-hidden="true"></span>主站</a>
+          <a class="portal-chip" href="./src/main.html"><span data-icon="rice-bowl" aria-hidden="true"></span>205点饭</a>
+          <a class="portal-chip" href="./Web/intro.html"><span data-icon="terminal" aria-hidden="true"></span>个人终端</a>
         </div>
       </div>
       <div class="panel">
@@ -160,7 +160,7 @@
       </div>
       <div class="panel">
         <h2>AUDIO</h2>
-        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center">🔊 音效：开启</button>
+        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center"><span data-icon="volume-on" aria-hidden="true"></span><span>音效：开启</span></button>
         <div class="vol-row">
           <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="75" aria-label="音效音量">
           <span id="volText">75%</span>
@@ -170,7 +170,8 @@
   </div>
 </div>
 
-<script src="./src/gensokyo.js?v=20261209"></script>
-<script src="./src/game.js?v=20261209"></script>
+<script src="./src/icons.js?v=20261209-ic2"></script>
+<script src="./src/gensokyo.js?v=20261209-ic2"></script>
+<script src="./src/game.js?v=20261209-ic2"></script>
 </body>
 </html>

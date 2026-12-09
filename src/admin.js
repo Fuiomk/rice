@@ -142,12 +142,15 @@ function getMenuItem(foodName) {
     return CONFIG.MENU.find(item => item.name === foodName) || null;
 }
 
+function adminIcon(name, cls = '') {
+    return window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg(name, cls) : '';
+}
+
 function renderDishVisual(item, sizeCls = 'cell-food-icon') {
     if (item && UTILS.renderFoodIcon && item.icon) {
         return `<span class="${sizeCls}" data-kind="${escapeHtml(item.kind || 'rice')}" aria-hidden="true">${UTILS.renderFoodIcon(item)}</span>`;
     }
-    const fallback = item ? item.emojiIcon : '🍽️';
-    return `<span class="${sizeCls}" aria-hidden="true">${fallback}</span>`;
+    return `<span class="${sizeCls}" aria-hidden="true">${adminIcon('rice-bowl')}</span>`;
 }
 
 function getOrderTotal(orders = state.orders) {
@@ -207,9 +210,9 @@ function showToast(message, type = 'ok') {
     if (!toast) return;
 
     const level = type === true ? 'error' : (!type ? 'ok' : type);
-    const prefix = level === 'error' ? '⚠️' : (level === 'hint' ? '💡' : '✅');
+    const iconName = level === 'error' ? 'alert' : (level === 'hint' ? 'bulb' : 'check-circle');
 
-    toast.textContent = `${prefix} ${message}`;
+    toast.innerHTML = `<span class="toast-ic" aria-hidden="true">${adminIcon(iconName)}</span><span>${escapeHtml(message)}</span>`;
     toast.classList.toggle('error', level === 'error');
     toast.classList.toggle('hint', level === 'hint');
     toast.classList.add('show');
@@ -460,7 +463,7 @@ function renderWindowRow(win, index) {
         <input type="time" data-role="end" value="${escapeHtml(win.end || '10:30')}"
                aria-label="第 ${index + 1} 个时间段结束时间">
         <button class="wdel" type="button" data-role="del"
-                aria-label="删除第 ${index + 1} 个时间段">✕</button>`;
+                aria-label="删除第 ${index + 1} 个时间段">${adminIcon('close')}</button>`;
     return row;
 }
 
@@ -604,7 +607,7 @@ async function startNewDay() {
         html: '清空当前订单并记为<b>「今天」</b>？<br>通常用于手动开启新一天的点单。',
         confirmText: '开启新一天',
         cancelText: '取消',
-        icon: '🌅'
+        icon: 'sunrise'
     });
     if (!ok) return;
     try {
@@ -622,6 +625,7 @@ async function clearOrdersNow() {
         html: '仅清空当前订单列表，<b>不改变日期记录</b>。<br>确定继续吗？',
         confirmText: '确认清空',
         cancelText: '再想想',
+        icon: 'trash',
         danger: true
     });
     if (!ok) return;
@@ -1068,7 +1072,7 @@ function renderStatsTable() {
 
     if (!s || !s.people || !s.people.length) {
         body.innerHTML = `<tr><td colspan="3"><div class="empty-state">
-            <span class="empty-icon">📈</span><p>这段时间还没有记录</p>
+            <span class="empty-icon" aria-hidden="true">${adminIcon('chart')}</span><p>这段时间还没有记录</p>
         </div></td></tr>`;
         return;
     }
@@ -1104,7 +1108,7 @@ function renderMissing() {
     const missing = getMissingNames();
 
     if (!missing.length) {
-        box.innerHTML = '<div class="miss-none">🎉 所有人都点过了</div>';
+        box.innerHTML = `<div class="miss-none">${adminIcon('celebrate')}<span>所有人都点过了</span></div>`;
         return;
     }
     box.innerHTML = '<div class="miss-list">' +
@@ -1116,7 +1120,7 @@ async function copyMissing() {
     const missing = getMissingNames();
     if (!missing.length) return showToast('所有人都点过了', 'hint');
 
-    const text = `🍚 还没点饭的：${missing.join('、')}（共 ${missing.length} 人）`;
+    const text = `【205点饭】还没点饭的：${missing.join('、')}（共 ${missing.length} 人）`;
     await copyText(text, '已复制，发群里就行');
 }
 
@@ -1171,6 +1175,7 @@ async function forceDeleteOrder(name) {
         html: `确定撤销 <b>${escapeHtml(name)}</b> 的订单${detail}吗？`,
         confirmText: '确认撤销',
         cancelText: '取消',
+        icon: 'trash',
         danger: true
     });
     if (!ok) return;
@@ -1203,6 +1208,7 @@ async function forceClearAll() {
         html: `确认清空当前全部 <b>${state.orders.length} 份</b>订单吗？<br>此操作不可恢复。`,
         confirmText: '确认全部清空',
         cancelText: '取消',
+        icon: 'trash',
         danger: true
     });
     if (!ok) return;
@@ -1255,7 +1261,7 @@ function buildDistributionText() {
         `• ${item.food}（×${item.count}）：${item.people.join('、')}`
     );
     return [
-        `🍚 205 到餐分餐单（共 ${state.orders.length} 份 / ${formatMoney(getOrderTotal())}）`,
+        `【205分餐单】到餐分餐明细（共 ${state.orders.length} 份 / ${formatMoney(getOrderTotal())}）`,
         ...lines
     ].join('\n');
 }
@@ -1354,8 +1360,10 @@ function bindLoginEvents() {
         if (!input) return;
         const show = input.type === 'password';
         input.type = show ? 'text' : 'password';
-        $('pwdToggleBtn').setAttribute('aria-pressed', String(show));
-        $('pwdToggleBtn').title = show ? '隐藏密码' : '显示密码';
+        const btn = $('pwdToggleBtn');
+        btn.setAttribute('aria-pressed', String(show));
+        btn.title = show ? '隐藏密码' : '显示密码';
+        btn.innerHTML = adminIcon(show ? 'eye-off' : 'eye');
         input.focus();
     });
     if (DEMO.enabled && $('demoLoginHint')) {

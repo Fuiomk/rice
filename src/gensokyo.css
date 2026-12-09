@@ -913,6 +913,29 @@ html[data-theme="dark"] [data-kind="dumpling"] {
     width: 1em;
     height: 1em;
 }
+.gi {
+    width: 1.15em;
+    height: 1.15em;
+    display: inline-block;
+    vertical-align: -0.2em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    overflow: visible;
+}
+[data-icon] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    flex-shrink: 0;
+}
+[data-icon] .gi {
+    vertical-align: 0;
+}
 .k-a    { stroke: var(--ic-2); }
 .k-af   { fill: var(--ic-2); fill-opacity: 0.16; stroke: var(--ic-2); }
 .k-as   { fill: var(--ic-2); stroke: none; }

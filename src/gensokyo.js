@@ -337,12 +337,17 @@
             confirmText = '确认',
             cancelText = '取消',
             danger = false,
-            icon = danger ? '⚠' : '✦',
+            icon = danger ? 'alert' : 'ofuda',
         } = {}) {
             const el = ensureModal();
             const box = el.querySelector('.k-modal-box');
             box.classList.toggle('is-danger', !!danger);
-            el.querySelector('#kModalIcon').textContent = icon;
+            const iconEl = el.querySelector('#kModalIcon');
+            if (window.GENSOKYO_ICONS && /^[a-z0-9-]+$/i.test(String(icon))) {
+                iconEl.innerHTML = window.GENSOKYO_ICONS.svg(icon);
+            } else {
+                iconEl.textContent = icon;
+            }
             el.querySelector('#kModalTitle').textContent = title;
             const descEl = el.querySelector('#kModalDesc');
             if (html) descEl.innerHTML = html;

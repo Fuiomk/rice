@@ -86,7 +86,8 @@ API_URL: 'https://你的worker域名/',
 |---|---|
 | `index.html` / `src/portal.css` / `portal.js` | 幻想乡 · 结界之扉门户（含今日 205 实时点单进度、看板娘切换与全站入口） |
 | `game.html` / `src/game.css` / `game.js` | 幻想乡 · 弹幕演舞 STG（支持灵梦/魔理沙/琪露诺/幽幽子四自机、阴阳玉僚机、决死结界与 Web Audio 音效） |
-| `src/config.js` | 前端共用配置、双色矢量餐品 SVG 图标库与可选 `?demo=1` 本地沙盒 |
+| `src/icons.js` | 全站自定义 24×24 双色线框矢量 SVG 图标集（30 枚图标，替代原生 Emoji，联动明暗与角色主题色） |
+| `src/config.js` | 前端共用配置、48×48 双色矢量餐品 SVG 图标库与可选 `?demo=1` 本地沙盒 |
 | `src/gensokyo.css` / `src/gensokyo.js` | 幻想乡和风二次元共用样式、三态明暗/角色主题引擎、自定义弹窗与粒子画布 |
 | `src/main.html` / `main.css` / `main.js` | 同学用的点饭工作台 |
 | `src/admin.html` / `admin.css` / `admin.js` | 后台管理御札控制台 |

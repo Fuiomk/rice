@@ -26,9 +26,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../src/gensokyo.css?v=20261209">
+    <link rel="stylesheet" href="../src/gensokyo.css?v=20261209-ic2">
 
-    <link rel="stylesheet" href="./intro.css?v=20261209">
+    <link rel="stylesheet" href="./intro.css?v=20261209-ic2">
 </head>
 
 <body class="k-surface">
@@ -201,7 +201,7 @@
                     <!-- 1. About Tab -->
                     <div class="tab-content active" id="about" role="tabpanel" aria-labelledby="tab-about">
                         <div class="code-wrap">
-                            <button type="button" class="code-copy-btn" data-copy-code>Copy</button>
+                            <button type="button" class="code-copy-btn" data-copy-code><span data-icon="copy" aria-hidden="true"></span><span>Copy</span></button>
                             <pre class="code"><span class="kw">data class</span> <span class="typ">Developer</span>(
     <span class="kw">val</span> name: String,
     <span class="kw">val</span> age: Int,
@@ -249,7 +249,7 @@
                     <!-- 2. Build Gradle Tab -->
                     <div class="tab-content" id="stack" role="tabpanel" aria-labelledby="tab-stack">
                         <div class="code-wrap">
-                            <button type="button" class="code-copy-btn" data-copy-code>Copy</button>
+                            <button type="button" class="code-copy-btn" data-copy-code><span data-icon="copy" aria-hidden="true"></span><span>Copy</span></button>
                             <pre class="code">plugins {
     kotlin(<span class="str">"multiplatform"</span>) version <span class="str">"2.0.0"</span>
     id(<span class="str">"org.springframework.boot"</span>)
@@ -424,7 +424,7 @@ kotlin {
 
     <footer class="intro-footer">
         <span>fuiomk @ BNE · Kotlin &amp; Terminal Aesthetics</span>
-        <span><a href="../index.html">⛩ 幻想乡门户</a> · <a href="../src/main.html">🍚 205 点饭</a> · <a href="../game.html">✨ 弹幕演舞</a></span>
+        <span class="intro-footer-links"><a href="../index.html"><span data-icon="torii" aria-hidden="true"></span>幻想乡门户</a> · <a href="../src/main.html"><span data-icon="rice-bowl" aria-hidden="true"></span>205 点饭</a> · <a href="../game.html"><span data-icon="danmaku" aria-hidden="true"></span>弹幕演舞</a></span>
     </footer>
 </div> <!-- /page-wrap -->
 
@@ -432,8 +432,9 @@ kotlin {
     <img src="../img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
-<script src="../src/gensokyo.js?v=20261209"></script>
-<script src="./intro.js?v=20261209"></script>
+<script src="../src/icons.js?v=20261209-ic2"></script>
+<script src="../src/gensokyo.js?v=20261209-ic2"></script>
+<script src="./intro.js?v=20261209-ic2"></script>
 
 </body>
 </html>

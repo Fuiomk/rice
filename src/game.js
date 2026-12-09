@@ -213,6 +213,10 @@ function snd(k, vol = 0.36, minGapMs = 36) {
   playFallbackAudio(file, vol);
 }
 
+function gameIcon(name) {
+  return window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg(name) : "";
+}
+
 function syncAudioControls() {
   if (masterGain && audioCtx) {
     masterGain.gain.value = muted ? 0 : masterVol;
@@ -222,10 +226,11 @@ function syncAudioControls() {
   const pMute = document.getElementById("pauseMuteBtn");
   const slider = document.getElementById("volSlider");
   const volText = document.getElementById("volText");
+  const volSvg = gameIcon(muted ? "volume-off" : "volume-on");
 
-  if (muteBtn) muteBtn.textContent = muted ? "🔇 音效：关闭" : "🔊 音效：开启";
-  if (mMute) mMute.textContent = muted ? "🔇" : "🔊";
-  if (pMute) pMute.textContent = muted ? "🔇 音效：关" : "🔊 音效：开";
+  if (muteBtn) muteBtn.innerHTML = `${volSvg}<span>${muted ? "音效：关闭" : "音效：开启"}</span>`;
+  if (mMute) mMute.innerHTML = volSvg;
+  if (pMute) pMute.innerHTML = `${volSvg}<span>${muted ? "音效：关" : "音效：开"}</span>`;
   if (slider) slider.value = String(Math.round(masterVol * 100));
   if (volText) volText.textContent = `${Math.round(masterVol * 100)}%`;
 }
@@ -1780,14 +1785,30 @@ function drawLaser(l) {
 
 function fmt(n) { return String(Math.max(0, Math.floor(n))).padStart(8, "0"); }
 
+let lastLivesKey = "";
+let lastBombsKey = "";
+
 function syncUI() {
   const orbCnt = Math.min(4, Math.max(1, Math.floor(state.power)));
   document.getElementById("score").textContent = fmt(state.score);
   document.getElementById("hi").textContent = fmt(hi);
   document.getElementById("hudPower").textContent = state.power >= 4 ? "MAX" : state.power.toFixed(2);
   const maxHeartSlots = Math.max(3, state.lives);
-  document.getElementById("lives").textContent = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, maxHeartSlots - state.lives));
-  document.getElementById("bombs").textContent = state.bombs > 0 ? "☆".repeat(state.bombs) : "—";
+  const livesKey = `${state.lives}/${maxHeartSlots}`;
+  if (livesKey !== lastLivesKey) {
+    lastLivesKey = livesKey;
+    const filled = Math.max(0, state.lives);
+    const empty = Math.max(0, maxHeartSlots - filled);
+    document.getElementById("lives").innerHTML =
+      gameIcon("heart").repeat(filled) + gameIcon("heart-empty").repeat(empty);
+  }
+  const bombsKey = String(state.bombs);
+  if (bombsKey !== lastBombsKey) {
+    lastBombsKey = bombsKey;
+    document.getElementById("bombs").innerHTML = state.bombs > 0
+      ? gameIcon("spell-star").repeat(state.bombs)
+      : "—";
+  }
   document.getElementById("graze").textContent = "GRAZE " + String(state.grazes).padStart(3, "0");
   document.getElementById("powerText").textContent = `${state.power.toFixed(2)} / 4.00`;
   document.querySelector("#powerBar i").style.width = ((state.power / 4) * 100) + "%";

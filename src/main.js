@@ -599,7 +599,8 @@ function renderMissingStrip() {
 
     if (!missing.length) {
         strip.classList.add('is-complete');
-        strip.innerHTML = `<span class="missing-text">🎉 205 寝室 ${CONFIG.NAMES.length} 人已全部点齐！</span>`;
+        const badge = window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg('celebrate') : icon('check-circle');
+        strip.innerHTML = `<span class="missing-text" style="display:inline-flex;align-items:center;gap:6px;">${badge}<span>205 寝室 ${CONFIG.NAMES.length} 人已全部点齐！</span></span>`;
         return;
     }
 
@@ -614,7 +615,7 @@ function renderMissingStrip() {
 function copyMissingText() {
     const missing = getMissingNames();
     if (!missing.length) return showToast('大家全都点齐啦', 'hint');
-    const text = `🍚 还没点饭的：${missing.join('、')}（共 ${missing.length} 人）`;
+    const text = `【205点饭】还没点饭的：${missing.join('、')}（共 ${missing.length} 人）`;
     copyToClipboard(text, '已复制催单文案');
 }
 

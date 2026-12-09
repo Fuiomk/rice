@@ -182,7 +182,8 @@
             if (!orders.length) {
                 hintEl.innerHTML = `${winText ? winText + ' · ' : ''}今日暂无人点单，<a href="${mainHref}">去抢今日第一单 →</a>`;
             } else if (!missing.length) {
-                hintEl.textContent = '🎉 205 寝室全员已点齐！';
+                const badge = window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg('celebrate') : '';
+                hintEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-weight:700;">${badge}<span>205 寝室全员已点齐！</span></span>`;
             } else {
                 hintEl.textContent = `未点（${missing.length}人）：${missing.join('、')}`;
             }

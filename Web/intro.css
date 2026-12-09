@@ -423,6 +423,9 @@ body {
     top: 12px;
     right: 12px;
     z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     padding: 4px 11px;
     border-radius: 999px;
     border: 1px solid var(--k-line-strong);
@@ -570,7 +573,16 @@ body {
     font-size: 12.5px;
     color: var(--k-ink-3);
 }
+.intro-footer-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
 .intro-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     color: var(--k-ink-2);
     text-decoration: none;
     font-weight: 600;
