@@ -468,7 +468,7 @@ function buildCoreRelic(heroKey, profile) {
 }
 
 function initGensokyo3D() {
-    const heroSection = document.querySelector('.k-hero');
+    const heroSection = document.getElementById('heroStage') || document.querySelector('.stage-hero');
     const host = document.getElementById('hero3dHost');
     if (!heroSection || !host) return;
 
@@ -483,32 +483,34 @@ function initGensokyo3D() {
             powerPreference: 'high-performance',
         });
     } catch (_) {
-        return; // Graceful fallback to static artwork
+        return;
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.2;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x09090d, 0.044);
+
     const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 80);
-    camera.position.set(0, 0.35, 8.6);
+    camera.position.set(0, 0.45, 8.2);
 
     // Lighting
     const ambient = new THREE.AmbientLight(0xffffff, 0.85);
     scene.add(ambient);
 
-    const rimLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.5);
     rimLight.position.set(4, 6, 5);
     scene.add(rimLight);
 
-    const coreLight = new THREE.PointLight(0xf43f5e, 3.6, 14, 1.4);
-    coreLight.position.set(0, 0, 1.2);
+    const coreLight = new THREE.PointLight(0xf43f5e, 3.8, 15, 1.35);
+    coreLight.position.set(0, 0.5, 1.4);
     scene.add(coreLight);
 
-    // Master Relic Stage Group (shifts right on desktop portal, centers in Showcase Mode)
+    // Master Relic Stage Group (monumental upper-center focal point)
     const stageGroup = new THREE.Group();
     scene.add(stageGroup);
 
@@ -516,7 +518,7 @@ function initGensokyo3D() {
     let activeHeroKey = 'flandre';
     let profile = HERO_PROFILES[activeHeroKey];
 
-    const circleGeo = new THREE.PlaneGeometry(5.6, 5.6);
+    const circleGeo = new THREE.PlaneGeometry(5.8, 5.8);
     const circleMat = new THREE.MeshBasicMaterial({
         map: createMagicCircleTexture(profile.seal, profile.primary),
         transparent: true,
@@ -526,7 +528,7 @@ function initGensokyo3D() {
         side: THREE.DoubleSide,
     });
     const magicCircle = new THREE.Mesh(circleGeo, circleMat);
-    magicCircle.position.z = -1.1;
+    magicCircle.position.z = -1.0;
     stageGroup.add(magicCircle);
 
     // 2. Three Counter-Rotating Gyroscopic Energy Rings + Satellite Familiar Orbs
@@ -534,9 +536,9 @@ function initGensokyo3D() {
     stageGroup.add(gyroGroup);
 
     const ringConfigs = [
-        { r: 2.05, tube: 0.022, tiltX: 0.65, tiltY: 0.25, speed: 0.42 },
-        { r: 2.38, tube: 0.016, tiltX: -0.55, tiltY: 0.72, speed: -0.31 },
-        { r: 2.72, tube: 0.012, tiltX: 0.95, tiltY: -0.4, speed: 0.22 },
+        { r: 2.08, tube: 0.022, tiltX: 0.65, tiltY: 0.25, speed: 0.42 },
+        { r: 2.42, tube: 0.015, tiltX: -0.55, tiltY: 0.72, speed: -0.31 },
+        { r: 2.78, tube: 0.011, tiltX: 0.95, tiltY: -0.4, speed: 0.22 },
     ];
     const rings = [];
     const ringMaterials = [];
@@ -552,15 +554,14 @@ function initGensokyo3D() {
             roughness: 0.2,
             metalness: 0.7,
             transparent: true,
-            opacity: 0.82 - idx * 0.12,
+            opacity: 0.8 - idx * 0.12,
         });
         ringMaterials.push(mat);
         const torus = new THREE.Mesh(new THREE.TorusGeometry(cfg.r, cfg.tube, 12, 96), mat);
         pivot.add(torus);
 
-        // Two luminous familiar satellites per ring
         for (let s = 0; s < 2; s++) {
-            const sat = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), orbMat);
+            const sat = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), orbMat);
             const a = s * Math.PI + idx;
             sat.position.set(Math.cos(a) * cfg.r, Math.sin(a) * cfg.r, 0);
             pivot.add(sat);
@@ -584,7 +585,7 @@ function initGensokyo3D() {
         uHighlight: { value: new THREE.Color(profile.secondary) },
         uPulse: { value: 0 },
     };
-    const waveGeo = new THREE.PlaneGeometry(24, 14, 72, 42);
+    const waveGeo = new THREE.PlaneGeometry(26, 16, 76, 46);
     const waveMat = new THREE.ShaderMaterial({
         uniforms: waveUniforms,
         transparent: true,
@@ -599,8 +600,8 @@ function initGensokyo3D() {
             void main() {
                 vec3 p = position;
                 float d = length(p.xy);
-                float w1 = sin(p.x * 0.48 + uTime * 0.95) * cos(p.y * 0.42 - uTime * 0.7) * 0.42;
-                float w2 = sin(d * 1.15 - uTime * 2.2) * (0.14 + uPulse * 0.65);
+                float w1 = sin(p.x * 0.45 + uTime * 0.85) * cos(p.y * 0.4 - uTime * 0.65) * 0.44;
+                float w2 = sin(d * 1.1 - uTime * 2.1) * (0.14 + uPulse * 0.65);
                 p.z += w1 + w2;
                 vElev = p.z;
                 vDist = d;
@@ -613,33 +614,33 @@ function initGensokyo3D() {
             varying float vElev;
             varying float vDist;
             void main() {
-                float fade = smoothstep(11.5, 1.8, vDist);
+                float fade = smoothstep(12.0, 2.0, vDist);
                 vec3 col = mix(uColor, uHighlight, smoothstep(-0.35, 0.55, vElev));
-                float alpha = fade * (0.16 + smoothstep(-0.2, 0.6, vElev) * 0.24);
+                float alpha = fade * (0.14 + smoothstep(-0.2, 0.6, vElev) * 0.22);
                 gl_FragColor = vec4(col, alpha);
             }
         `,
     });
     const horizonWave = new THREE.Mesh(waveGeo, waveMat);
-    horizonWave.rotation.x = -Math.PI * 0.43;
-    horizonWave.position.set(0, -2.65, -2.5);
+    horizonWave.rotation.x = -Math.PI * 0.44;
+    horizonWave.position.set(0, -2.55, -2.2);
     scene.add(horizonWave);
 
-    // 5. Custom GLSL 3D Spirit Stardust & Volumetric Sakura Petals
-    const PARTICLE_COUNT = 1100;
+    // 5. Custom GLSL 3D Spirit Stardust
+    const PARTICLE_COUNT = 1050;
     const pPos = new Float32Array(PARTICLE_COUNT * 3);
     const pScale = new Float32Array(PARTICLE_COUNT);
     const pSeed = new Float32Array(PARTICLE_COUNT);
     const pMix = new Float32Array(PARTICLE_COUNT);
 
     for (let i = 0; i < PARTICLE_COUNT; i++) {
-        const r = 1.6 + Math.pow(Math.random(), 0.72) * 11.5;
+        const r = 1.6 + Math.pow(Math.random(), 0.72) * 12.0;
         const theta = Math.random() * Math.PI * 2;
-        const y = (Math.random() - 0.5) * 9.5;
+        const y = (Math.random() - 0.5) * 10.0;
         pPos[i * 3] = Math.cos(theta) * r;
         pPos[i * 3 + 1] = y;
         pPos[i * 3 + 2] = Math.sin(theta) * r - 1.5;
-        pScale[i] = 0.6 + Math.random() * 2.2;
+        pScale[i] = 0.55 + Math.random() * 2.1;
         pSeed[i] = Math.random() * 100.0;
         pMix[i] = Math.random();
     }
@@ -674,18 +675,18 @@ function initGensokyo3D() {
             varying float vAlpha;
             void main() {
                 vec3 p = position;
-                float angle = uTime * (0.08 + aMix * 0.08) + aSeed * 0.05;
+                float angle = uTime * (0.07 + aMix * 0.07) + aSeed * 0.05;
                 float s = sin(angle);
                 float c = cos(angle);
                 p.xz = mat2(c, -s, s, c) * p.xz;
-                p.y = mod(p.y + 4.8 - uTime * (0.18 + aMix * 0.28) + aSeed, 9.6) - 4.8;
-                p.x += sin(uTime * 0.9 + aSeed) * 0.25 + uPointer.x * 0.35;
-                p.y += uPointer.y * 0.25;
+                p.y = mod(p.y + 5.0 - uTime * (0.16 + aMix * 0.24) + aSeed, 10.0) - 5.0;
+                p.x += sin(uTime * 0.85 + aSeed) * 0.22 + uPointer.x * 0.3;
+                p.y += uPointer.y * 0.22;
 
                 vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
                 gl_Position = projectionMatrix * mvPosition;
-                float twinkle = 0.55 + 0.45 * sin(uTime * 2.4 + aSeed * 3.1);
-                gl_PointSize = aScale * 26.0 * uPixelRatio * (1.0 / -mvPosition.z) * (0.8 + 0.35 * twinkle);
+                float twinkle = 0.55 + 0.45 * sin(uTime * 2.2 + aSeed * 3.1);
+                gl_PointSize = aScale * 24.0 * uPixelRatio * (1.0 / -mvPosition.z) * (0.8 + 0.35 * twinkle);
                 vMix = aMix;
                 vAlpha = twinkle * smoothstep(20.0, 4.0, -mvPosition.z);
             }
@@ -702,8 +703,8 @@ function initGensokyo3D() {
                 float core = smoothstep(0.5, 0.06, d);
                 float halo = pow(1.0 - d * 2.0, 2.2);
                 vec3 col = mix(uColorA, uColorB, vMix);
-                col += vec3(0.35) * smoothstep(0.22, 0.0, d);
-                gl_FragColor = vec4(col, (core * 0.45 + halo * 0.75) * vAlpha);
+                col += vec3(0.32) * smoothstep(0.22, 0.0, d);
+                gl_FragColor = vec4(col, (core * 0.42 + halo * 0.72) * vAlpha);
             }
         `,
     });
@@ -717,11 +718,10 @@ function initGensokyo3D() {
     function triggerBurst(originVec = null) {
         const origin = originVec ? originVec.clone() : stageGroup.position.clone();
 
-        // Expanding glowing shockwave ring
         const shockMat = new THREE.MeshBasicMaterial({
             color: profile.glow,
             transparent: true,
-            opacity: 0.92,
+            opacity: 0.9,
             blending: THREE.AdditiveBlending,
             side: THREE.DoubleSide,
             depthWrite: false,
@@ -731,7 +731,6 @@ function initGensokyo3D() {
         ring.lookAt(camera.position);
         scene.add(ring);
 
-        // Radial spark burst (48 sparks)
         const N = 48;
         const pos = new Float32Array(N * 3);
         const vel = [];
@@ -766,7 +765,6 @@ function initGensokyo3D() {
         morphImpulse = Math.max(morphImpulse, 0.9);
     }
 
-    // Color interpolation targets
     const targetColors = {
         primary: new THREE.Color(profile.primary),
         secondary: new THREE.Color(profile.secondary),
@@ -789,7 +787,6 @@ function initGensokyo3D() {
         targetColors.petalA.setHex(profile.petalA);
         targetColors.petalB.setHex(profile.petalB);
 
-        // Update magic circle texture
         const oldMap = circleMat.map;
         circleMat.map = createMagicCircleTexture(profile.seal, profile.primary);
         circleMat.needsUpdate = true;
@@ -806,29 +803,21 @@ function initGensokyo3D() {
             });
             currentCore = buildCoreRelic(key, profile);
             coreHolder.add(currentCore);
-            morphScale = 0.25;
-            morphImpulse = 1.35;
+            morphScale = 0.28;
+            morphImpulse = 1.3;
             triggerBurst(stageGroup.position);
         }
-
-        // Sync showcase hero dock pills
-        document.querySelectorAll('#showcaseHeroDock [data-showcase-hero]').forEach((btn) => {
-            btn.setAttribute('aria-pressed', String(btn.dataset.showcaseHero === key));
-        });
     }
 
-    // Interactive camera / orbit / showcase state
-    let showcaseMode = false;
+    // Direct 360° inertial drag orbit + subtle cursor parallax on the opening stage
     let pointerX = 0;
     let pointerY = 0;
     let smoothX = 0;
     let smoothY = 0;
     let orbitYaw = 0;
-    let orbitPitch = 0.08;
+    let orbitPitch = 0.06;
     let targetYaw = 0;
-    let targetPitch = 0.08;
-    let targetZoom = 8.6;
-    let currentZoom = 8.6;
+    let targetPitch = 0.06;
     let dragging = false;
     let dragMoved = false;
     let lastClientX = 0;
@@ -844,54 +833,28 @@ function initGensokyo3D() {
         particleUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
 
         const isWide = w >= 820;
-        if (showcaseMode) {
-            stageGroup.position.set(0, 0.1, 0);
-            stageGroup.scale.setScalar(isWide ? 1.15 : 0.88);
-        } else {
-            stageGroup.position.set(isWide ? 2.35 : 0.0, isWide ? 0.1 : 0.25, isWide ? 0 : -1.2);
-            stageGroup.scale.setScalar(isWide ? 0.92 : 0.72);
-        }
+        stageGroup.position.set(0, isWide ? 0.56 : 0.85, 0);
+        stageGroup.scale.setScalar(isWide ? 1.04 : 0.78);
     }
 
-    function setShowcase(on) {
-        showcaseMode = !!on;
-        heroSection.classList.toggle('is-3d-showcase', showcaseMode);
-        document.body.classList.toggle('is-3d-showcase-open', showcaseMode);
-        const toggleBtn = document.getElementById('toggle3dShowcase');
-        if (toggleBtn) toggleBtn.setAttribute('aria-pressed', String(showcaseMode));
-        const dock = document.getElementById('showcaseDock');
-        if (dock) dock.hidden = !showcaseMode;
-
-        targetZoom = showcaseMode ? 7.2 : 8.6;
-        if (!showcaseMode) {
-            targetYaw = 0;
-            targetPitch = 0.08;
-        } else {
-            triggerBurst(new THREE.Vector3(0, 0.1, 0));
-        }
-        requestAnimationFrame(updateLayout);
-        setTimeout(updateLayout, 360);
-    }
-
-    // Pointer events on Hero
     heroSection.addEventListener('pointermove', (e) => {
         const rect = heroSection.getBoundingClientRect();
         pointerX = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
         pointerY = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
 
-        if (dragging && showcaseMode) {
+        if (dragging) {
             const dx = e.clientX - lastClientX;
             const dy = e.clientY - lastClientY;
-            if (Math.abs(dx) + Math.abs(dy) > 2) dragMoved = true;
-            targetYaw -= dx * 0.0085;
-            targetPitch = Math.max(-0.85, Math.min(0.85, targetPitch + dy * 0.0065));
+            if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+            targetYaw -= dx * 0.0075;
+            targetPitch = Math.max(-0.55, Math.min(0.65, targetPitch + dy * 0.0055));
             lastClientX = e.clientX;
             lastClientY = e.clientY;
         }
     }, { passive: true });
 
     heroSection.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('a, button, input, .showcase-dock')) return;
+        if (e.target.closest('a, button, input, .relic-segmented')) return;
         dragging = true;
         dragMoved = false;
         lastClientX = e.clientX;
@@ -901,8 +864,7 @@ function initGensokyo3D() {
     window.addEventListener('pointerup', (e) => {
         if (!dragging) return;
         dragging = false;
-        if (!dragMoved && heroSection.contains(e.target) && !e.target.closest('a, button, input, .showcase-dock')) {
-            // Raycast onto z=0 plane to spawn 3D burst at clicked point
+        if (!dragMoved && heroSection.contains(e.target) && !e.target.closest('a, button, input, .relic-segmented')) {
             const rect = heroSection.getBoundingClientRect();
             const ndc = new THREE.Vector2(
                 ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
@@ -920,36 +882,10 @@ function initGensokyo3D() {
         }
     });
 
-    heroSection.addEventListener('wheel', (e) => {
-        if (!showcaseMode) return;
-        e.preventDefault();
-        targetZoom = Math.max(4.6, Math.min(11.5, targetZoom + e.deltaY * 0.004));
-    }, { passive: false });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && showcaseMode) setShowcase(false);
-    });
-
-    // Bind showcase controls
-    document.getElementById('toggle3dShowcase')?.addEventListener('click', () => setShowcase(!showcaseMode));
-    document.getElementById('exit3dShowcase')?.addEventListener('click', () => setShowcase(false));
-    document.getElementById('burst3dBtn')?.addEventListener('click', () => triggerBurst(stageGroup.position));
-    document.getElementById('showcaseHeroDock')?.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-showcase-hero]');
-        if (!btn) return;
-        const key = btn.dataset.showcaseHero;
-        setHero(key);
-        // Also click matching gallery thumb so portal stays 100% synced
-        const galBtn = document.querySelector(`#galleryRow .gal-thumb[data-hero="${key}"]`);
-        if (galBtn) galBtn.click();
-    });
-
-    // Sync with portal hero changes
     document.addEventListener('gensokyo:herochange', (e) => {
         if (e.detail && e.detail.hero) setHero(e.detail.hero);
     });
 
-    // Visibility & offscreen throttling
     let inView = true;
     let rafId = 0;
     let lastNow = performance.now();
@@ -975,7 +911,7 @@ function initGensokyo3D() {
     });
 
     function tick(now) {
-        if (document.hidden || (!inView && !showcaseMode)) {
+        if (document.hidden || !inView) {
             rafId = 0;
             return;
         }
@@ -983,30 +919,22 @@ function initGensokyo3D() {
         lastNow = now;
         elapsed += dt;
 
-        // Smooth pointer & orbit damping
-        smoothX += (pointerX - smoothX) * Math.min(1, dt * 4.5);
-        smoothY += (pointerY - smoothY) * Math.min(1, dt * 4.5);
-        orbitYaw += (targetYaw - orbitYaw) * Math.min(1, dt * 6);
-        orbitPitch += (targetPitch - orbitPitch) * Math.min(1, dt * 6);
-        currentZoom += (targetZoom - currentZoom) * Math.min(1, dt * 5.5);
+        smoothX += (pointerX - smoothX) * Math.min(1, dt * 4);
+        smoothY += (pointerY - smoothY) * Math.min(1, dt * 4);
+        orbitYaw += (targetYaw - orbitYaw) * Math.min(1, dt * 5.5);
+        orbitPitch += (targetPitch - orbitPitch) * Math.min(1, dt * 5.5);
 
-        if (showcaseMode) {
-            if (!dragging) targetYaw += dt * 0.14;
-            camera.position.x = Math.sin(orbitYaw) * Math.cos(orbitPitch) * currentZoom;
-            camera.position.y = Math.sin(orbitPitch) * currentZoom + 0.25;
-            camera.position.z = Math.cos(orbitYaw) * Math.cos(orbitPitch) * currentZoom;
-            camera.lookAt(stageGroup.position);
-        } else {
-            camera.position.x = smoothX * 0.85;
-            camera.position.y = 0.32 + smoothY * 0.45;
-            camera.position.z = currentZoom;
-            camera.lookAt(stageGroup.position.x * 0.25, 0.05, 0);
-        }
+        const radius = 8.4;
+        const yaw = orbitYaw + smoothX * 0.14;
+        const pitch = orbitPitch + smoothY * 0.08;
+        camera.position.x = Math.sin(yaw) * Math.cos(pitch) * radius;
+        camera.position.y = Math.sin(pitch) * radius + 0.35;
+        camera.position.z = Math.cos(yaw) * Math.cos(pitch) * radius;
+        camera.lookAt(0, stageGroup.position.y * 0.65, 0);
 
-        // Smooth color transitions
         const lerpAmt = Math.min(1, dt * 3.5);
         coreLight.color.lerp(targetColors.primary, lerpAmt);
-        coreLight.intensity = 3.2 + Math.sin(elapsed * 2.6) * 0.6 + morphImpulse * 2.2;
+        coreLight.intensity = 3.4 + Math.sin(elapsed * 2.4) * 0.55 + morphImpulse * 2.2;
         waveUniforms.uColor.value.lerp(targetColors.wave, lerpAmt);
         waveUniforms.uHighlight.value.lerp(targetColors.secondary, lerpAmt);
         particleUniforms.uColorA.value.lerp(targetColors.petalA, lerpAmt);
@@ -1016,45 +944,43 @@ function initGensokyo3D() {
             m.emissive.lerp(targetColors.primary, lerpAmt);
         });
 
-        // Animate Magic Circle + Gyroscopic Rings
-        magicCircle.rotation.z = -elapsed * 0.18;
-        const speedBoost = 1 + morphImpulse * 4.2;
+        magicCircle.rotation.z = -elapsed * 0.16;
+        const speedBoost = 1 + morphImpulse * 4.0;
         rings.forEach((r) => {
             r.pivot.rotation.z += dt * r.speed * speedBoost;
-            r.pivot.rotation.y += dt * r.speed * 0.45 * speedBoost;
+            r.pivot.rotation.y += dt * r.speed * 0.42 * speedBoost;
         });
 
-        // Animate Core Artifact + Character Parts
         morphScale += (1 - morphScale) * Math.min(1, dt * 6.5);
         morphImpulse = Math.max(0, morphImpulse - dt * 1.6);
         coreHolder.scale.setScalar(morphScale);
-        coreHolder.rotation.y += dt * (0.45 + morphImpulse * 3.5);
-        coreHolder.position.y = Math.sin(elapsed * 1.8) * 0.14;
+        coreHolder.rotation.y += dt * (0.42 + morphImpulse * 3.4);
+        coreHolder.position.y = Math.sin(elapsed * 1.7) * 0.12;
 
         const parts = currentCore.userData.animParts || [];
         for (let i = 0; i < parts.length; i++) {
             const p = parts[i];
             if (p.kind === 'spinReverse') {
-                p.mesh.rotation.y -= dt * 0.9;
-                p.mesh.rotation.x += dt * 0.45;
+                p.mesh.rotation.y -= dt * 0.85;
+                p.mesh.rotation.x += dt * 0.4;
             } else if (p.kind === 'spinSlow') {
-                p.mesh.rotation.z += dt * 0.55;
+                p.mesh.rotation.z += dt * 0.52;
             } else if (p.kind === 'bob') {
-                p.mesh.position.y = p.baseY + Math.sin(elapsed * 2.4 + p.phase) * 0.1;
-                p.mesh.rotation.y += dt * 1.4;
+                p.mesh.position.y = p.baseY + Math.sin(elapsed * 2.3 + p.phase) * 0.09;
+                p.mesh.rotation.y += dt * 1.3;
             } else if (p.kind === 'orbit') {
                 const a = p.angle + elapsed * p.speed;
                 p.mesh.position.set(Math.cos(a) * p.radius, Math.sin(a * 2) * 0.25, Math.sin(a) * p.radius);
                 p.mesh.lookAt(0, 0, 0);
             } else if (p.kind === 'pulseY') {
-                p.mesh.position.y = p.baseY + Math.sin(elapsed * 2.8 + p.phase) * 0.08;
+                p.mesh.position.y = p.baseY + Math.sin(elapsed * 2.6 + p.phase) * 0.08;
             } else if (p.kind === 'starSpin') {
-                const a = p.angle + elapsed * 0.7;
+                const a = p.angle + elapsed * 0.68;
                 p.mesh.position.set(Math.cos(a) * p.radius, Math.sin(a) * p.radius, Math.sin(a * 2) * 0.28);
-                p.mesh.rotation.z = elapsed * 2.1;
+                p.mesh.rotation.z = elapsed * 2.0;
             } else if (p.kind === 'butterfly') {
-                const a = p.angle + elapsed * 0.55;
-                p.mesh.position.set(Math.cos(a) * p.radius, Math.sin(elapsed * 1.9 + p.phase) * 0.42, Math.sin(a) * p.radius);
+                const a = p.angle + elapsed * 0.52;
+                p.mesh.position.set(Math.cos(a) * p.radius, Math.sin(elapsed * 1.8 + p.phase) * 0.4, Math.sin(a) * p.radius);
                 p.mesh.rotation.y = -a;
                 const flap = Math.sin(elapsed * 11 + p.phase) * 0.72;
                 p.leftW.rotation.y = flap;
@@ -1062,13 +988,11 @@ function initGensokyo3D() {
             }
         }
 
-        // Shaders
         waveUniforms.uTime.value = elapsed;
         waveUniforms.uPulse.value = Math.max(0, waveUniforms.uPulse.value - dt * 1.4);
         particleUniforms.uTime.value = elapsed;
         particleUniforms.uPointer.value.set(smoothX, smoothY);
 
-        // Update Click Shockwaves
         for (let i = bursts.length - 1; i >= 0; i--) {
             const b = bursts[i];
             b.age += dt;
@@ -1103,13 +1027,11 @@ function initGensokyo3D() {
         rafId = requestAnimationFrame(tick);
     }
 
-    // Read initial hero from active gallery button
-    const activeThumb = document.querySelector('#galleryRow .gal-thumb[aria-pressed="true"]');
-    if (activeThumb && activeThumb.dataset.hero) {
-        setHero(activeThumb.dataset.hero);
+    const activeTab = document.querySelector('#heroRelicSegment [aria-selected="true"]');
+    if (activeTab && activeTab.dataset.hero) {
+        setHero(activeTab.dataset.hero);
     }
 
-    heroSection.classList.add('has-3d');
     updateLayout();
     lastNow = performance.now();
     rafId = requestAnimationFrame(tick);
@@ -1117,7 +1039,6 @@ function initGensokyo3D() {
     window.GENSOKYO_3D = Object.freeze({
         setHero,
         triggerBurst: () => triggerBurst(stageGroup.position),
-        setShowcase,
     });
 }
 

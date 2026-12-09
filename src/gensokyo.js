@@ -95,7 +95,7 @@
     const mediaDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     function normalizeMode(raw) {
-        return MODE_ORDER.includes(raw) ? raw : 'light';
+        return MODE_ORDER.includes(raw) ? raw : 'dark';
     }
 
     function resolveTheme(mode) {
@@ -119,7 +119,7 @@
         root.style.colorScheme = resolved;
 
         const meta = document.getElementById('themeColorMeta');
-        if (meta) meta.content = resolved === 'dark' ? '#0f1012' : '#f7f7f5';
+        if (meta) meta.content = resolved === 'dark' ? '#09090d' : '#f7f7f5';
 
         if (persist) store.set('riceThemeMode', nextMode);
         syncThemeButtons(nextMode, resolved);
@@ -395,6 +395,9 @@
     }
 
     function initAmbientCanvas() {
+        if (document.body && document.body.dataset.noPetals === '1') {
+            return;
+        }
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             return;
         }

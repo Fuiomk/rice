@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-theme-mode="light" data-accent="reimu">
+<html lang="zh-CN" data-theme="dark" data-theme-mode="dark" data-accent="reimu">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" id="themeColorMeta" content="#f7f7f5">
+    <meta name="theme-color" id="themeColorMeta" content="#09090d">
     <script>
         try {
             var m = localStorage.getItem('riceThemeMode');
-            var mode = (m === 'light' || m === 'dark' || m === 'auto') ? m : 'light';
+            var mode = (m === 'light' || m === 'dark' || m === 'auto') ? m : 'dark';
             var resolved = mode === 'auto'
                 ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
                 : mode;
@@ -15,37 +15,36 @@
             document.documentElement.dataset.theme = resolved;
             document.documentElement.style.colorScheme = resolved;
             var tc = document.getElementById('themeColorMeta');
-            if (tc) tc.content = resolved === 'dark' ? '#0f1012' : '#f7f7f5';
+            if (tc) tc.content = resolved === 'dark' ? '#09090d' : '#f6f6f4';
             var c = localStorage.getItem('charTheme');
             if (/^(reimu|cirno|marisa|yuyuko)$/.test(c)) document.documentElement.dataset.accent = c;
         } catch (e) {}
     </script>
-    <title>幻想乡 · Dream Portal</title>
-    <meta name="description" content="幻想乡门户 — 205 点饭系统、弹幕演舞 STG 与 fuiomk 个人终端。">
+    <title>幻想乡</title>
+    <meta name="description" content="205 寝室实时点饭、东方弹幕演舞与 fuiomk 个人开发终端。">
     <link rel="icon" href="./img/intro.webp" type="image/webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./src/gensokyo.css?v=20261209-3d1">
-    <link rel="stylesheet" href="./src/portal.css?v=20261209-3d1">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./src/gensokyo.css?v=20261209-v2">
+    <link rel="stylesheet" href="./src/portal.css?v=20261209-v2">
 </head>
-<body class="k-surface">
+<body class="k-surface" data-no-petals="1">
 
 <header class="k-header k-header--over-hero">
     <div class="k-header-inner">
         <a class="k-brand" href="./index.html">
             <img class="k-brand-avatar" src="./img/intro-avatar.webp" alt="幻想乡">
             <span class="k-brand-text">
-                <span class="k-brand-title">幻想乡 · 205</span>
-                <span class="k-brand-sub">yukiom.us.ci</span>
+                <span class="k-brand-title">幻想乡</span>
             </span>
         </a>
 
-        <nav class="k-nav" aria-label="幻想乡全站导航">
-            <a class="k-nav-link is-active" href="./index.html"><span class="k-nav-dot"></span>主站</a>
-            <a class="k-nav-link" href="./src/main.html"><span class="k-nav-dot"></span>点饭</a>
-            <a class="k-nav-link" href="./game.html"><span class="k-nav-dot"></span>弹幕</a>
-            <a class="k-nav-link" href="./Web/intro.html"><span class="k-nav-dot"></span>终端</a>
+        <nav class="k-nav" aria-label="全站导航">
+            <a class="k-nav-link is-active" href="./index.html">主站</a>
+            <a class="k-nav-link" href="./src/main.html">点饭</a>
+            <a class="k-nav-link" href="./game.html">弹幕</a>
+            <a class="k-nav-link" href="./Web/intro.html">终端</a>
         </nav>
 
         <div class="k-controls">
@@ -65,229 +64,156 @@
             </div>
             <button type="button" class="k-theme-btn" data-k-theme-toggle title="切换明暗模式" aria-label="切换明暗模式">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
-                <span class="k-theme-label">浅色</span>
+                <span class="k-theme-label">深色</span>
             </button>
         </div>
     </div>
 </header>
 
-<!-- 1. Hero Banner + Three.js 3D 结界舞台 + 4 层波浪过渡 -->
-<section class="k-hero">
-    <div class="k-hero-bg" id="heroBgWrap">
-        <img id="heroBackdropImg" src="./img/intro.webp" alt="幻想乡视觉封面">
-    </div>
-    <div class="k-hero-3d" id="hero3dHost" aria-hidden="true"></div>
-    <div class="k-hero-inner">
-        <div class="k-hero-copy">
-            <div class="k-hero-kicker">
-                <span class="kicker-pill">❖ GENSOKYO · 3D BARRIER</span>
-                <span class="jp-seal" id="heroSeal">紅魔</span>
-            </div>
-            <h1 class="k-hero-title">幻想乡 · 结界之扉</h1>
-            <a class="live-pill" id="liveOrderPill" href="./src/main.html" data-state="loading">
-                <span class="live-dot" aria-hidden="true"></span>
-                <span id="liveOrderText">正在感知博丽结界点单状态…</span>
-            </a>
-            <div class="k-hero-actions">
-                <a class="k-btn k-btn-primary" href="./src/main.html"><span data-icon="rice-bowl" aria-hidden="true"></span><span>进入 205 点饭</span></a>
-                <a class="k-btn k-btn-ghost-hero" href="./game.html"><span data-icon="danmaku" aria-hidden="true"></span><span>开启弹幕演舞</span></a>
-                <button type="button" class="k-btn k-btn-ghost-hero k-btn-3d" id="toggle3dShowcase" aria-pressed="false" title="进入全屏 3D 结界交互观赏（支持 360° 拖拽与滚轮缩放）">
-                    <span data-icon="cube" aria-hidden="true"></span>
-                    <span>3D 结界观赏</span>
-                </button>
-            </div>
-            <p class="hero-3d-hint" id="hero3dHint">点击结界空白处触发 3D 符卡脉冲 · 切换看板角色可重铸专属 3D 圣物</p>
-        </div>
-    </div>
+<!-- 1. 全屏 Three.js 3D 结界舞台（无杂乱背景图打架，3D 圣物成为唯一视觉主角） -->
+<section class="stage-hero" id="heroStage">
+    <div class="stage-3d" id="hero3dHost" aria-hidden="true"></div>
+    <div class="stage-vignette" aria-hidden="true"></div>
 
-    <!-- 全屏 3D 沉浸观赏底部控制栏 -->
-    <div class="showcase-dock" id="showcaseDock" hidden>
-        <div class="showcase-heroes" id="showcaseHeroDock" role="group" aria-label="切换 3D 角色圣物">
-            <button type="button" class="showcase-chip" data-showcase-hero="flandre" aria-pressed="true">芙兰 · 七彩晶翼</button>
-            <button type="button" class="showcase-chip" data-showcase-hero="reimu" aria-pressed="false">灵梦 · 阴阳玉</button>
-            <button type="button" class="showcase-chip" data-showcase-hero="cirno" aria-pressed="false">琪露诺 · 冰晶核</button>
-            <button type="button" class="showcase-chip" data-showcase-hero="marisa" aria-pressed="false">魔理沙 · 八卦炉</button>
-            <button type="button" class="showcase-chip" data-showcase-hero="yuyuko" aria-pressed="false">幽幽子 · 反魂蝶</button>
+    <div class="stage-horizon">
+        <div class="stage-lead">
+            <h1 class="stage-title">幻想乡</h1>
+            <p class="stage-sub">205 寝室实时点饭、东方弹幕演舞与个人开发终端。</p>
+            <div class="stage-cta">
+                <a class="k-btn k-btn-primary" href="./src/main.html">
+                    <span data-icon="rice-bowl" aria-hidden="true"></span>
+                    <span>进入 205 点饭</span>
+                </a>
+            </div>
         </div>
-        <div class="showcase-actions">
-            <span class="showcase-tip">拖拽 360° 旋转 · 滚轮缩放 · 点击脉冲</span>
-            <button type="button" class="showcase-btn" id="burst3dBtn">
-                <span data-icon="spark-burst" aria-hidden="true"></span><span>符卡爆发</span>
-            </button>
-            <button type="button" class="showcase-btn is-exit" id="exit3dShowcase">
-                <span data-icon="close" aria-hidden="true"></span><span>退出观赏</span>
-            </button>
-        </div>
-    </div>
 
-    <div class="k-hero-waves" aria-hidden="true">
-        <svg viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
-            <defs>
-                <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z"></path>
-            </defs>
-            <g class="k-wave-parallax">
-                <use xlink:href="#gentle-wave" x="48" y="0"></use>
-                <use xlink:href="#gentle-wave" x="48" y="3"></use>
-                <use xlink:href="#gentle-wave" x="48" y="5"></use>
-                <use xlink:href="#gentle-wave" x="48" y="7"></use>
-            </g>
-        </svg>
+        <div class="stage-relic-bar" aria-label="切换 3D 圣物">
+            <div class="relic-segmented" id="heroRelicSegment" role="tablist" aria-label="3D 角色圣物选择">
+                <button type="button" class="relic-tab" role="tab" data-hero="flandre" aria-selected="true">芙兰朵露</button>
+                <button type="button" class="relic-tab" role="tab" data-hero="reimu" aria-selected="false">灵梦</button>
+                <button type="button" class="relic-tab" role="tab" data-hero="cirno" aria-selected="false">琪露诺</button>
+                <button type="button" class="relic-tab" role="tab" data-hero="marisa" aria-selected="false">魔理沙</button>
+                <button type="button" class="relic-tab" role="tab" data-hero="yuyuko" aria-selected="false">幽幽子</button>
+            </div>
+        </div>
     </div>
 </section>
 
-<!-- 2. 主体双栏区 -->
+<!-- 2. 主内容区：极简游戏官网编辑式排版（无博客卡片堆砌、无装饰标签印章） -->
 <main class="portal-main">
-    <div class="portal-top-bar">
-        <div class="k-section-crumb">HOME · 结界传送门</div>
-    </div>
 
-    <div class="portal-layout">
-        <!-- 左栏：3 个主要站点入口 -->
-        <div class="portal-list">
-            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./src/main.html">
-                <div class="portal-thumb">
+    <section class="portal-section" aria-labelledby="destinationsHeading">
+        <h2 class="section-heading" id="destinationsHeading">三界入口</h2>
+
+        <div class="feature-rows">
+            <!-- Row 1: 205 点饭系统 + 今日实时点单状态 -->
+            <article class="feature-row">
+                <a class="feature-media" href="./src/main.html" aria-label="前往 205 点饭系统">
                     <img src="./img/yuyuko.webp" alt="205 点饭系统" loading="lazy">
-                    <span class="jp-seal portal-seal-pos">点餐</span>
-                </div>
-                <div class="portal-content">
-                    <div class="portal-meta-row">
-                        <span class="k-tag">实时同步 · 抽签选菜</span>
-                    </div>
-                    <h2 class="portal-title">205 点饭系统</h2>
-                    <p class="portal-desc">手机打开选名字、挑菜品、一键提交与撤销。支持浅/深/自动三态模式、未点催单复制、四角色强调色与实时汇总。</p>
-                    <div class="portal-foot">
-                        <span>Cloudflare Worker + KV</span>
-                        <span class="portal-enter">前往点饭 →</span>
-                    </div>
-                </div>
-            </a>
+                </a>
+                <div class="feature-body">
+                    <h3 class="feature-title">205 点饭系统</h3>
+                    <p class="feature-desc">选名字、挑菜品、一键下单与撤销。支持手气抽签、菜系筛选、未点催单复制与实时汇总。</p>
 
-            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./game.html">
-                <div class="portal-thumb">
-                    <img src="./img/reimu.webp" alt="幻想乡弹幕演舞" loading="lazy">
-                    <span class="jp-seal portal-seal-pos">演舞</span>
-                </div>
-                <div class="portal-content">
-                    <div class="portal-meta-row">
-                        <span class="k-tag">60FPS STG · 四自机符卡</span>
-                    </div>
-                    <h2 class="portal-title">幻想乡 · 弹幕演舞</h2>
-                    <p class="portal-desc">支持灵梦/魔理沙/琪露诺/幽幽子四自机与专属 Bomb、阴阳玉僚机开火、决死结界、符卡收卡奖励与触屏低速操控。</p>
-                    <div class="portal-foot">
-                        <span id="danmakuFootMeta">单文件 Canvas 引擎</span>
-                        <span class="portal-enter">启动演舞 →</span>
-                    </div>
-                </div>
-            </a>
-
-            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./Web/intro.html">
-                <div class="portal-thumb">
-                    <img src="./img/marisa.webp" alt="fuiomk 个人终端" loading="lazy">
-                    <span class="jp-seal portal-seal-pos">端末</span>
-                </div>
-                <div class="portal-content">
-                    <div class="portal-meta-row">
-                        <span class="k-tag">KOTLIN · INTERACTIVE CLI</span>
-                    </div>
-                    <h2 class="portal-title">fuiomk 个人终端</h2>
-                    <p class="portal-desc">双模 IDE 终端风格个人主页，内置可交互 Shell 命令行，展示 Kotlin / Spring Boot / Compose Multiplatform 技术栈与随想。</p>
-                    <div class="portal-foot">
-                        <span>fuiomk @ BNE</span>
-                        <span class="portal-enter">进入终端 →</span>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        <!-- 右侧栏：看板角色切换 & 今日 205 速览 -->
-        <aside class="portal-aside">
-            <section class="k-card k-card--stacked aside-card" aria-label="看板角色">
-                <div class="k-card-tab">
-                    <span class="k-card-tab-dot" aria-hidden="true"></span>
-                    看板角色
-                </div>
-
-                <div class="mascot-head">
-                    <div class="mascot-avatar-wrap">
-                        <img id="heroArtImg" src="./img/intro-avatar.webp" alt="芙兰朵露">
-                    </div>
-                    <div class="mascot-info">
-                        <div class="mascot-name" id="heroArtName">芙兰朵露 · 斯卡蕾特</div>
-                        <div class="mascot-sub" id="heroArtSub">红魔馆地下室的恶魔之妹</div>
-                    </div>
-                    <span class="jp-seal" id="heroArtSeal">紅魔</span>
-                </div>
-
-                <div class="gallery-mini" id="galleryRow" role="group" aria-label="选择看板角色">
-                    <button type="button" class="gal-thumb" data-hero="flandre" title="芙兰朵露 · 斯卡蕾特" aria-pressed="true">
-                        <img src="./img/intro-avatar.webp" alt="芙兰朵露">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="reimu" title="博丽灵梦" aria-pressed="false">
-                        <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="cirno" title="琪露诺" aria-pressed="false">
-                        <img src="./img/cirno-avatar.webp" alt="琪露诺">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="marisa" title="雾雨魔理沙" aria-pressed="false">
-                        <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="yuyuko" title="西行寺幽幽子" aria-pressed="false">
-                        <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
-                    </button>
-                </div>
-
-                <button type="button" class="portal-dialogue" id="portalDialogue" aria-label="点击切换角色台词">
-                    <img class="pd-avatar" id="pdAvatar" src="./img/intro-avatar.webp" alt="">
-                    <div class="pd-body">
-                        <div class="pd-head">
-                            <span class="pd-name" id="pdName">芙兰朵露 · 斯卡蕾特</span>
-                            <span class="pd-hint" id="pdHint">点我换台词 · 1/3</span>
+                    <div class="order-telemetry" id="orderTelemetry">
+                        <div class="telemetry-row">
+                            <span class="telemetry-status" id="liveOrderText">正在同步今日点单状态…</span>
+                            <button type="button" class="telemetry-refresh" id="sideRefreshBtn" title="刷新今日点单状态" aria-label="刷新今日点单状态">
+                                <span class="refresh-ic" data-icon="refresh" aria-hidden="true"></span>
+                            </button>
                         </div>
-                        <div class="pd-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～」</div>
+                        <div class="telemetry-bar-wrap" id="sideProgressBox" hidden>
+                            <div class="telemetry-track" aria-hidden="true">
+                                <i class="telemetry-fill" id="sideProgressFill"></i>
+                            </div>
+                            <div class="telemetry-meta">
+                                <span id="sideProgressText">寝室进度 0/9 人</span>
+                                <span class="telemetry-money" id="sideTotalMoney">¥0</span>
+                            </div>
+                            <p class="telemetry-hint" id="sideFeedHint"></p>
+                        </div>
                     </div>
-                    <span class="jp-seal" id="pdSeal">紅魔</span>
+
+                    <a class="feature-link" href="./src/main.html">进入点饭工作台 →</a>
+                </div>
+            </article>
+
+            <!-- Row 2: 弹幕演舞 STG（交错排版） -->
+            <article class="feature-row is-reversed">
+                <a class="feature-media" href="./game.html" aria-label="启动幻想乡弹幕演舞">
+                    <img src="./img/reimu.webp" alt="幻想乡弹幕演舞" loading="lazy">
+                </a>
+                <div class="feature-body">
+                    <h3 class="feature-title">弹幕演舞</h3>
+                    <p class="feature-desc">60 帧固定步长东方弹幕射击。四位自机独立弹幕与 Bomb、阴阳玉僚机、决死结界与红魔馆符卡战。</p>
+                    <p class="feature-meta" id="danmakuFootMeta">支持键盘与触屏低速操控</p>
+                    <a class="feature-link" href="./game.html">开启演舞 →</a>
+                </div>
+            </article>
+
+            <!-- Row 3: 个人开发终端 -->
+            <article class="feature-row">
+                <a class="feature-media" href="./Web/intro.html" aria-label="进入 fuiomk 个人终端">
+                    <img src="./img/marisa.webp" alt="fuiomk 个人终端" loading="lazy">
+                </a>
+                <div class="feature-body">
+                    <h3 class="feature-title">个人终端</h3>
+                    <p class="feature-desc">内置交互式命令行模拟器，记录 Kotlin、Spring Boot、Compose Multiplatform 技术栈与日常随想。</p>
+                    <p class="feature-meta">fuiomk @ BNE</p>
+                    <a class="feature-link" href="./Web/intro.html">打开终端 →</a>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- 3. 角色档案（游戏官网级角色陈列，同步驱动全站强调色与顶部 3D 圣物） -->
+    <section class="portal-section character-section" aria-labelledby="characterHeading">
+        <h2 class="section-heading" id="characterHeading">角色档案</h2>
+
+        <div class="character-stage">
+            <div class="character-visual">
+                <img id="heroArtImg" src="./img/intro.webp" alt="芙兰朵露 · 斯卡蕾特">
+            </div>
+
+            <div class="character-info">
+                <h3 class="character-name" id="heroArtName">芙兰朵露 · 斯卡蕾特</h3>
+                <p class="character-role" id="heroArtSub">红魔馆地下室的恶魔之妹</p>
+
+                <button type="button" class="character-quote" id="portalDialogue" aria-label="点击切换角色台词">
+                    <span class="quote-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～」</span>
+                    <span class="quote-action" id="pdHint">点击切换台词 · 1/3</span>
                 </button>
-            </section>
 
-            <section class="k-card aside-card" aria-label="今日点单速览">
-                <div class="k-card-tab">
-                    <span class="k-card-tab-dot" aria-hidden="true"></span>
-                    今日 205
+                <div class="character-selector" id="galleryRow" role="tablist" aria-label="选择角色">
+                    <button type="button" class="char-select-item" role="tab" data-hero="flandre" aria-selected="true">
+                        <img src="./img/intro-avatar.webp" alt="芙兰朵露">
+                        <span>芙兰朵露</span>
+                    </button>
+                    <button type="button" class="char-select-item" role="tab" data-hero="reimu" aria-selected="false">
+                        <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
+                        <span>灵梦</span>
+                    </button>
+                    <button type="button" class="char-select-item" role="tab" data-hero="cirno" aria-selected="false">
+                        <img src="./img/cirno-avatar.webp" alt="琪露诺">
+                        <span>琪露诺</span>
+                    </button>
+                    <button type="button" class="char-select-item" role="tab" data-hero="marisa" aria-selected="false">
+                        <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
+                        <span>魔理沙</span>
+                    </button>
+                    <button type="button" class="char-select-item" role="tab" data-hero="yuyuko" aria-selected="false">
+                        <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
+                        <span>幽幽子</span>
+                    </button>
                 </div>
-                <button type="button" class="side-card-head-action" id="sideRefreshBtn" title="刷新今日点单状态" aria-label="刷新今日点单状态">
-                    <span class="refresh-ic" data-icon="refresh" aria-hidden="true"></span>
-                    <span>刷新</span>
-                </button>
+            </div>
+        </div>
+    </section>
 
-                <div class="side-stats-grid">
-                    <div class="k-stat-card" style="--stat-from: var(--accent); --stat-to: var(--accent-hover);">
-                        <div class="side-stat-val is-accent" id="sideOrderCount">--</div>
-                        <div class="side-stat-lbl">今日已点份数</div>
-                    </div>
-                    <div class="k-stat-card" style="--stat-from: #0284c7; --stat-to: #38bdf8;">
-                        <div class="side-stat-val" id="sideOrderState">感知中</div>
-                        <div class="side-stat-lbl">结界状态</div>
-                    </div>
-                </div>
-
-                <div class="side-progress-box" id="sideProgressBox" hidden>
-                    <div class="side-progress-meta">
-                        <span id="sideProgressText">寝室进度 0/9</span>
-                        <b id="sideTotalMoney">¥0</b>
-                    </div>
-                    <div class="side-progress-track" aria-hidden="true">
-                        <i class="side-progress-fill" id="sideProgressFill"></i>
-                    </div>
-                    <div class="side-dish-chips" id="sideDishChips"></div>
-                    <div class="side-feed-hint" id="sideFeedHint"></div>
-                </div>
-            </section>
-        </aside>
-    </div>
 </main>
 
 <footer class="portal-footer">
-    <span>幻想乡门户 · 205 点饭系统 &amp; 弹幕演舞</span>
+    <span>幻想乡 · 205 点饭与个人空间</span>
     <span>© 2026 fuiomk @ BNE · yukiom.us.ci</span>
 </footer>
 
@@ -295,10 +221,10 @@
     <img src="./img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
-<script src="./src/icons.js?v=20261209-3d1"></script>
-<script src="./src/config.js?v=20261209-3d1"></script>
-<script src="./src/gensokyo.js?v=20261209-3d1"></script>
-<script src="./src/portal.js?v=20261209-3d1"></script>
-<script type="module" src="./src/gensokyo-3d.js?v=20261209-3d2"></script>
+<script src="./src/icons.js?v=20261209-v2"></script>
+<script src="./src/config.js?v=20261209-v2"></script>
+<script src="./src/gensokyo.js?v=20261209-v2"></script>
+<script src="./src/portal.js?v=20261209-v2"></script>
+<script type="module" src="./src/gensokyo-3d.js?v=20261209-v2"></script>
 </body>
 </html>
