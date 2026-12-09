@@ -26,8 +26,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./src/gensokyo.css?v=20261209-ic2">
-    <link rel="stylesheet" href="./src/portal.css?v=20261209-ic2">
+    <link rel="stylesheet" href="./src/gensokyo.css?v=20261209-3d1">
+    <link rel="stylesheet" href="./src/portal.css?v=20261209-3d1">
 </head>
 <body class="k-surface">
 
@@ -71,15 +71,16 @@
     </div>
 </header>
 
-<!-- 1. Hero Banner + 4 层波浪过渡 -->
+<!-- 1. Hero Banner + Three.js 3D 结界舞台 + 4 层波浪过渡 -->
 <section class="k-hero">
     <div class="k-hero-bg" id="heroBgWrap">
         <img id="heroBackdropImg" src="./img/intro.webp" alt="幻想乡视觉封面">
     </div>
+    <div class="k-hero-3d" id="hero3dHost" aria-hidden="true"></div>
     <div class="k-hero-inner">
         <div class="k-hero-copy">
             <div class="k-hero-kicker">
-                <span class="kicker-pill">❖ GENSOKYO · DREAM PORTAL</span>
+                <span class="kicker-pill">❖ GENSOKYO · 3D BARRIER</span>
                 <span class="jp-seal" id="heroSeal">紅魔</span>
             </div>
             <h1 class="k-hero-title">幻想乡 · 结界之扉</h1>
@@ -90,7 +91,32 @@
             <div class="k-hero-actions">
                 <a class="k-btn k-btn-primary" href="./src/main.html"><span data-icon="rice-bowl" aria-hidden="true"></span><span>进入 205 点饭</span></a>
                 <a class="k-btn k-btn-ghost-hero" href="./game.html"><span data-icon="danmaku" aria-hidden="true"></span><span>开启弹幕演舞</span></a>
+                <button type="button" class="k-btn k-btn-ghost-hero k-btn-3d" id="toggle3dShowcase" aria-pressed="false" title="进入全屏 3D 结界交互观赏（支持 360° 拖拽与滚轮缩放）">
+                    <span data-icon="cube" aria-hidden="true"></span>
+                    <span>3D 结界观赏</span>
+                </button>
             </div>
+            <p class="hero-3d-hint" id="hero3dHint">点击结界空白处触发 3D 符卡脉冲 · 切换看板角色可重铸专属 3D 圣物</p>
+        </div>
+    </div>
+
+    <!-- 全屏 3D 沉浸观赏底部控制栏 -->
+    <div class="showcase-dock" id="showcaseDock" hidden>
+        <div class="showcase-heroes" id="showcaseHeroDock" role="group" aria-label="切换 3D 角色圣物">
+            <button type="button" class="showcase-chip" data-showcase-hero="flandre" aria-pressed="true">芙兰 · 七彩晶翼</button>
+            <button type="button" class="showcase-chip" data-showcase-hero="reimu" aria-pressed="false">灵梦 · 阴阳玉</button>
+            <button type="button" class="showcase-chip" data-showcase-hero="cirno" aria-pressed="false">琪露诺 · 冰晶核</button>
+            <button type="button" class="showcase-chip" data-showcase-hero="marisa" aria-pressed="false">魔理沙 · 八卦炉</button>
+            <button type="button" class="showcase-chip" data-showcase-hero="yuyuko" aria-pressed="false">幽幽子 · 反魂蝶</button>
+        </div>
+        <div class="showcase-actions">
+            <span class="showcase-tip">拖拽 360° 旋转 · 滚轮缩放 · 点击脉冲</span>
+            <button type="button" class="showcase-btn" id="burst3dBtn">
+                <span data-icon="spark-burst" aria-hidden="true"></span><span>符卡爆发</span>
+            </button>
+            <button type="button" class="showcase-btn is-exit" id="exit3dShowcase">
+                <span data-icon="close" aria-hidden="true"></span><span>退出观赏</span>
+            </button>
         </div>
     </div>
 
@@ -269,9 +295,10 @@
     <img src="./img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
-<script src="./src/icons.js?v=20261209-ic2"></script>
-<script src="./src/config.js?v=20261209-ic2"></script>
-<script src="./src/gensokyo.js?v=20261209-ic2"></script>
-<script src="./src/portal.js?v=20261209-ic2"></script>
+<script src="./src/icons.js?v=20261209-3d1"></script>
+<script src="./src/config.js?v=20261209-3d1"></script>
+<script src="./src/gensokyo.js?v=20261209-3d1"></script>
+<script src="./src/portal.js?v=20261209-3d1"></script>
+<script type="module" src="./src/gensokyo-3d.js?v=20261209-3d2"></script>
 </body>
 </html>

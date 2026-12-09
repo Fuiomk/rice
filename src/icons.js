@@ -198,6 +198,22 @@
     <path d="M6.4 7.4A16.5 16.5 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1"/>
     <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
     <path d="M3.5 3.5l17 17"/>
+</symbol>
+
+<symbol id="gi-cube" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity="0.18" stroke="none" d="M12 3L4 7.5v9L12 21l8-4.5v-9z"/>
+    <path d="M12 3L4 7.5v9L12 21l8-4.5v-9z"/>
+    <path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>
+</symbol>
+
+<symbol id="gi-expand" viewBox="0 0 24 24">
+    <path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>
+</symbol>
+
+<symbol id="gi-spark-burst" viewBox="0 0 24 24">
+    <circle fill="currentColor" fill-opacity="0.22" stroke="none" cx="12" cy="12" r="5"/>
+    <path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5M5.3 5.3l2.5 2.5M16.2 16.2l2.5 2.5M18.7 5.3l-2.5 2.5M7.8 16.2l-2.5 2.5"/>
+    <circle cx="12" cy="12" r="3"/>
 </symbol>`;
 
     function ensureStyles() {

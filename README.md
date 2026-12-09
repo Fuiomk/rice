@@ -84,14 +84,15 @@ API_URL: 'https://你的worker域名/',
 
 | 文件 | 是什么 |
 |---|---|
-| `index.html` / `src/portal.css` / `portal.js` | 幻想乡 · 结界之扉门户（含今日 205 实时点单进度、看板娘切换与全站入口） |
+| `index.html` / `src/portal.css` / `portal.js` / `gensokyo-3d.js` | 幻想乡 · 结界之扉门户（含 Three.js 3D 结界星仪/五角色专属圣物/全屏 360° 观赏、今日 205 实时点单进度） |
+| `src/vendor/three.module.min.js` | 本地打包的 Three.js r187 精简 ES Module（无外部 CDN 依赖，零构建离线可用） |
 | `game.html` / `src/game.css` / `game.js` | 幻想乡 · 弹幕演舞 STG（支持灵梦/魔理沙/琪露诺/幽幽子四自机、阴阳玉僚机、决死结界与 Web Audio 音效） |
-| `src/icons.js` | 全站自定义 24×24 双色线框矢量 SVG 图标集（30 枚图标，替代原生 Emoji，联动明暗与角色主题色） |
+| `src/icons.js` | 全站自定义 24×24 双色线框矢量 SVG 图标集（33 枚图标，替代原生 Emoji，联动明暗与角色主题色） |
 | `src/config.js` | 前端共用配置、48×48 双色矢量餐品 SVG 图标库与可选 `?demo=1` 本地沙盒 |
 | `src/gensokyo.css` / `src/gensokyo.js` | 幻想乡和风二次元共用样式、三态明暗/角色主题引擎、自定义弹窗与粒子画布 |
 | `src/main.html` / `main.css` / `main.js` | 同学用的点饭工作台 |
 | `src/admin.html` / `admin.css` / `admin.js` | 后台管理御札控制台 |
-| `Web/intro.html` / `intro.css` / `intro.js` | fuiomk 个人开发终端（含交互式 `shell.sh` 命令行模拟器） |
+| `Web/intro.html` / `intro.css` / `intro.js` / `src/intro-3d.js` | fuiomk 个人开发终端（含 Three.js 3D 几何星网背景与交互式 `shell.sh` 命令行模拟器） |
 | `rice_api.js` | 后端，Cloudflare Worker（部署在 Cloudflare，未在本仓库） |
 | `img/` | 封面 + 角色立绘与头像（全部压缩为轻量 WebP） |
 

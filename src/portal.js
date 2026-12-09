@@ -134,6 +134,11 @@
         $('pdSeal').textContent = card.seal;
         const quotes = getQuotes(activeHero);
         updateQuoteDisplay(quotes, 0, false);
+
+        if (window.GENSOKYO_3D && typeof window.GENSOKYO_3D.setHero === 'function') {
+            window.GENSOKYO_3D.setHero(activeHero);
+        }
+        document.dispatchEvent(new CustomEvent('gensokyo:herochange', { detail: { hero: activeHero } }));
     }
 
     function renderSideOrderDetails(orders, schedule) {
@@ -324,6 +329,27 @@
         });
 
         loadLiveOrderStatus();
+
+        // 入口卡微 3D 透视倾斜 + 跟随鼠标高光
+        const finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (finePointer && !reducedMotion) {
+            document.querySelectorAll('.portal-entry').forEach((card) => {
+                card.addEventListener('pointermove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const px = (e.clientX - rect.left) / Math.max(1, rect.width);
+                    const py = (e.clientY - rect.top) / Math.max(1, rect.height);
+                    const rx = (0.5 - py) * 6;
+                    const ry = (px - 0.5) * 7;
+                    card.style.setProperty('--mx', `${Math.round(px * 100)}%`);
+                    card.style.setProperty('--my', `${Math.round(py * 100)}%`);
+                    card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-2px)`;
+                });
+                card.addEventListener('pointerleave', () => {
+                    card.style.transform = '';
+                });
+            });
+        }
     }
 
     document.addEventListener('DOMContentLoaded', init);

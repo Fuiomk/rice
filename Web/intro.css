@@ -755,3 +755,16 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+.intro-3d-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+.intro-3d-bg canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}

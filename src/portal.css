@@ -676,4 +676,193 @@ html[data-theme="dark"] .portal-seal-pos {
         animation: none !important;
         transition: none !important;
     }
+    .hero-3d-hint,
+    .k-btn-3d {
+        display: none !important;
+    }
+}
+
+/* =====================================================================
+   Three.js 3D 结界舞台 & 全屏 360° 沉浸观赏模式
+   ===================================================================== */
+.k-hero {
+    transition: height 0.45s var(--k-ease), min-height 0.45s var(--k-ease), max-height 0.45s var(--k-ease);
+}
+.k-hero-3d {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+}
+.k-hero-3d canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.k-hero.has-3d {
+    cursor: crosshair;
+}
+.k-hero.has-3d .k-hero-bg::after {
+    background:
+        radial-gradient(circle at 72% 48%, rgba(10, 8, 18, 0.25) 0%, rgba(10, 8, 18, 0.62) 55%, rgba(8, 7, 14, 0.84) 100%),
+        linear-gradient(90deg, rgba(10, 8, 18, 0.86) 0%, rgba(10, 8, 18, 0.56) 46%, rgba(10, 8, 18, 0.24) 100%),
+        linear-gradient(to top, rgba(10, 8, 18, 0.62) 0%, transparent 45%);
+}
+.hero-3d-hint {
+    margin-top: 12px;
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.66);
+    letter-spacing: 0.4px;
+    display: none;
+}
+.k-hero.has-3d .hero-3d-hint {
+    display: block;
+}
+.k-btn-3d {
+    display: none;
+}
+.k-hero.has-3d .k-btn-3d {
+    display: inline-flex;
+}
+
+/* 全屏 3D 沉浸观赏状态 */
+body.is-3d-showcase-open {
+    overflow: hidden;
+}
+body.is-3d-showcase-open .k-header {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-16px);
+}
+.k-hero.is-3d-showcase {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: none;
+    cursor: grab;
+    background: radial-gradient(circle at 50% 45%, #1d1228 0%, #090711 58%, #040308 100%);
+}
+.k-hero.is-3d-showcase:active {
+    cursor: grabbing;
+}
+.k-hero.is-3d-showcase .k-hero-bg img {
+    opacity: 0.16;
+    filter: blur(8px) saturate(1.2);
+}
+.k-hero.is-3d-showcase .k-hero-inner,
+.k-hero.is-3d-showcase .k-hero-waves {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 全屏 3D 底部悬浮控制栏 */
+.showcase-dock {
+    position: absolute;
+    left: 50%;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 10;
+    width: min(920px, calc(100vw - 24px));
+    padding: 12px 16px;
+    border-radius: 20px;
+    background: rgba(12, 10, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: #ffffff;
+}
+.showcase-dock[hidden] {
+    display: none;
+}
+.showcase-heroes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+}
+.showcase-chip {
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.82);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.2s var(--k-bounce);
+}
+.showcase-chip:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+.showcase-chip[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.45);
+}
+.showcase-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.showcase-tip {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.64);
+    letter-spacing: 0.4px;
+}
+.showcase-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgba(var(--accent-rgb), 0.26);
+    border: 1px solid rgba(var(--accent-rgb), 0.65);
+    transition: background-color 0.18s ease, transform 0.2s var(--k-bounce);
+}
+.showcase-btn:hover {
+    background: rgba(var(--accent-rgb), 0.44);
+    transform: translateY(-1px);
+}
+.showcase-btn.is-exit {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+}
+.showcase-btn.is-exit:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+/* 门户入口卡 3D 微倾与高光掠影 */
+.portal-entry {
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+.portal-entry::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle 220px at var(--mx, 50%) var(--my, 50%), rgba(var(--accent-rgb), 0.14), transparent 72%);
+    transition: opacity 0.25s ease;
+}
+.portal-entry:hover::after {
+    opacity: 1;
 }
