@@ -20,14 +20,14 @@
             if (/^(reimu|cirno|marisa|yuyuko)$/.test(c)) document.documentElement.dataset.accent = c;
         } catch (e) {}
     </script>
-    <title>幻想乡 · 工具台</title>
-    <meta name="description" content="离线开发者工具台：JSON 转 Kotlin data class、JWT & 编解码、正则实验室、时间戳与 Cron、哈希与 UUID、终端 Rice 配色。">
+    <title>河童工坊 · 幻想乡</title>
+    <meta name="description" content="河童工坊：常用开发者工具箱。JSON 转 Kotlin、JWT/Base64/URL 编解码、HTTP 状态码速查、MD5/SHA 哈希、进制转换、时间戳与 Cron、正则、文本处理与对比、配色。全部本地运行。">
     <link rel="icon" href="./img/marisa-avatar.webp" type="image/webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./src/gensokyo.css?v=20261215-v1">
-    <link rel="stylesheet" href="./src/tools.css?v=20261215-v1">
+    <link rel="stylesheet" href="./src/tools.css?v=20261215-v2">
 </head>
 <body class="k-surface" data-no-petals="1">
 
@@ -42,7 +42,7 @@
 
         <nav class="k-nav" aria-label="全站导航">
             <a class="k-nav-link" href="./index.html">主站</a>
-            <a class="k-nav-link is-active" href="./tools.html">工具台</a>
+            <a class="k-nav-link is-active" href="./tools.html">工具箱</a>
             <a class="k-nav-link" href="./game.html">弹幕</a>
             <a class="k-nav-link" href="./Web/intro.html">终端</a>
         </nav>
@@ -73,12 +73,13 @@
 <main class="wb-shell">
     <section class="wb-head">
         <div class="wb-head-lead">
-            <h1 class="wb-title">极客工具台</h1>
-            <p class="wb-sub">全离线浏览器端执行，面向 Kotlin、Spring Boot、前端与终端折腾的日常工具集。</p>
+            <span class="wb-eyebrow">KAPPA WORKSHOP · 开发者百宝箱</span>
+            <h1 class="wb-title">河童工坊</h1>
+            <p class="wb-sub">10 款高频开发小工具，全部在浏览器本地运行，不上传任何数据。</p>
         </div>
         <button type="button" class="wb-cmd-trigger" id="cmdOpenBtn" aria-label="快速切换工具">
             <span data-icon="search" aria-hidden="true"></span>
-            <span class="wb-cmd-placeholder">快速跳转工具…</span>
+            <span class="wb-cmd-placeholder">搜索工具，如 md5 / 404 / hex…</span>
             <kbd class="wb-kbd">Ctrl K</kbd>
         </button>
     </section>
@@ -87,11 +88,12 @@
         <!-- 左侧工具导轨 -->
         <aside class="wb-rail" aria-label="工具列表">
             <div class="wb-rail-list" id="toolTabList" role="tablist" aria-orientation="vertical">
+                <span class="wb-rail-group">常用</span>
                 <button type="button" class="wb-nav-item is-active" id="tab-json" role="tab" data-tool="json" aria-selected="true" aria-controls="panel-json">
                     <span class="wb-nav-ic" data-icon="braces" aria-hidden="true"></span>
                     <span class="wb-nav-meta">
-                        <span class="wb-nav-name">JSON / Kotlin</span>
-                        <span class="wb-nav-desc">格式化 · data class 生成</span>
+                        <span class="wb-nav-name">JSON 工具</span>
+                        <span class="wb-nav-desc">格式化 · 转 Kotlin / TS</span>
                     </span>
                 </button>
                 <button type="button" class="wb-nav-item" id="tab-codec" role="tab" data-tool="codec" aria-selected="false" aria-controls="panel-codec">
@@ -101,32 +103,64 @@
                         <span class="wb-nav-desc">JWT · Base64 · URL · 转义</span>
                     </span>
                 </button>
-                <button type="button" class="wb-nav-item" id="tab-regex" role="tab" data-tool="regex" aria-selected="false" aria-controls="panel-regex">
-                    <span class="wb-nav-ic" data-icon="regex" aria-hidden="true"></span>
+                <button type="button" class="wb-nav-item" id="tab-crypto" role="tab" data-tool="crypto" aria-selected="false" aria-controls="panel-crypto">
+                    <span class="wb-nav-ic" data-icon="hash" aria-hidden="true"></span>
                     <span class="wb-nav-meta">
-                        <span class="wb-nav-name">正则实验室</span>
-                        <span class="wb-nav-desc">高亮匹配 · 分组 · 替换</span>
+                        <span class="wb-nav-name">哈希 MD5 / SHA</span>
+                        <span class="wb-nav-desc">HMAC · 文件校验 · UUID</span>
                     </span>
                 </button>
                 <button type="button" class="wb-nav-item" id="tab-time" role="tab" data-tool="time" aria-selected="false" aria-controls="panel-time">
                     <span class="wb-nav-ic" data-icon="clock" aria-hidden="true"></span>
                     <span class="wb-nav-meta">
-                        <span class="wb-nav-name">时间 &amp; Cron</span>
-                        <span class="wb-nav-desc">时间戳 · Spring/Linux Cron</span>
+                        <span class="wb-nav-name">时间戳 &amp; Cron</span>
+                        <span class="wb-nav-desc">Unix 时间 · Cron 推演</span>
                     </span>
                 </button>
-                <button type="button" class="wb-nav-item" id="tab-crypto" role="tab" data-tool="crypto" aria-selected="false" aria-controls="panel-crypto">
-                    <span class="wb-nav-ic" data-icon="hash" aria-hidden="true"></span>
+                <button type="button" class="wb-nav-item" id="tab-base" role="tab" data-tool="base" aria-selected="false" aria-controls="panel-base">
+                    <span class="wb-nav-ic" data-icon="binary" aria-hidden="true"></span>
                     <span class="wb-nav-meta">
-                        <span class="wb-nav-name">哈希 &amp; 随机生成</span>
-                        <span class="wb-nav-desc">SHA / HMAC · UUID · ULID</span>
+                        <span class="wb-nav-name">进制转换</span>
+                        <span class="wb-nav-desc">2 / 8 / 10 / 16 · 存储单位</span>
                     </span>
                 </button>
+                <button type="button" class="wb-nav-item" id="tab-http" role="tab" data-tool="http" aria-selected="false" aria-controls="panel-http">
+                    <span class="wb-nav-ic" data-icon="globe" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">HTTP 状态码</span>
+                        <span class="wb-nav-desc">含义 · 场景 · 排查建议</span>
+                    </span>
+                </button>
+
+                <span class="wb-rail-group">文本</span>
+                <button type="button" class="wb-nav-item" id="tab-text" role="tab" data-tool="text" aria-selected="false" aria-controls="panel-text">
+                    <span class="wb-nav-ic" data-icon="text" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">文本处理</span>
+                        <span class="wb-nav-desc">字数统计 · 大小写 · 去重</span>
+                    </span>
+                </button>
+                <button type="button" class="wb-nav-item" id="tab-diff" role="tab" data-tool="diff" aria-selected="false" aria-controls="panel-diff">
+                    <span class="wb-nav-ic" data-icon="diff" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">文本对比</span>
+                        <span class="wb-nav-desc">逐行 Diff · 差异高亮</span>
+                    </span>
+                </button>
+                <button type="button" class="wb-nav-item" id="tab-regex" role="tab" data-tool="regex" aria-selected="false" aria-controls="panel-regex">
+                    <span class="wb-nav-ic" data-icon="regex" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">正则测试</span>
+                        <span class="wb-nav-desc">高亮匹配 · 分组 · 替换</span>
+                    </span>
+                </button>
+
+                <span class="wb-rail-group">设计</span>
                 <button type="button" class="wb-nav-item" id="tab-color" role="tab" data-tool="color" aria-selected="false" aria-controls="panel-color">
                     <span class="wb-nav-ic" data-icon="palette" aria-hidden="true"></span>
                     <span class="wb-nav-meta">
-                        <span class="wb-nav-name">配色 &amp; 终端 Rice</span>
-                        <span class="wb-nav-desc">Compose · ANSI · 主题导出</span>
+                        <span class="wb-nav-name">颜色 &amp; 配色</span>
+                        <span class="wb-nav-desc">HEX/RGB/HSL · 终端主题</span>
                     </span>
                 </button>
             </div>
@@ -534,8 +568,8 @@
             <article class="wb-panel" id="panel-crypto" role="tabpanel" aria-labelledby="tab-crypto">
                 <header class="wb-panel-head">
                     <div>
-                        <h2 class="wb-panel-title">哈希摘要 &amp; 随机凭据</h2>
-                        <p class="wb-panel-desc">基于浏览器原生 Web Crypto API 计算 SHA / HMAC 与本地文件校验和，并生成高熵 UUID / ULID / 密码。</p>
+                        <h2 class="wb-panel-title">哈希摘要 (MD5 / SHA) &amp; 随机凭据</h2>
+                        <p class="wb-panel-desc">支持 MD5、SHA-1/256/384/512 与对应 HMAC 及本地文件校验和，并可生成 UUID / ULID / 安全密码。</p>
                     </div>
                     <div class="wb-actions">
                         <label class="wb-check">
@@ -548,15 +582,15 @@
                 <div class="wb-split">
                     <div class="wb-pane">
                         <div class="wb-pane-bar">
-                            <span class="wb-pane-label">SHA-1 / 256 / 384 / 512 &amp; HMAC</span>
+                            <span class="wb-pane-label">MD5 / SHA-1 / 256 / 384 / 512 &amp; HMAC</span>
                             <label class="wb-file-btn">
                                 <input type="file" id="hashFileInput" hidden>
                                 <span>校验本地文件</span>
                             </label>
                         </div>
                         <div class="wb-pad wb-stack">
-                            <textarea id="hashInput" class="wb-editor wb-editor-sm" spellcheck="false" placeholder="输入任意文本实时计算摘要…"></textarea>
-                            <input type="text" id="hmacKeyInput" class="wb-input" spellcheck="false" placeholder="可选：输入 HMAC 密钥（留空则计算普通 SHA）">
+                            <textarea id="hashInput" class="wb-editor wb-editor-sm" spellcheck="false" placeholder="输入任意文本实时计算 MD5 / SHA 摘要…"></textarea>
+                            <input type="text" id="hmacKeyInput" class="wb-input" spellcheck="false" placeholder="可选：输入 HMAC 密钥（留空则计算普通 MD5 / SHA）">
                             <div class="hash-file-banner" id="hashFileBanner" hidden></div>
                             <div class="hash-list" id="hashList"></div>
                         </div>
@@ -671,12 +705,270 @@
                 </div>
             </article>
 
+            <!-- =========================================================
+                 7. 进制转换 & 存储单位换算
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-base" role="tabpanel" aria-labelledby="tab-base">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">进制转换 &amp; 存储单位</h2>
+                        <p class="wb-panel-desc">支持任意大整数（BigInt）在 2 / 8 / 10 / 16 及自定义 2–36 进制间实时联动转换，附带补码与存储容量换算。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <label class="wb-check">
+                            <input type="checkbox" id="baseUpperCheck" checked>
+                            <span>字母大写</span>
+                        </label>
+                        <button type="button" class="wb-btn" id="baseClearBtn">清空</button>
+                    </div>
+                </header>
+
+                <div class="wb-chip-row" id="basePresets" aria-label="快捷示例数值">
+                    <span class="wb-chip-label">示例：</span>
+                    <button type="button" class="wb-chip" data-base-val="255">255 (0xFF)</button>
+                    <button type="button" class="wb-chip" data-base-val="1024">1024</button>
+                    <button type="button" class="wb-chip" data-base-val="65535">65535 (UInt16)</button>
+                    <button type="button" class="wb-chip" data-base-val="2147483647">Int32 MAX</button>
+                    <button type="button" class="wb-chip" data-base-val="-42">-42 (负数)</button>
+                    <button type="button" class="wb-chip" data-base-val="16711935">0xFF00FF</button>
+                </div>
+
+                <div class="wb-pane">
+                    <div class="wb-pane-bar">
+                        <span class="wb-pane-label">任意进制实时联动（自动忽略 0x / 0b / 0o / 下划线 / 空格）</span>
+                        <span class="wb-badge" id="baseStatusBadge">就绪</span>
+                    </div>
+                    <div class="wb-pad wb-stack">
+                        <div class="base-grid">
+                            <div class="base-row">
+                                <label class="base-label" for="baseDec">十进制 <span class="base-tag">DEC · 10</span></label>
+                                <div class="base-input-wrap">
+                                    <input type="text" id="baseDec" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 255 或 -42">
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseDec">复制</button>
+                                </div>
+                            </div>
+                            <div class="base-row">
+                                <label class="base-label" for="baseHex">十六进制 <span class="base-tag">HEX · 16</span></label>
+                                <div class="base-input-wrap">
+                                    <input type="text" id="baseHex" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 FF 或 0xFF">
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseHex">复制</button>
+                                </div>
+                            </div>
+                            <div class="base-row">
+                                <label class="base-label" for="baseBin">二进制 <span class="base-tag">BIN · 2</span></label>
+                                <div class="base-input-wrap">
+                                    <input type="text" id="baseBin" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 11111111 或 0b1111_1111">
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseBin">复制</button>
+                                </div>
+                            </div>
+                            <div class="base-row">
+                                <label class="base-label" for="baseOct">八进制 <span class="base-tag">OCT · 8</span></label>
+                                <div class="base-input-wrap">
+                                    <input type="text" id="baseOct" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 377 或 0o377">
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseOct">复制</button>
+                                </div>
+                            </div>
+                            <div class="base-row base-row-custom">
+                                <div class="base-label">
+                                    <label for="baseCustom">自定义进制</label>
+                                    <label class="wb-field-inline">
+                                        <span>基数</span>
+                                        <input type="number" id="baseCustomRadix" class="wb-input wb-input-xs" min="2" max="36" value="36">
+                                    </label>
+                                </div>
+                                <div class="base-input-wrap">
+                                    <input type="text" id="baseCustom" class="wb-input wb-input-lg" spellcheck="false" placeholder="支持 2–36 进制">
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseCustom">复制</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="wb-kv-grid" id="baseInfoGrid"></div>
+                    </div>
+                </div>
+
+                <!-- 存储大小换算 -->
+                <div class="wb-pane" style="margin-top: 16px;">
+                    <div class="wb-pane-bar">
+                        <span class="wb-pane-label">存储容量换算 (B / KB / MB / GB / TB)</span>
+                        <div class="wb-segmented" id="sizeStandardSeg" role="tablist" aria-label="换算标准">
+                            <button type="button" class="wb-seg-btn is-active" data-size-base="1024" aria-selected="true">二进制 1024 (KiB)</button>
+                            <button type="button" class="wb-seg-btn" data-size-base="1000" aria-selected="false">十进制 1000 (KB)</button>
+                        </div>
+                    </div>
+                    <div class="wb-pad">
+                        <div class="size-input-row">
+                            <input type="number" id="sizeValInput" class="wb-input wb-input-lg" value="1" min="0" step="any" placeholder="输入数值">
+                            <select id="sizeUnitSelect" class="wb-select">
+                                <option value="0">B (Byte)</option>
+                                <option value="1">KB / KiB</option>
+                                <option value="2">MB / MiB</option>
+                                <option value="3" selected>GB / GiB</option>
+                                <option value="4">TB / TiB</option>
+                            </select>
+                        </div>
+                        <div class="wb-kv-grid" id="sizeResultGrid"></div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- =========================================================
+                 8. HTTP 状态码速查
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-http" role="tabpanel" aria-labelledby="tab-http">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">HTTP 状态码速查</h2>
+                        <p class="wb-panel-desc">覆盖 RFC 9110 标准状态码及 Nginx / Cloudflare 常见非标码，附常见排查建议与 Spring <code>HttpStatus</code> 常量（点击可复制）。</p>
+                    </div>
+                    <span class="wb-badge" id="httpCountBadge">0 条</span>
+                </header>
+
+                <div class="http-search-bar">
+                    <span data-icon="search" aria-hidden="true"></span>
+                    <input type="text" id="httpSearchInput" class="http-search-input" spellcheck="false" placeholder="搜索状态码、英文名或中文关键词（如 404, 502, 跨域, 限流, Gateway）…">
+                    <button type="button" class="wb-btn wb-btn-xs" id="httpClearSearchBtn" hidden>清除</button>
+                </div>
+
+                <div class="wb-chip-row" id="httpFilterChips" role="tablist" aria-label="按分类筛选状态码">
+                    <button type="button" class="wb-chip is-active" data-http-cat="all" aria-selected="true">全部</button>
+                    <button type="button" class="wb-chip" data-http-cat="1xx" aria-selected="false">1xx 信息</button>
+                    <button type="button" class="wb-chip" data-http-cat="2xx" aria-selected="false">2xx 成功</button>
+                    <button type="button" class="wb-chip" data-http-cat="3xx" aria-selected="false">3xx 重定向</button>
+                    <button type="button" class="wb-chip" data-http-cat="4xx" aria-selected="false">4xx 客户端错误</button>
+                    <button type="button" class="wb-chip" data-http-cat="5xx" aria-selected="false">5xx 服务端错误</button>
+                    <button type="button" class="wb-chip" data-http-cat="nonstd" aria-selected="false">Nginx / CF 非标准</button>
+                </div>
+
+                <div class="http-grid" id="httpGrid"></div>
+            </article>
+
+            <!-- =========================================================
+                 9. 文本处理 & 命名转换
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">文本处理 &amp; 命名转换</h2>
+                        <p class="wb-panel-desc">实时统计字符、中文、单词、行数与 UTF-8 字节数，一键转换变量命名风格或批量清洗文本行。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <button type="button" class="wb-btn" id="textSampleBtn">载入示例</button>
+                        <button type="button" class="wb-btn" id="textClearBtn">清空</button>
+                    </div>
+                </header>
+
+                <div class="text-stats-bar" id="textStatsBar"></div>
+
+                <div class="text-ops-card">
+                    <div class="text-ops-group">
+                        <span class="text-ops-label">大小写 &amp; 命名</span>
+                        <div class="text-ops-btns" id="textCaseBtns">
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="upper">全部大写</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="lower">全部小写</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="title">首字母大写</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="camel">camelCase</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="pascal">PascalCase</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="snake">snake_case</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="kebab">kebab-case</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="const">CONSTANT_CASE</button>
+                        </div>
+                    </div>
+                    <div class="text-ops-group">
+                        <span class="text-ops-label">行处理 &amp; 清洗</span>
+                        <div class="text-ops-btns" id="textLineBtns">
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="trimLines">去首尾空格</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="removeEmpty">去除空行</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="dedupe">行去重</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="sortAsc">行升序排序</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="sortDesc">行降序排序</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="reverseLines">行倒序</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="joinLine">合并为一行</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="toHalf">全角 → 半角</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wb-split">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">INPUT · 原文</span>
+                            <span class="wb-meta-mini" id="textInputMeta">0 行</span>
+                        </div>
+                        <textarea id="textInput" class="wb-editor wb-editor-md" spellcheck="false" placeholder="粘贴需要统计或批量处理的文本…"></textarea>
+                    </div>
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label" id="textOutLabel">OUTPUT · 处理结果</span>
+                            <div class="wb-pane-tools">
+                                <button type="button" class="wb-btn wb-btn-xs" id="textApplyBackBtn">回填左侧</button>
+                                <button type="button" class="wb-copy-btn" data-copy-target="textOutput">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                        </div>
+                        <pre id="textOutput" class="wb-code-out wb-code-md" tabindex="0"></pre>
+                    </div>
+                </div>
+            </article>
+
+            <!-- =========================================================
+                 10. 文本对比 (Diff)
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-diff" role="tabpanel" aria-labelledby="tab-diff">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">文本对比 (Line Diff)</h2>
+                        <p class="wb-panel-desc">基于 LCS 逐行计算两段配置、JSON 或代码的增删差异，清晰标出行号与变动统计。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <label class="wb-check">
+                            <input type="checkbox" id="diffIgnoreWs">
+                            <span>忽略首尾空白</span>
+                        </label>
+                        <button type="button" class="wb-btn" id="diffSwapBtn">左右互换</button>
+                        <button type="button" class="wb-btn" id="diffSampleBtn">载入示例</button>
+                        <button type="button" class="wb-btn" id="diffClearBtn">清空</button>
+                    </div>
+                </header>
+
+                <div class="wb-split">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">ORIGINAL · 旧版本</span>
+                            <span class="wb-meta-mini" id="diffOldLines">0 行</span>
+                        </div>
+                        <textarea id="diffOldInput" class="wb-editor wb-editor-md" spellcheck="false" placeholder="粘贴修改前的内容…"></textarea>
+                    </div>
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">MODIFIED · 新版本</span>
+                            <span class="wb-meta-mini" id="diffNewLines">0 行</span>
+                        </div>
+                        <textarea id="diffNewInput" class="wb-editor wb-editor-md" spellcheck="false" placeholder="粘贴修改后的内容…"></textarea>
+                    </div>
+                </div>
+
+                <div class="wb-pane" style="margin-top: 16px;">
+                    <div class="wb-pane-bar">
+                        <span class="wb-pane-label">DIFF 结果</span>
+                        <div class="wb-pane-tools">
+                            <span class="diff-stat-add" id="diffAddStat">+0</span>
+                            <span class="diff-stat-del" id="diffDelStat">-0</span>
+                            <button type="button" class="wb-copy-btn" id="diffCopyBtn">
+                                <span data-icon="copy" aria-hidden="true"></span><span>复制 Diff</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="diff-view" id="diffOutput"></div>
+                </div>
+            </article>
+
         </section>
     </div>
 </main>
 
 <footer class="wb-footer">
-    <span>幻想乡 · 极客工具台</span>
+    <span>幻想乡 · 河童工坊</span>
     <span>© 2026 fuiomk @ BNE · 全部运算在本地浏览器完成</span>
 </footer>
 
@@ -686,7 +978,7 @@
     <div class="wb-modal-card">
         <div class="wb-modal-search">
             <span data-icon="search" aria-hidden="true"></span>
-            <input type="text" id="cmdSearchInput" placeholder="搜索工具或关键词（如 kotlin, jwt, cron, uuid, kitty）…" autocomplete="off" spellcheck="false" aria-labelledby="cmdModalTitle">
+            <input type="text" id="cmdSearchInput" placeholder="搜索工具或关键词（如 md5, 404, 进制, diff, jwt, cron）…" autocomplete="off" spellcheck="false" aria-labelledby="cmdModalTitle">
             <span id="cmdModalTitle" class="sr-only">快速切换工具</span>
             <kbd class="wb-kbd">ESC</kbd>
         </div>
@@ -701,8 +993,8 @@
     <img src="./img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
-<script src="./src/icons.js?v=20261215-v1"></script>
+<script src="./src/icons.js?v=20261215-v2"></script>
 <script src="./src/gensokyo.js?v=20261215-v1"></script>
-<script src="./src/tools.js?v=20261215-v1"></script>
+<script src="./src/tools.js?v=20261215-v2"></script>
 </body>
 </html>

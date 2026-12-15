@@ -193,7 +193,7 @@ function switchTab(event, tab, focusTabBtn = false) {
                 `  <span class="fn">./gradlew run</span>        编译并运行 about.kt`,
                 `  <span class="fn">theme &lt;light|dark|auto&gt;</span> 切换全站浅色/深色/跟随系统`,
                 `  <span class="fn">char &lt;reimu|cirno|marisa|yuyuko&gt;</span> 切换东方角色主题色`,
-                `  <span class="fn">open &lt;home|tools|game&gt;</span> 前往门户 / 极客工具台 / 弹幕演舞`,
+                `  <span class="fn">open &lt;home|tools|game&gt;</span> 前往门户 / 河童工坊 / 弹幕演舞`,
                 `  <span class="fn">clear</span>                清空当前终端屏幕`
             ].join("\n"), "is-pre");
             return;

@@ -50,12 +50,16 @@
     }
 
     const TOOLS_META = [
-        { id: 'json', name: 'JSON / Kotlin data class', desc: '格式化、校验、生成 Kotlin data class & TS 接口', icon: 'braces', keywords: 'json kotlin data class serializable jackson typescript format minify' },
-        { id: 'codec', name: '编解码 & JWT 解析器', desc: 'JWT 令牌解析、Base64、URL Query、Unicode / HTML', icon: 'key', keywords: 'jwt token base64 url query encode decode unicode html' },
-        { id: 'regex', name: '正则实时实验室', desc: '实时高亮匹配、捕获分组、替换预览与 Kotlin Regex', icon: 'regex', keywords: 'regex regexp 正则 匹配 替换 分组 kotlin' },
-        { id: 'time', name: '时间戳 & Cron 表达式', desc: 'Unix 秒/毫秒互转、Spring 6位 / Linux 5位 Cron 推演', icon: 'clock', keywords: 'time timestamp unix cron spring scheduled date iso' },
-        { id: 'crypto', name: '哈希 & 随机凭据生成', desc: 'SHA-256/512、HMAC、本地文件校验、UUID/ULID/密码', icon: 'hash', keywords: 'hash sha256 sha512 hmac uuid ulid password token random crypto' },
-        { id: 'color', name: '配色 & 终端 Rice 调色板', desc: 'HEX/RGB/HSL/Compose/ANSI、WCAG 对比度、Kitty/Alacritty', icon: 'palette', keywords: 'color hex rgb hsl compose ansi wcag terminal rice kitty alacritty catppuccin tokyo' },
+        { id: 'json', name: 'JSON 工具', desc: '格式化、校验、生成 Kotlin data class & TS 接口', icon: 'braces', keywords: 'json kotlin data class serializable jackson typescript format minify 格式化 压缩' },
+        { id: 'codec', name: '编解码 & JWT', desc: 'JWT 令牌解析、Base64、URL Query、Unicode / HTML', icon: 'key', keywords: 'jwt token base64 url query encode decode unicode html 编码 解码 转义' },
+        { id: 'crypto', name: '哈希 MD5 / SHA', desc: 'MD5、SHA-1/256/384/512、HMAC、文件校验、UUID/密码', icon: 'hash', keywords: 'md5 hash sha1 sha256 sha512 hmac uuid ulid password token random crypto 哈希 摘要 校验' },
+        { id: 'time', name: '时间戳 & Cron', desc: 'Unix 秒/毫秒互转、Spring 6位 / Linux 5位 Cron 推演', icon: 'clock', keywords: 'time timestamp unix cron spring scheduled date iso 时间戳 日期 定时任务' },
+        { id: 'base', name: '进制转换', desc: '2/8/10/16 与自定义进制互转、补码、存储单位换算', icon: 'binary', keywords: 'base radix hex bin oct dec binary 进制 转换 二进制 十六进制 八进制 补码 kb mb gb tb 存储' },
+        { id: 'http', name: 'HTTP 状态码', desc: 'RFC 标准与 Nginx/CF 状态码速查、排查建议、HttpStatus', icon: 'globe', keywords: 'http status code 200 301 302 304 400 401 403 404 405 409 413 418 422 429 499 500 502 503 504 状态码 接口 报错' },
+        { id: 'text', name: '文本处理', desc: '字数/字节统计、驼峰/蛇形命名转换、去重排序清洗', icon: 'text', keywords: 'text word count camel snake pascal kebab upper lower dedupe sort 文本 字数 大小写 命名 去重 排序 全角 半角' },
+        { id: 'diff', name: '文本对比', desc: '逐行 LCS Diff 差异高亮、行号对照、忽略空白', icon: 'diff', keywords: 'diff compare 对比 比较 差异 文本比对 patch' },
+        { id: 'regex', name: '正则测试', desc: '实时高亮匹配、捕获分组、替换预览与常用预设', icon: 'regex', keywords: 'regex regexp 正则 匹配 替换 分组 kotlin' },
+        { id: 'color', name: '颜色 & 配色', desc: 'HEX/RGB/HSL/Compose/ANSI、WCAG 对比度、终端主题', icon: 'palette', keywords: 'color hex rgb hsl compose ansi wcag terminal rice kitty alacritty catppuccin tokyo 颜色 配色' },
     ];
 
     let activeTool = 'json';
@@ -825,7 +829,7 @@
         cn: {
             pattern: '[\\u4e00-\\u9fa5]+',
             flags: 'g',
-            text: '幻想乡 Nocturne Gensokyo — Kotlin 2.0 极客工具台',
+            text: '幻想乡 Nocturne Gensokyo — Kotlin 2.0 河童工坊',
             replace: '「$&」',
         },
     };
@@ -1226,8 +1230,104 @@
        5. 哈希摘要 & 高熵随机凭据生成
        ===================================================================== */
     function bufToHex(buf, upper = false) {
-        const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+        const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+        const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
         return upper ? hex.toUpperCase() : hex;
+    }
+
+    // 纯 JS RFC 1321 MD5（支持任意 Uint8Array / 文件字节流）
+    const MD5_K = new Uint32Array(64);
+    for (let i = 0; i < 64; i++) {
+        MD5_K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+    }
+    const MD5_S = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+
+    function md5Bytes(input) {
+        const msg = input instanceof Uint8Array ? input : new Uint8Array(input);
+        const len = msg.length;
+        const padLen = ((len + 8) >> 6) * 64 + 64;
+        const buf = new Uint8Array(padLen);
+        buf.set(msg);
+        buf[len] = 0x80;
+
+        const dv = new DataView(buf.buffer);
+        const bitLenLo = (len * 8) >>> 0;
+        const bitLenHi = Math.floor((len * 8) / 0x100000000) >>> 0;
+        dv.setUint32(padLen - 8, bitLenLo, true);
+        dv.setUint32(padLen - 4, bitLenHi, true);
+
+        let a0 = 0x67452301;
+        let b0 = 0xefcdab89;
+        let c0 = 0x98badcfe;
+        let d0 = 0x10325476;
+        const M = new Uint32Array(16);
+
+        for (let offset = 0; offset < padLen; offset += 64) {
+            for (let j = 0; j < 16; j++) M[j] = dv.getUint32(offset + j * 4, true);
+            let A = a0, B = b0, C = c0, D = d0;
+            for (let i = 0; i < 64; i++) {
+                let F, g;
+                if (i < 16) {
+                    F = (B & C) | (~B & D);
+                    g = i;
+                } else if (i < 32) {
+                    F = (D & B) | (~D & C);
+                    g = (5 * i + 1) & 15;
+                } else if (i < 48) {
+                    F = B ^ C ^ D;
+                    g = (3 * i + 5) & 15;
+                } else {
+                    F = C ^ (B | ~D);
+                    g = (7 * i) & 15;
+                }
+                const tmp = (A + F + MD5_K[i] + M[g]) >>> 0;
+                const s = MD5_S[i];
+                const rot = ((tmp << s) | (tmp >>> (32 - s))) >>> 0;
+                A = D;
+                D = C;
+                C = B;
+                B = (B + rot) >>> 0;
+            }
+            a0 = (a0 + A) >>> 0;
+            b0 = (b0 + B) >>> 0;
+            c0 = (c0 + C) >>> 0;
+            d0 = (d0 + D) >>> 0;
+        }
+
+        const out = new Uint8Array(16);
+        const outView = new DataView(out.buffer);
+        outView.setUint32(0, a0, true);
+        outView.setUint32(4, b0, true);
+        outView.setUint32(8, c0, true);
+        outView.setUint32(12, d0, true);
+        return out;
+    }
+
+    function hmacMd5Bytes(keyBytes, dataBytes) {
+        const blockSize = 64;
+        let k = keyBytes.length > blockSize ? md5Bytes(keyBytes) : keyBytes;
+        const keyBlock = new Uint8Array(blockSize);
+        keyBlock.set(k);
+        const oPad = new Uint8Array(blockSize);
+        const iPad = new Uint8Array(blockSize);
+        for (let i = 0; i < blockSize; i++) {
+            oPad[i] = keyBlock[i] ^ 0x5c;
+            iPad[i] = keyBlock[i] ^ 0x36;
+        }
+        const inner = new Uint8Array(blockSize + dataBytes.length);
+        inner.set(iPad, 0);
+        inner.set(dataBytes, blockSize);
+        const innerHash = md5Bytes(inner);
+
+        const outer = new Uint8Array(blockSize + innerHash.length);
+        outer.set(oPad, 0);
+        outer.set(innerHash, blockSize);
+        return md5Bytes(outer);
     }
 
     function genUuidV4() {
@@ -1282,29 +1382,34 @@
             const algos = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
             const upper = Boolean(upperCheck?.checked);
             const secret = hmacInput?.value || '';
-            const dataBuf = activeFileBuf || new TextEncoder().encode(hashInput?.value || '');
+            const encoder = new TextEncoder();
+            const dataBytes = activeFileBuf ? new Uint8Array(activeFileBuf) : encoder.encode(hashInput?.value || '');
+            const secretBytes = secret ? encoder.encode(secret) : null;
 
-            if (!window.crypto || !window.crypto.subtle) {
-                hashList.innerHTML = '<div class="wb-empty">当前环境不支持 Web Crypto API（需 HTTPS 或 localhost）</div>';
-                return;
+            const md5Raw = secretBytes ? hmacMd5Bytes(secretBytes, dataBytes) : md5Bytes(dataBytes);
+            const rows = [
+                { label: secret ? 'HMAC-MD5' : 'MD5', value: bufToHex(md5Raw, upper) },
+            ];
+
+            if (window.crypto && window.crypto.subtle) {
+                const shaRows = await Promise.all(algos.map(async (alg) => {
+                    let digest;
+                    if (secretBytes) {
+                        const key = await crypto.subtle.importKey(
+                            'raw',
+                            secretBytes,
+                            { name: 'HMAC', hash: alg },
+                            false,
+                            ['sign']
+                        );
+                        digest = await crypto.subtle.sign('HMAC', key, dataBytes);
+                    } else {
+                        digest = await crypto.subtle.digest(alg, dataBytes);
+                    }
+                    return { label: secret ? `HMAC-${alg}` : alg, value: bufToHex(digest, upper) };
+                }));
+                rows.push(...shaRows);
             }
-
-            const rows = await Promise.all(algos.map(async (alg) => {
-                let digest;
-                if (secret) {
-                    const key = await crypto.subtle.importKey(
-                        'raw',
-                        new TextEncoder().encode(secret),
-                        { name: 'HMAC', hash: alg },
-                        false,
-                        ['sign']
-                    );
-                    digest = await crypto.subtle.sign('HMAC', key, dataBuf);
-                } else {
-                    digest = await crypto.subtle.digest(alg, dataBuf);
-                }
-                return { label: secret ? `HMAC-${alg}` : alg, value: bufToHex(digest, upper) };
-            }));
 
             hashList.innerHTML = rows.map((r) => `
                 <div class="hash-row">
@@ -1791,6 +1896,667 @@
     }
 
     /* =====================================================================
+       7. 进制转换 & 存储单位换算
+       ===================================================================== */
+    const RADIX_DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+    function parseBigIntRadix(raw, radix) {
+        if (radix < 2 || radix > 36) return null;
+        let s = String(raw || '').trim();
+        if (!s) return undefined; // 空输入
+        let neg = false;
+        if (s[0] === '-') { neg = true; s = s.slice(1).trim(); }
+        else if (s[0] === '+') { s = s.slice(1).trim(); }
+
+        s = s.replace(/[_\s,]/g, '');
+        if (radix === 16 && /^0x/i.test(s)) s = s.slice(2);
+        else if (radix === 2 && /^0b/i.test(s)) s = s.slice(2);
+        else if (radix === 8 && /^0o/i.test(s)) s = s.slice(2);
+        if (!s) return null;
+
+        const low = s.toLowerCase();
+        const r = BigInt(radix);
+        let acc = 0n;
+        for (let i = 0; i < low.length; i++) {
+            const d = RADIX_DIGITS.indexOf(low[i]);
+            if (d < 0 || d >= radix) return null;
+            acc = acc * r + BigInt(d);
+        }
+        return neg ? -acc : acc;
+    }
+
+    function groupBinary(binStr) {
+        const neg = binStr.startsWith('-');
+        const body = neg ? binStr.slice(1) : binStr;
+        const pad = body.length % 4 === 0 ? body : body.padStart(body.length + (4 - (body.length % 4)), '0');
+        const grouped = pad.replace(/(.{4})(?=.)/g, '$1 ');
+        return neg ? `-${grouped}` : grouped;
+    }
+
+    function initBaseTool() {
+        const decEl = $('baseDec');
+        const hexEl = $('baseHex');
+        const binEl = $('baseBin');
+        const octEl = $('baseOct');
+        const customEl = $('baseCustom');
+        const radixEl = $('baseCustomRadix');
+        const upperCheck = $('baseUpperCheck');
+        const badge = $('baseStatusBadge');
+        const infoGrid = $('baseInfoGrid');
+        if (!decEl) return;
+
+        let currentVal = 255n;
+
+        function fmt(val, radix) {
+            const s = val.toString(radix);
+            return upperCheck?.checked ? s.toUpperCase() : s;
+        }
+
+        function renderInfo(val) {
+            if (!infoGrid) return;
+            if (val === undefined) {
+                infoGrid.innerHTML = '';
+                return;
+            }
+            const abs = val < 0n ? -val : val;
+            const binAbs = abs.toString(2);
+            const bitLen = val === 0n ? 1 : binAbs.length;
+            const byteLen = Math.ceil(bitLen / 8);
+            const upper = Boolean(upperCheck?.checked);
+            const hex32 = BigInt.asUintN(32, val).toString(16).padStart(8, '0');
+            const hex64 = BigInt.asUintN(64, val).toString(16).padStart(16, '0');
+            const h32 = '0x' + (upper ? hex32.toUpperCase() : hex32);
+            const h64 = '0x' + (upper ? hex64.toUpperCase() : hex64);
+
+            let ktLit;
+            if (val >= -2147483648n && val <= 2147483647n) {
+                ktLit = `${val.toString()} (Int)`;
+            } else if (val >= -9223372036854775808n && val <= 9223372036854775807n) {
+                ktLit = `${val.toString()}L (Long)`;
+            } else {
+                ktLit = `BigInteger("${val.toString()}")`;
+            }
+
+            const rows = [
+                ['有效位宽 / 字节', `${bitLen} bits · ${byteLen} bytes`],
+                ['32-bit 补码 HEX', h32],
+                ['64-bit 补码 HEX', h64],
+                ['Kotlin 字面量', ktLit],
+                ['二进制 4 位分组', groupBinary(val.toString(2))],
+            ];
+
+            infoGrid.innerHTML = rows.map(([k, v], i) => `
+                <button type="button" class="wb-kv-card${i === rows.length - 1 ? ' is-wide' : ''}" data-copy-raw="${esc(v)}" title="点击复制">
+                    <span class="wb-kv-k">${esc(k)}</span>
+                    <span class="wb-kv-v">${esc(v)}</span>
+                </button>
+            `).join('');
+        }
+
+        function syncAll(val, skipEl = null) {
+            currentVal = val;
+            const customRadix = Math.max(2, Math.min(36, parseInt(radixEl?.value, 10) || 36));
+            if (val === undefined) {
+                [decEl, hexEl, binEl, octEl, customEl].forEach((el) => {
+                    if (el && el !== skipEl) el.value = '';
+                });
+                if (badge) { badge.textContent = '空'; badge.className = 'wb-badge'; }
+                renderInfo(undefined);
+                return;
+            }
+            if (decEl !== skipEl) decEl.value = fmt(val, 10);
+            if (hexEl !== skipEl) hexEl.value = fmt(val, 16);
+            if (binEl !== skipEl) binEl.value = fmt(val, 2);
+            if (octEl !== skipEl) octEl.value = fmt(val, 8);
+            if (customEl !== skipEl) customEl.value = fmt(val, customRadix);
+            if (badge) { badge.textContent = '有效整数'; badge.className = 'wb-badge is-ok'; }
+            renderInfo(val);
+        }
+
+        function onBaseInput(el, getRadix) {
+            const radix = getRadix();
+            const parsed = parseBigIntRadix(el.value, radix);
+            if (parsed === null) {
+                if (badge) { badge.textContent = `${radix} 进制格式错误`; badge.className = 'wb-badge is-err'; }
+                return;
+            }
+            syncAll(parsed, el);
+        }
+
+        decEl.addEventListener('input', () => onBaseInput(decEl, () => 10));
+        hexEl.addEventListener('input', () => onBaseInput(hexEl, () => 16));
+        binEl.addEventListener('input', () => onBaseInput(binEl, () => 2));
+        octEl.addEventListener('input', () => onBaseInput(octEl, () => 8));
+        customEl?.addEventListener('input', () => onBaseInput(customEl, () => Math.max(2, Math.min(36, parseInt(radixEl?.value, 10) || 36))));
+        radixEl?.addEventListener('input', () => {
+            if (currentVal !== undefined) syncAll(currentVal, null);
+        });
+        upperCheck?.addEventListener('change', () => {
+            if (currentVal !== undefined) syncAll(currentVal, null);
+        });
+        $('baseClearBtn')?.addEventListener('click', () => syncAll(undefined, null));
+
+        $('basePresets')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-base-val]');
+            if (!btn) return;
+            syncAll(BigInt(btn.dataset.baseVal), null);
+        });
+
+        infoGrid?.addEventListener('click', (e) => {
+            const card = e.target.closest('[data-copy-raw]');
+            if (card) copyText(card.dataset.copyRaw);
+        });
+
+        syncAll(255n, null);
+
+        // 存储单位换算
+        const sizeValEl = $('sizeValInput');
+        const sizeUnitEl = $('sizeUnitSelect');
+        const sizeGrid = $('sizeResultGrid');
+        let sizeBase = 1024;
+
+        function fmtSize(n) {
+            if (!Number.isFinite(n)) return '—';
+            if (n === 0) return '0';
+            if (Math.abs(n) >= 1e15 || (Math.abs(n) > 0 && Math.abs(n) < 1e-6)) return n.toExponential(4);
+            return Number(n.toFixed(6)).toLocaleString('en-US', { maximumFractionDigits: 6 });
+        }
+
+        function renderSize() {
+            if (!sizeGrid || !sizeValEl || !sizeUnitEl) return;
+            const raw = parseFloat(sizeValEl.value);
+            if (!Number.isFinite(raw) || raw < 0) {
+                sizeGrid.innerHTML = '<div class="wb-empty">请输入非负数值</div>';
+                return;
+            }
+            const unitIdx = parseInt(sizeUnitEl.value, 10) || 0;
+            const bytes = raw * Math.pow(sizeBase, unitIdx);
+            const labels = sizeBase === 1024
+                ? ['Bit (b)', 'Byte (B)', 'KiB (1024 B)', 'MiB (1024² B)', 'GiB (1024³ B)', 'TiB (1024⁴ B)']
+                : ['Bit (b)', 'Byte (B)', 'KB (10³ B)', 'MB (10⁶ B)', 'GB (10⁹ B)', 'TB (10¹² B)'];
+            const vals = [
+                bytes * 8,
+                bytes,
+                bytes / Math.pow(sizeBase, 1),
+                bytes / Math.pow(sizeBase, 2),
+                bytes / Math.pow(sizeBase, 3),
+                bytes / Math.pow(sizeBase, 4),
+            ];
+            sizeGrid.innerHTML = labels.map((lbl, i) => {
+                const v = fmtSize(vals[i]);
+                return `
+                    <button type="button" class="wb-kv-card" data-copy-raw="${esc(v)}" title="点击复制">
+                        <span class="wb-kv-k">${esc(lbl)}</span>
+                        <span class="wb-kv-v">${esc(v)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        $('sizeStandardSeg')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-size-base]');
+            if (!btn) return;
+            sizeBase = parseInt(btn.dataset.sizeBase, 10) || 1024;
+            $('sizeStandardSeg').querySelectorAll('.wb-seg-btn').forEach((b) => {
+                const on = b === btn;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            renderSize();
+        });
+        sizeValEl?.addEventListener('input', renderSize);
+        sizeUnitEl?.addEventListener('change', renderSize);
+        sizeGrid?.addEventListener('click', (e) => {
+            const card = e.target.closest('[data-copy-raw]');
+            if (card) copyText(card.dataset.copyRaw);
+        });
+        renderSize();
+    }
+
+    /* =====================================================================
+       8. HTTP 状态码速查
+       ===================================================================== */
+    const HTTP_STATUSES = [
+        // 1xx
+        { code: 100, cat: '1xx', name: 'Continue', zh: '继续发送请求体', tip: '客户端发送 Expect: 100-continue 探测大文件上传是否被服务端接受。', spring: 'CONTINUE' },
+        { code: 101, cat: '1xx', name: 'Switching Protocols', zh: '切换协议', tip: '常见于 HTTP 升级为 WebSocket（Upgrade: websocket）。', spring: 'SWITCHING_PROTOCOLS' },
+        { code: 102, cat: '1xx', name: 'Processing', zh: '处理中（WebDAV）', tip: '服务端已收到并正在处理耗时请求，防止客户端超时。', spring: 'PROCESSING' },
+        { code: 103, cat: '1xx', name: 'Early Hints', zh: '提前提示预加载资源', tip: '在最终响应前先下发 Link 头，让浏览器提前 preload CSS/JS。', spring: 'EARLY_HINTS' },
+        // 2xx
+        { code: 200, cat: '2xx', name: 'OK', zh: '请求成功', tip: '最常见的成功响应，返回请求的数据或操作结果。', spring: 'OK' },
+        { code: 201, cat: '2xx', name: 'Created', zh: '资源已创建', tip: 'RESTful POST 创建新资源成功，通常伴随 Location 响应头。', spring: 'CREATED' },
+        { code: 202, cat: '2xx', name: 'Accepted', zh: '已接受，异步处理中', tip: '请求已入队但尚未完成，常用于异步任务/导出/批处理接口。', spring: 'ACCEPTED' },
+        { code: 204, cat: '2xx', name: 'No Content', zh: '成功但无响应体', tip: '常用于 DELETE / PUT 更新成功或 CORS 预检 OPTIONS 响应。', spring: 'NO_CONTENT' },
+        { code: 206, cat: '2xx', name: 'Partial Content', zh: '部分内容', tip: '配合 Range 请求头实现音视频拖动播放与断点续传。', spring: 'PARTIAL_CONTENT' },
+        { code: 207, cat: '2xx', name: 'Multi-Status', zh: '多状态响应（WebDAV）', tip: '单次批量请求包含多个独立子操作的状态码。', spring: 'MULTI_STATUS' },
+        // 3xx
+        { code: 301, cat: '3xx', name: 'Moved Permanently', zh: '永久重定向', tip: '资源永久迁移至新 URL，浏览器与搜索引擎会缓存重定向；POST 可能被改为 GET。', spring: 'MOVED_PERMANENTLY' },
+        { code: 302, cat: '3xx', name: 'Found', zh: '临时重定向', tip: '常见于未登录跳转登录页、OAuth 回调；不保证保留原请求方法。', spring: 'FOUND' },
+        { code: 303, cat: '3xx', name: 'See Other', zh: '改用 GET 访问另一地址', tip: 'POST 提交表单后跳转结果页（PRG 模式）以防刷新重复提交。', spring: 'SEE_OTHER' },
+        { code: 304, cat: '3xx', name: 'Not Modified', zh: '资源未修改（命中协商缓存）', tip: '匹配 ETag / Last-Modified，浏览器直接复用本地缓存。', spring: 'NOT_MODIFIED' },
+        { code: 307, cat: '3xx', name: 'Temporary Redirect', zh: '临时重定向（保留方法）', tip: '与 302 类似，但严格保留原 HTTP 方法与请求体（POST 仍是 POST）。', spring: 'TEMPORARY_REDIRECT' },
+        { code: 308, cat: '3xx', name: 'Permanent Redirect', zh: '永久重定向（保留方法）', tip: '与 301 类似，但严格保留原 HTTP 方法与请求体。', spring: 'PERMANENT_REDIRECT' },
+        // 4xx
+        { code: 400, cat: '4xx', name: 'Bad Request', zh: '请求参数或语法错误', tip: '排查 JSON 格式、必填字段、类型不匹配或请求头非法。', spring: 'BAD_REQUEST' },
+        { code: 401, cat: '4xx', name: 'Unauthorized', zh: '未认证 / 登录失效', tip: '缺少 Authorization Token、JWT 过期或签名校验失败。', spring: 'UNAUTHORIZED' },
+        { code: 402, cat: '4xx', name: 'Payment Required', zh: '需要付费 / 额度不足', tip: '保留状态码，部分 API 用来表示账户欠费或订阅到期。', spring: 'PAYMENT_REQUIRED' },
+        { code: 403, cat: '4xx', name: 'Forbidden', zh: '已认证但无权限访问', tip: '排查角色权限、IP 白名单、CORS/CSRF 校验或 WAF 拦截。', spring: 'FORBIDDEN' },
+        { code: 404, cat: '4xx', name: 'Not Found', zh: '资源不存在', tip: '检查路由路径、Nginx try_files / proxy_pass 斜杠、或数据库记录是否已删除。', spring: 'NOT_FOUND' },
+        { code: 405, cat: '4xx', name: 'Method Not Allowed', zh: 'HTTP 方法不允许', tip: '如用 GET 请求了仅支持 POST 的接口，检查 Allow 响应头与 Controller 注解。', spring: 'METHOD_NOT_ALLOWED' },
+        { code: 406, cat: '4xx', name: 'Not Acceptable', zh: '无法返回 Accept 要求的格式', tip: '检查请求头 Accept 与后端 produces / HttpMessageConverter 配置。', spring: 'NOT_ACCEPTABLE' },
+        { code: 408, cat: '4xx', name: 'Request Timeout', zh: '客户端请求超时', tip: '客户端建立连接后迟迟未发完请求体，服务端主动断开。', spring: 'REQUEST_TIMEOUT' },
+        { code: 409, cat: '4xx', name: 'Conflict', zh: '资源状态冲突', tip: '常见于唯一键重复（如用户名已注册）或乐观锁版本号冲突。', spring: 'CONFLICT' },
+        { code: 410, cat: '4xx', name: 'Gone', zh: '资源已永久删除', tip: '比 404 更明确地告知客户端与搜索引擎该资源不会再恢复。', spring: 'GONE' },
+        { code: 411, cat: '4xx', name: 'Length Required', zh: '缺少 Content-Length 头', tip: '服务端拒绝没有 Content-Length 的请求体。', spring: 'LENGTH_REQUIRED' },
+        { code: 412, cat: '4xx', name: 'Precondition Failed', zh: '前置条件失败', tip: 'If-Match / If-Unmodified-Since 条件不满足，用于防并发覆盖。', spring: 'PRECONDITION_FAILED' },
+        { code: 413, cat: '4xx', name: 'Content Too Large', zh: '请求体过大', tip: '检查 Nginx client_max_body_size 与 Spring multipart.max-file-size。', spring: 'PAYLOAD_TOO_LARGE' },
+        { code: 414, cat: '4xx', name: 'URI Too Long', zh: 'URL 过长', tip: 'GET 查询参数太多超出服务器限制，建议改用 POST 放请求体。', spring: 'URI_TOO_LONG' },
+        { code: 415, cat: '4xx', name: 'Unsupported Media Type', zh: '不支持的 Content-Type', tip: '如后端要 application/json 却发了 text/plain 或 form-urlencoded。', spring: 'UNSUPPORTED_MEDIA_TYPE' },
+        { code: 416, cat: '4xx', name: 'Range Not Satisfiable', zh: 'Range 字节范围越界', tip: '断点续传请求的字节区间超出文件实际大小。', spring: 'REQUESTED_RANGE_NOT_SATISFIABLE' },
+        { code: 418, cat: '4xx', name: "I'm a teapot", zh: '我是茶壶（彩蛋）', tip: '源自 RFC 2324 愚人节协议，部分站点用来拒绝爬虫或当彩蛋。', spring: 'I_AM_A_TEAPOT' },
+        { code: 422, cat: '4xx', name: 'Unprocessable Content', zh: '语义校验失败', tip: 'JSON 语法合法但业务字段校验不通过（如手机号格式错误、余额不足）。', spring: 'UNPROCESSABLE_ENTITY' },
+        { code: 426, cat: '4xx', name: 'Upgrade Required', zh: '需要升级协议', tip: '服务端要求客户端切换到 TLS / HTTP2 / WebSocket 等协议。', spring: 'UPGRADE_REQUIRED' },
+        { code: 428, cat: '4xx', name: 'Precondition Required', zh: '要求携带条件头', tip: '服务端强制要求带 If-Match 等条件头以防止丢失更新。', spring: 'PRECONDITION_REQUIRED' },
+        { code: 429, cat: '4xx', name: 'Too Many Requests', zh: '请求过于频繁（触发限流）', tip: '查看 Retry-After 响应头，实施指数退避或调整限流配额。', spring: 'TOO_MANY_REQUESTS' },
+        { code: 431, cat: '4xx', name: 'Request Header Fields Too Large', zh: '请求头过大', tip: '常见于 Cookie 塞太满或 JWT 过长，清理 Cookie 或增大服务端 header 限制。', spring: 'REQUEST_HEADER_FIELDS_TOO_LARGE' },
+        { code: 451, cat: '4xx', name: 'Unavailable For Legal Reasons', zh: '因法律原因不可用', tip: '地区合规或版权屏蔽；数字致敬小说《华氏 451 度》。', spring: 'UNAVAILABLE_FOR_LEGAL_REASONS' },
+        // 5xx
+        { code: 500, cat: '5xx', name: 'Internal Server Error', zh: '服务器内部错误', tip: '后端抛出未捕获异常（如 NPE / SQL 异常），直接查应用日志堆栈。', spring: 'INTERNAL_SERVER_ERROR' },
+        { code: 501, cat: '5xx', name: 'Not Implemented', zh: '服务端未实现该功能', tip: '请求方法或能力尚未实现。', spring: 'NOT_IMPLEMENTED' },
+        { code: 502, cat: '5xx', name: 'Bad Gateway', zh: '网关错误', tip: 'Nginx/网关连不上上游服务或上游进程崩溃重启，检查后端端口与进程存活。', spring: 'BAD_GATEWAY' },
+        { code: 503, cat: '5xx', name: 'Service Unavailable', zh: '服务暂不可用', tip: '服务维护中、线程池/连接池打满或熔断器开启，可稍后重试。', spring: 'SERVICE_UNAVAILABLE' },
+        { code: 504, cat: '5xx', name: 'Gateway Timeout', zh: '网关超时', tip: '上游处理时间超过 Nginx proxy_read_timeout / 网关超时阈值，排查慢 SQL 或外部调用。', spring: 'GATEWAY_TIMEOUT' },
+        { code: 505, cat: '5xx', name: 'HTTP Version Not Supported', zh: '不支持该 HTTP 版本', tip: '客户端使用的 HTTP 协议版本不受服务器支持。', spring: 'HTTP_VERSION_NOT_SUPPORTED' },
+        { code: 507, cat: '5xx', name: 'Insufficient Storage', zh: '服务端存储空间不足', tip: '磁盘满或存储配额耗尽。', spring: 'INSUFFICIENT_STORAGE' },
+        { code: 508, cat: '5xx', name: 'Loop Detected', zh: '检测到死循环', tip: '反向代理或符号链接出现无限循环转发。', spring: 'LOOP_DETECTED' },
+        { code: 511, cat: '5xx', name: 'Network Authentication Required', zh: '需要网络认证', tip: '常见于校园网/酒店 Wi-Fi 强制门户（Captive Portal）拦截。', spring: 'NETWORK_AUTHENTICATION_REQUIRED' },
+        // 非标准（高频运维排障）
+        { code: 499, cat: 'nonstd', name: 'Client Closed Request', zh: '客户端主动关闭连接（Nginx）', tip: '前端或调用方超时先断开了连接，而后端还没返回；排查接口耗时或前端超时配置。', spring: null, vendor: 'Nginx' },
+        { code: 520, cat: 'nonstd', name: 'Web Server Returned an Unknown Error', zh: '源站返回未知错误（Cloudflare）', tip: '源站重置 TCP 连接或返回了异常响应头，查源站 Nginx/应用日志。', spring: null, vendor: 'Cloudflare' },
+        { code: 521, cat: 'nonstd', name: 'Web Server Is Down', zh: '源站拒绝连接（Cloudflare）', tip: '源站 80/443 未监听或防火墙屏蔽了 Cloudflare 回源 IP。', spring: null, vendor: 'Cloudflare' },
+        { code: 522, cat: 'nonstd', name: 'Connection Timed Out', zh: '回源连接超时（Cloudflare）', tip: 'TCP 握手超时，检查安全组放行、源站负载或跨区网络丢包。', spring: null, vendor: 'Cloudflare' },
+        { code: 524, cat: 'nonstd', name: 'A Timeout Occurred', zh: '源站响应超过 100 秒（Cloudflare）', tip: 'TCP 已连上但源站 100s 内未发回响应头，建议改为异步任务或流式返回。', spring: null, vendor: 'Cloudflare' },
+    ];
+
+    function initHttpTool() {
+        const searchEl = $('httpSearchInput');
+        const clearBtn = $('httpClearSearchBtn');
+        const chips = $('httpFilterChips');
+        const grid = $('httpGrid');
+        const countBadge = $('httpCountBadge');
+        if (!grid) return;
+
+        let activeCat = 'all';
+
+        function render() {
+            const q = (searchEl?.value || '').trim().toLowerCase();
+            if (clearBtn) clearBtn.hidden = !q;
+
+            const list = HTTP_STATUSES.filter((item) => {
+                if (activeCat !== 'all' && item.cat !== activeCat) return false;
+                if (!q) return true;
+                return (
+                    String(item.code).includes(q) ||
+                    item.name.toLowerCase().includes(q) ||
+                    item.zh.toLowerCase().includes(q) ||
+                    item.tip.toLowerCase().includes(q) ||
+                    (item.spring && item.spring.toLowerCase().includes(q)) ||
+                    (item.vendor && item.vendor.toLowerCase().includes(q))
+                );
+            });
+
+            if (countBadge) countBadge.textContent = `${list.length} / ${HTTP_STATUSES.length} 条`;
+
+            if (!list.length) {
+                grid.innerHTML = '<div class="wb-empty" style="grid-column:1/-1">没有匹配的状态码，试试输入 404 / 502 / 限流 / 超时</div>';
+                return;
+            }
+
+            grid.innerHTML = list.map((it) => `
+                <div class="http-card">
+                    <div class="http-card-head">
+                        <div class="http-card-title">
+                            <button type="button" class="http-code cat-${it.cat}" data-copy-raw="${it.code}" title="点击复制状态码">${it.code}</button>
+                            <span class="http-name">${esc(it.name)}</span>
+                        </div>
+                    </div>
+                    <div class="http-desc">${esc(it.zh)}</div>
+                    <div class="http-tip">${esc(it.tip)}</div>
+                    <div class="http-card-foot">
+                        ${it.spring
+                            ? `<button type="button" class="http-spring-btn" data-copy-raw="HttpStatus.${it.spring}" title="点击复制 Spring 常量">HttpStatus.${esc(it.spring)}</button>`
+                            : `<span class="http-tag-nonstd">${esc(it.vendor || 'Non-standard')} · 非标准扩展</span>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        searchEl?.addEventListener('input', render);
+        clearBtn?.addEventListener('click', () => {
+            if (searchEl) searchEl.value = '';
+            render();
+            searchEl?.focus();
+        });
+        chips?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-http-cat]');
+            if (!btn) return;
+            activeCat = btn.dataset.httpCat;
+            chips.querySelectorAll('[data-http-cat]').forEach((b) => {
+                const on = b === btn;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            render();
+        });
+        grid.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-copy-raw]');
+            if (btn) copyText(btn.dataset.copyRaw);
+        });
+
+        render();
+    }
+
+    /* =====================================================================
+       9. 文本处理 & 命名转换
+       ===================================================================== */
+    function splitIdentifierWords(str) {
+        const normalized = toHalfWidth(String(str));
+        const matches = normalized.match(/[A-Z]+(?=[A-Z][a-z]|\b)|[A-Z]?[a-z]+|[0-9]+|[\u4e00-\u9fa5]+/g);
+        return matches || [];
+    }
+
+    function transformLineNaming(line, mode) {
+        const trimmed = line.trim();
+        if (!trimmed) return line;
+        const words = splitIdentifierWords(trimmed);
+        if (!words.length) return line;
+        if (mode === 'camel') {
+            return words.map((w, i) => {
+                const low = w.toLowerCase();
+                return i === 0 ? low : low.charAt(0).toUpperCase() + low.slice(1);
+            }).join('');
+        }
+        if (mode === 'pascal') {
+            return words.map((w) => {
+                const low = w.toLowerCase();
+                return low.charAt(0).toUpperCase() + low.slice(1);
+            }).join('');
+        }
+        if (mode === 'snake') return words.map((w) => w.toLowerCase()).join('_');
+        if (mode === 'kebab') return words.map((w) => w.toLowerCase()).join('-');
+        if (mode === 'const') return words.map((w) => w.toUpperCase()).join('_');
+        return line;
+    }
+
+    function toHalfWidth(str) {
+        return str.replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+            .replace(/\u3000/g, ' ');
+    }
+
+    const TEXT_SAMPLE = [
+        '  user_profile_id  ',
+        'orderItemCount',
+        'HTTPResponseCode',
+        'orderItemCount',
+        '',
+        'gensokyo-kappa-workshop',
+        'Ｈｅｌｌｏ　幻想乡　２０２６！',
+    ].join('\n');
+
+    function initTextTool() {
+        const input = $('textInput');
+        const output = $('textOutput');
+        const statsBar = $('textStatsBar');
+        const inputMeta = $('textInputMeta');
+        const outLabel = $('textOutLabel');
+        if (!input || !output) return;
+
+        function updateStats() {
+            const s = input.value;
+            const chars = [...s].length;
+            const noWs = [...s.replace(/\s/g, '')].length;
+            const cnChars = (s.match(/[\u4e00-\u9fa5]/g) || []).length;
+            const enWords = (s.match(/[A-Za-z0-9]+(?:'[A-Za-z0-9]+)?/g) || []).length;
+            const lines = s ? s.split(/\r?\n/).length : 0;
+            const bytes = new TextEncoder().encode(s).length;
+
+            if (inputMeta) inputMeta.textContent = `${lines} 行`;
+            if (statsBar) {
+                const items = [
+                    ['总字符', chars],
+                    ['不含空白', noWs],
+                    ['中文字数', cnChars],
+                    ['英文词数', enWords],
+                    ['行数', lines],
+                    ['UTF-8 字节', bytes],
+                ];
+                statsBar.innerHTML = items.map(([k, v]) => `
+                    <div class="text-stat">
+                        <span class="text-stat-k">${k}</span>
+                        <span class="text-stat-v">${v.toLocaleString('en-US')}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function applyOp(op, label) {
+            const raw = input.value;
+            const lines = raw.split(/\r?\n/);
+            let res = raw;
+            switch (op) {
+                case 'upper': res = raw.toUpperCase(); break;
+                case 'lower': res = raw.toLowerCase(); break;
+                case 'title': res = raw.replace(/\b[a-z]/g, (c) => c.toUpperCase()); break;
+                case 'camel':
+                case 'pascal':
+                case 'snake':
+                case 'kebab':
+                case 'const':
+                    res = lines.map((l) => transformLineNaming(l, op)).join('\n');
+                    break;
+                case 'trimLines': res = lines.map((l) => l.trim()).join('\n'); break;
+                case 'removeEmpty': res = lines.filter((l) => l.trim().length > 0).join('\n'); break;
+                case 'dedupe': res = [...new Set(lines)].join('\n'); break;
+                case 'sortAsc': res = [...lines].sort((a, b) => a.localeCompare(b, 'zh-CN')).join('\n'); break;
+                case 'sortDesc': res = [...lines].sort((a, b) => b.localeCompare(a, 'zh-CN')).join('\n'); break;
+                case 'reverseLines': res = [...lines].reverse().join('\n'); break;
+                case 'joinLine': res = lines.map((l) => l.trim()).filter(Boolean).join(' '); break;
+                case 'toHalf': res = toHalfWidth(raw); break;
+                default: break;
+            }
+            output.textContent = res;
+            if (outLabel) outLabel.textContent = `OUTPUT · ${label}`;
+        }
+
+        input.addEventListener('input', updateStats);
+        [$('textCaseBtns'), $('textLineBtns')].forEach((group) => {
+            group?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-text-op]');
+                if (!btn) return;
+                applyOp(btn.dataset.textOp, btn.textContent.trim());
+            });
+        });
+
+        $('textApplyBackBtn')?.addEventListener('click', () => {
+            if (!output.textContent) return;
+            input.value = output.textContent;
+            updateStats();
+            showToast('已回填到左侧原文');
+        });
+        $('textSampleBtn')?.addEventListener('click', () => {
+            input.value = TEXT_SAMPLE;
+            updateStats();
+            applyOp('camel', 'camelCase');
+        });
+        $('textClearBtn')?.addEventListener('click', () => {
+            input.value = '';
+            output.textContent = '';
+            if (outLabel) outLabel.textContent = 'OUTPUT · 处理结果';
+            updateStats();
+        });
+
+        input.value = TEXT_SAMPLE;
+        updateStats();
+        applyOp('camel', 'camelCase');
+    }
+
+    /* =====================================================================
+       10. 文本对比 (Line Diff)
+       ===================================================================== */
+    function computeLineDiff(aLines, bLines, ignoreWs = false) {
+        const n = aLines.length;
+        const m = bLines.length;
+        if (n * m > 4000000) return null;
+
+        const norm = ignoreWs ? (s) => s.trim() : (s) => s;
+        const aNorm = aLines.map(norm);
+        const bNorm = bLines.map(norm);
+
+        const cols = m + 1;
+        const dp = new Int32Array((n + 1) * cols);
+        for (let i = n - 1; i >= 0; i--) {
+            const rowOff = i * cols;
+            const nextOff = (i + 1) * cols;
+            for (let j = m - 1; j >= 0; j--) {
+                if (aNorm[i] === bNorm[j]) {
+                    dp[rowOff + j] = dp[nextOff + j + 1] + 1;
+                } else {
+                    const down = dp[nextOff + j];
+                    const right = dp[rowOff + j + 1];
+                    dp[rowOff + j] = down >= right ? down : right;
+                }
+            }
+        }
+
+        const ops = [];
+        let i = 0, j = 0;
+        while (i < n && j < m) {
+            if (aNorm[i] === bNorm[j]) {
+                ops.push({ type: 'ctx', oldNo: i + 1, newNo: j + 1, text: bLines[j] });
+                i++; j++;
+            } else if (dp[(i + 1) * cols + j] >= dp[i * cols + j + 1]) {
+                ops.push({ type: 'del', oldNo: i + 1, newNo: '', text: aLines[i] });
+                i++;
+            } else {
+                ops.push({ type: 'add', oldNo: '', newNo: j + 1, text: bLines[j] });
+                j++;
+            }
+        }
+        while (i < n) { ops.push({ type: 'del', oldNo: i + 1, newNo: '', text: aLines[i] }); i++; }
+        while (j < m) { ops.push({ type: 'add', oldNo: '', newNo: j + 1, text: bLines[j] }); j++; }
+        return ops;
+    }
+
+    const DIFF_SAMPLE_OLD = [
+        'server:',
+        '  port: 8080',
+        '  shutdown: immediate',
+        'spring:',
+        '  application:',
+        '    name: gensokyo-api',
+        '  threads:',
+        '    virtual:',
+        '      enabled: false',
+    ].join('\n');
+
+    const DIFF_SAMPLE_NEW = [
+        'server:',
+        '  port: 8080',
+        '  shutdown: graceful',
+        '  compression:',
+        '    enabled: true',
+        'spring:',
+        '  application:',
+        '    name: kappa-workshop-api',
+        '  threads:',
+        '    virtual:',
+        '      enabled: true',
+    ].join('\n');
+
+    function initDiffTool() {
+        const oldEl = $('diffOldInput');
+        const newEl = $('diffNewInput');
+        const outEl = $('diffOutput');
+        const ignoreWsEl = $('diffIgnoreWs');
+        const addStat = $('diffAddStat');
+        const delStat = $('diffDelStat');
+        const oldMeta = $('diffOldLines');
+        const newMeta = $('diffNewLines');
+        if (!oldEl || !newEl || !outEl) return;
+
+        let lastUnifiedText = '';
+
+        function render() {
+            const aLines = oldEl.value === '' ? [] : oldEl.value.split(/\r?\n/);
+            const bLines = newEl.value === '' ? [] : newEl.value.split(/\r?\n/);
+            if (oldMeta) oldMeta.textContent = `${aLines.length} 行`;
+            if (newMeta) newMeta.textContent = `${bLines.length} 行`;
+
+            if (!aLines.length && !bLines.length) {
+                if (addStat) addStat.textContent = '+0';
+                if (delStat) delStat.textContent = '-0';
+                lastUnifiedText = '';
+                outEl.innerHTML = '<div class="wb-empty">在上方粘贴两段文本即可实时对比差异</div>';
+                return;
+            }
+
+            const ops = computeLineDiff(aLines, bLines, Boolean(ignoreWsEl?.checked));
+            if (ops === null) {
+                outEl.innerHTML = '<div class="wb-empty">文本行数过大（超过 2000×2000 矩阵上限），请分段对比</div>';
+                return;
+            }
+
+            let adds = 0, dels = 0;
+            const unified = [];
+            const html = ops.map((op) => {
+                let sign = ' ';
+                if (op.type === 'add') { adds++; sign = '+'; }
+                else if (op.type === 'del') { dels++; sign = '-'; }
+                unified.push(`${sign} ${op.text}`);
+                return `<div class="diff-line is-${op.type}"><span class="diff-ln">${op.oldNo}</span><span class="diff-ln">${op.newNo}</span><span class="diff-sign">${sign}</span><span class="diff-code">${esc(op.text)}</span></div>`;
+            }).join('');
+
+            if (addStat) addStat.textContent = `+${adds}`;
+            if (delStat) delStat.textContent = `-${dels}`;
+            lastUnifiedText = unified.join('\n');
+
+            if (adds === 0 && dels === 0) {
+                outEl.innerHTML = `<div class="wb-empty" style="color:#34d399">两段文本完全一致（共 ${aLines.length} 行）</div>` + html;
+            } else {
+                outEl.innerHTML = html;
+            }
+        }
+
+        oldEl.addEventListener('input', render);
+        newEl.addEventListener('input', render);
+        ignoreWsEl?.addEventListener('change', render);
+        $('diffSwapBtn')?.addEventListener('click', () => {
+            const tmp = oldEl.value;
+            oldEl.value = newEl.value;
+            newEl.value = tmp;
+            render();
+        });
+        $('diffSampleBtn')?.addEventListener('click', () => {
+            oldEl.value = DIFF_SAMPLE_OLD;
+            newEl.value = DIFF_SAMPLE_NEW;
+            render();
+        });
+        $('diffClearBtn')?.addEventListener('click', () => {
+            oldEl.value = '';
+            newEl.value = '';
+            render();
+        });
+        $('diffCopyBtn')?.addEventListener('click', (e) => {
+            copyText(lastUnifiedText, e.currentTarget);
+        });
+
+        oldEl.value = DIFF_SAMPLE_OLD;
+        newEl.value = DIFF_SAMPLE_NEW;
+        render();
+    }
+
+    /* =====================================================================
        启动入口
        ===================================================================== */
     function init() {
@@ -1829,6 +2595,10 @@
         initTimeTool();
         initCryptoTool();
         initColorTool();
+        initBaseTool();
+        initHttpTool();
+        initTextTool();
+        initDiffTool();
     }
 
     document.addEventListener('DOMContentLoaded', init);

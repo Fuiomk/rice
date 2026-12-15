@@ -257,6 +257,30 @@
     <circle fill="currentColor" fill-opacity="0.14" stroke="none" cx="10.8" cy="10.8" r="6.5"/>
     <circle cx="10.8" cy="10.8" r="6.5"/>
     <path d="M15.6 15.6L20.5 20.5"/>
+</symbol>
+
+<symbol id="gi-globe" viewBox="0 0 24 24">
+    <circle fill="currentColor" fill-opacity="0.14" stroke="none" cx="12" cy="12" r="8.5"/>
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.2-3.5-8.5s1.1-6.1 3.5-8.5z"/>
+</symbol>
+
+<symbol id="gi-binary" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="13" y="4" width="6.5" height="7" rx="3.2"/>
+    <rect x="13" y="4" width="6.5" height="7" rx="3.2"/>
+    <path d="M6 4.5l2-1v7.5M4.5 11h5.5"/>
+    <rect x="4.5" y="13.5" width="6.5" height="7" rx="3.2"/>
+    <path d="M16 14l2-1v7.5M14.5 20.5H20"/>
+</symbol>
+
+<symbol id="gi-text" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="3.5" y="3.5" width="17" height="17" rx="3"/>
+    <path d="M7.5 8V7h9v1M12 7v10M10 17h4"/>
+</symbol>
+
+<symbol id="gi-diff" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="3.5" y="3.5" width="17" height="17" rx="3"/>
+    <path d="M12 6.5v7M8.5 10h7M8.5 17.5h7"/>
 </symbol>`;
 
     function ensureStyles() {
