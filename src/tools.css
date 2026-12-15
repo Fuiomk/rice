@@ -1,0 +1,1238 @@
+/* =====================================================================
+   幻想乡 · 极客工具台（Nocturne Gensokyo Studio Workbench）
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* =====================================================================
+   1. 外框与页首
+   ===================================================================== */
+.wb-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 36px max(24px, env(safe-area-inset-left)) 72px;
+    padding-right: max(24px, env(safe-area-inset-right));
+}
+
+.wb-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--k-line);
+}
+
+.wb-title {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    color: var(--k-ink);
+}
+
+.wb-sub {
+    margin-top: 8px;
+    font-size: var(--k-text-sm);
+    color: var(--k-ink-2);
+    max-width: 60ch;
+}
+
+.wb-cmd-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 12px 0 14px;
+    border-radius: 10px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line-strong);
+    color: var(--k-ink-2);
+    font-size: var(--k-text-sm);
+    min-width: 240px;
+    transition: border-color 0.18s var(--k-ease), color 0.18s var(--k-ease), background-color 0.18s var(--k-ease);
+}
+.wb-cmd-trigger:hover {
+    border-color: var(--accent-border);
+    color: var(--k-ink);
+    background: var(--k-surface-2);
+}
+.wb-cmd-placeholder {
+    flex: 1;
+    text-align: left;
+}
+.wb-kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--k-ink-2);
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+}
+
+/* =====================================================================
+   2. 主双栏布局：左侧工具导轨 + 右侧工作台
+   ===================================================================== */
+.wb-layout {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.wb-rail {
+    position: sticky;
+    top: 84px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.wb-rail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.wb-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    text-align: left;
+    color: var(--k-ink-2);
+    transition: background-color 0.16s var(--k-ease), border-color 0.16s var(--k-ease), color 0.16s var(--k-ease);
+}
+.wb-nav-item:hover {
+    background: var(--k-surface);
+    color: var(--k-ink);
+}
+.wb-nav-item.is-active {
+    background: var(--k-surface);
+    border-color: var(--accent-border);
+    color: var(--k-ink);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.wb-nav-ic {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    color: var(--k-ink-2);
+    transition: background-color 0.16s var(--k-ease), color 0.16s var(--k-ease), border-color 0.16s var(--k-ease);
+}
+.wb-nav-item.is-active .wb-nav-ic {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+}
+.wb-nav-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.wb-nav-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wb-nav-desc {
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: var(--k-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wb-rail-foot {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 12px 0;
+    border-top: 1px solid var(--k-line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--k-ink-3);
+}
+
+/* =====================================================================
+   3. 面板与通用控件
+   ===================================================================== */
+.wb-stage {
+    min-width: 0;
+}
+
+.wb-panel {
+    display: none;
+    animation: wb-fade 0.2s var(--k-ease);
+}
+.wb-panel.is-active {
+    display: block;
+}
+@keyframes wb-fade {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.wb-subpanel {
+    display: none;
+}
+.wb-subpanel.is-active {
+    display: block;
+}
+
+.wb-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.wb-panel-title {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: var(--k-ink);
+}
+.wb-panel-title code,
+.wb-panel-desc code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88em;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    color: var(--accent);
+}
+.wb-panel-desc {
+    margin-top: 4px;
+    font-size: var(--k-text-sm);
+    color: var(--k-ink-2);
+}
+
+.wb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.wb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 8px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line-strong);
+    color: var(--k-ink);
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: border-color 0.16s var(--k-ease), background-color 0.16s var(--k-ease), color 0.16s var(--k-ease);
+}
+.wb-btn:hover {
+    border-color: var(--accent-border);
+    background: var(--k-surface-2);
+}
+.wb-btn-xs {
+    height: 27px;
+    padding: 0 10px;
+    font-size: 0.76rem;
+    border-radius: 7px;
+}
+.wb-btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+.wb-btn-accent:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--accent-ink);
+}
+
+.wb-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 27px;
+    padding: 0 10px;
+    border-radius: 7px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    color: var(--k-ink-2);
+    font-size: 0.76rem;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: border-color 0.16s var(--k-ease), color 0.16s var(--k-ease), background-color 0.16s var(--k-ease);
+}
+.wb-copy-btn:hover {
+    color: var(--k-ink);
+    border-color: var(--accent-border);
+}
+.wb-copy-btn.is-copied {
+    color: var(--accent);
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+}
+
+.wb-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.wb-segmented {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    gap: 2px;
+}
+.wb-seg-btn {
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--k-ink-2);
+    white-space: nowrap;
+    transition: background-color 0.16s var(--k-ease), color 0.16s var(--k-ease);
+}
+.wb-seg-btn:hover {
+    color: var(--k-ink);
+}
+.wb-seg-btn.is-active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+
+.wb-inline-opts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+.wb-field-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8rem;
+    color: var(--k-ink-2);
+}
+
+.wb-input,
+.wb-select {
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line-strong);
+    color: var(--k-ink);
+    font-size: 0.84rem;
+    transition: border-color 0.16s var(--k-ease);
+}
+.wb-input {
+    font-family: 'JetBrains Mono', monospace;
+}
+.wb-input:focus,
+.wb-select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+.wb-input-sm {
+    height: 32px;
+    width: 170px;
+    font-size: 0.8rem;
+}
+.wb-input-xs {
+    height: 32px;
+    width: 72px;
+    font-size: 0.82rem;
+}
+.wb-input-lg {
+    width: 100%;
+    height: 42px;
+    font-size: 0.92rem;
+}
+.wb-select {
+    height: 32px;
+    cursor: pointer;
+}
+
+.wb-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--k-ink-2);
+    cursor: pointer;
+    user-select: none;
+}
+.wb-check input {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+
+/* =====================================================================
+   4. 分栏与编辑器容器
+   ===================================================================== */
+.wb-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.wb-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.wb-pane-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 42px;
+    padding: 7px 14px;
+    background: var(--k-surface-2);
+    border-bottom: 1px solid var(--k-line);
+}
+.wb-subbar {
+    border: 1px solid var(--k-line);
+    border-radius: 10px 10px 0 0;
+    margin-bottom: -12px;
+}
+.wb-pane-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--k-ink-2);
+}
+.wb-pane-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.wb-meta-mini {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--k-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.wb-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line-strong);
+    color: var(--k-ink-2);
+}
+.wb-badge.is-ok {
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.36);
+    background: rgba(52, 211, 153, 0.1);
+}
+html:not([data-theme="dark"]) .wb-badge.is-ok {
+    color: #059669;
+}
+.wb-badge.is-err {
+    color: #fb7185;
+    border-color: rgba(251, 113, 133, 0.4);
+    background: rgba(251, 113, 133, 0.12);
+}
+html:not([data-theme="dark"]) .wb-badge.is-err {
+    color: #dc2626;
+}
+.wb-badge.is-warn {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.12);
+}
+html:not([data-theme="dark"]) .wb-badge.is-warn {
+    color: #b45309;
+}
+
+.wb-editor,
+.wb-code-out,
+.wb-highlight-out {
+    width: 100%;
+    min-height: 360px;
+    padding: 14px 16px;
+    background: transparent;
+    border: 0;
+    font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: var(--k-ink);
+    tab-size: 4;
+}
+.wb-editor {
+    resize: vertical;
+}
+.wb-editor:focus {
+    outline: none;
+}
+.wb-editor-sm { min-height: 112px; }
+.wb-editor-md { min-height: 210px; }
+.wb-code-out {
+    margin: 0;
+    overflow: auto;
+    white-space: pre;
+}
+.wb-code-md { min-height: 210px; max-height: 360px; }
+.wb-code-sm { min-height: 148px; max-height: 280px; }
+
+.wb-pad {
+    padding: 16px;
+}
+.wb-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.wb-stack .wb-editor {
+    border: 1px solid var(--k-line);
+    border-radius: 10px;
+    background: var(--k-surface-2);
+}
+.wb-stack .wb-code-out {
+    border: 1px solid var(--k-line);
+    border-radius: 0 0 10px 10px;
+    background: var(--k-surface-2);
+}
+
+.wb-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin: 12px 0 14px;
+}
+.wb-chip-label {
+    font-size: 0.78rem;
+    color: var(--k-ink-3);
+}
+.wb-chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    font-size: 0.78rem;
+    color: var(--k-ink-2);
+    transition: border-color 0.15s var(--k-ease), color 0.15s var(--k-ease), background-color 0.15s var(--k-ease);
+}
+.wb-chip:hover,
+.wb-chip.is-active {
+    color: var(--accent);
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+}
+
+/* =====================================================================
+   5. JWT / Query / Regex 专属样式
+   ===================================================================== */
+.jwt-visual {
+    margin: 14px 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    word-break: break-all;
+}
+.jwt-part-h { color: #f472b6; }
+.jwt-part-p { color: #a78bfa; }
+.jwt-part-s { color: #38bdf8; }
+.jwt-dot { color: var(--k-ink-3); padding: 0 2px; font-weight: 700; }
+
+.wb-claims-grid,
+.wb-kv-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+}
+.wb-kv-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    text-align: left;
+    transition: border-color 0.16s var(--k-ease);
+}
+.wb-kv-card:hover {
+    border-color: var(--accent-border);
+}
+.wb-kv-card.is-wide {
+    grid-column: 1 / -1;
+}
+.wb-kv-k {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--k-ink-3);
+}
+.wb-kv-v {
+    font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--k-ink);
+    overflow-wrap: anywhere;
+}
+
+.wb-table-wrap {
+    max-height: 260px;
+    overflow: auto;
+}
+.wb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+    font-size: 0.8rem;
+}
+.wb-table th,
+.wb-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--k-line);
+    text-align: left;
+    vertical-align: top;
+}
+.wb-table th {
+    font-size: 0.72rem;
+    color: var(--k-ink-3);
+    background: var(--k-surface-2);
+    position: sticky;
+    top: 0;
+}
+.wb-table tr:last-child td { border-bottom: 0; }
+.wb-empty {
+    padding: 24px 16px;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--k-ink-3);
+}
+
+/* 正则栏 */
+.regex-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line-strong);
+}
+.regex-bar:focus-within {
+    border-color: var(--accent);
+}
+.regex-slash {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--accent);
+    user-select: none;
+}
+.regex-input {
+    flex: 1;
+    min-width: 120px;
+    height: 34px;
+    border: 0;
+    background: transparent;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.92rem;
+    color: var(--k-ink);
+}
+.regex-input:focus { outline: none; }
+.regex-flags {
+    display: inline-flex;
+    gap: 3px;
+}
+.flag-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--k-ink-3);
+    border: 1px solid transparent;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.flag-btn:hover { color: var(--k-ink); }
+.flag-btn.is-on {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+}
+
+.wb-highlight-out {
+    min-height: 210px;
+    max-height: 360px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.rx-mark {
+    border-radius: 4px;
+    padding: 1px 0;
+    background: rgba(var(--accent-rgb), 0.28);
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.45);
+    color: var(--k-ink);
+}
+.rx-mark.is-alt {
+    background: rgba(56, 189, 248, 0.26);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+.wb-replace-input-wrap {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--k-line);
+}
+.wb-replace-input-wrap .wb-input {
+    width: 100%;
+}
+
+/* =====================================================================
+   6. 时间戳 & Cron
+   ===================================================================== */
+.clock-banner {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.clock-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line);
+    text-align: left;
+    transition: border-color 0.16s var(--k-ease), transform 0.16s var(--k-ease);
+}
+.clock-cell.is-copyable:hover {
+    border-color: var(--accent-border);
+    transform: translateY(-1px);
+}
+.clock-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--k-ink-3);
+}
+.clock-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--k-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.clock-val-sm { font-size: 0.86rem; }
+
+.cron-input-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.cron-summary {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--k-ink);
+    font-size: 0.86rem;
+    font-weight: 500;
+}
+.cron-summary.is-err {
+    background: rgba(251, 113, 133, 0.12);
+    border-color: rgba(251, 113, 133, 0.4);
+    color: #fb7185;
+}
+.cron-next-list {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+}
+.cron-next-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+.cron-next-idx {
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 8px;
+}
+
+/* =====================================================================
+   7. 哈希 & 随机生成器
+   ===================================================================== */
+.wb-file-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 27px;
+    padding: 0 10px;
+    border-radius: 7px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.hash-file-banner[hidden],
+.gen-charset-row[hidden] {
+    display: none;
+}
+.hash-file-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    font-size: 0.8rem;
+}
+.hash-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.hash-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+}
+.hash-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--k-ink-3);
+}
+.hash-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.79rem;
+    color: var(--k-ink);
+    word-break: break-all;
+    user-select: all;
+}
+.gen-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.gen-charset-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+/* =====================================================================
+   8. 配色 & Terminal Rice
+   ===================================================================== */
+.color-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.color-swatch-pick {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid var(--k-line-strong);
+    flex-shrink: 0;
+    cursor: pointer;
+}
+.color-swatch-pick input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+.color-swatch-fill {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.color-contrast-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.contrast-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--k-line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+}
+.color-formats {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.color-fmt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: var(--k-surface-2);
+    border: 1px solid var(--k-line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.79rem;
+}
+.color-fmt-row:hover {
+    border-color: var(--accent-border);
+}
+.color-fmt-k {
+    color: var(--k-ink-3);
+    min-width: 72px;
+}
+.color-fmt-v {
+    flex: 1;
+    color: var(--k-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wb-mini-heading {
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    color: var(--k-ink-3);
+}
+.color-ramp {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 5px;
+}
+.ramp-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 54px;
+    padding-bottom: 5px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 600;
+    transition: transform 0.14s ease;
+}
+.ramp-chip:hover {
+    transform: translateY(-2px);
+}
+
+.rice-preview {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--k-line-strong);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.65;
+}
+.rice-win-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.72rem;
+    opacity: 0.85;
+}
+.rice-dots {
+    display: inline-flex;
+    gap: 6px;
+}
+.rice-dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: block;
+}
+.rice-win-body {
+    padding: 14px 16px;
+}
+.rice-swatches {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+}
+.rice-swatches button {
+    flex: 1;
+    height: 22px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: transform 0.14s ease;
+}
+.rice-swatches button:hover {
+    transform: translateY(-2px);
+}
+
+/* =====================================================================
+   9. 快捷跳转弹窗、页脚与 Toast
+   ===================================================================== */
+.wb-modal[hidden] { display: none; }
+.wb-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12vh 16px 24px;
+}
+.wb-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 5, 9, 0.68);
+    backdrop-filter: blur(8px);
+}
+.wb-modal-card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    border-radius: 16px;
+    background: var(--k-surface);
+    border: 1px solid var(--k-line-strong);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.56);
+    overflow: hidden;
+}
+.wb-modal-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--k-line);
+    color: var(--k-ink-2);
+}
+.wb-modal-search input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--k-ink);
+    font-size: 0.92rem;
+}
+.wb-modal-search input:focus { outline: none; }
+.wb-modal-list {
+    max-height: 320px;
+    overflow: auto;
+    padding: 6px;
+}
+.wb-modal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    text-align: left;
+    color: var(--k-ink);
+    transition: background-color 0.14s ease;
+}
+.wb-modal-item:hover,
+.wb-modal-item.is-selected {
+    background: var(--accent-soft);
+}
+.wb-modal-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.wb-modal-item-sub {
+    font-size: 0.76rem;
+    color: var(--k-ink-3);
+}
+
+.wb-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 100;
+    transform: translate(-50%, 16px);
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: var(--k-surface);
+    border: 1px solid var(--accent-border);
+    box-shadow: var(--k-shadow-soft);
+    color: var(--k-ink);
+    font-size: 0.82rem;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s var(--k-ease), transform 0.2s var(--k-ease);
+}
+.wb-toast.is-show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.wb-footer {
+    position: relative;
+    z-index: 1;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px max(24px, env(safe-area-inset-left)) 36px;
+    padding-right: max(84px, env(safe-area-inset-right));
+    border-top: 1px solid var(--k-line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: var(--k-text-sm);
+    color: var(--k-ink-3);
+}
+
+/* =====================================================================
+   10. 响应式适配
+   ===================================================================== */
+@media (max-width: 1020px) {
+    .wb-layout {
+        grid-template-columns: 1fr;
+    }
+    .wb-rail {
+        position: static;
+    }
+    .wb-rail-list {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        scrollbar-width: none;
+    }
+    .wb-rail-list::-webkit-scrollbar { display: none; }
+    .wb-nav-item {
+        width: auto;
+        flex-shrink: 0;
+        padding: 9px 12px;
+    }
+    .wb-nav-desc,
+    .wb-rail-foot {
+        display: none;
+    }
+    .clock-banner {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 820px) {
+    .wb-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .wb-cmd-trigger {
+        width: 100%;
+    }
+    .wb-split {
+        grid-template-columns: 1fr;
+    }
+    .wb-editor,
+    .wb-code-out {
+        min-height: 240px;
+    }
+}
+
+@media (max-width: 540px) {
+    .wb-shell {
+        padding-top: 22px;
+    }
+    .clock-banner,
+    .color-contrast-row {
+        grid-template-columns: 1fr;
+    }
+    .color-ramp {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}

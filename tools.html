@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-theme-mode="dark" data-accent="reimu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" id="themeColorMeta" content="#09090d">
+    <script>
+        try {
+            var m = localStorage.getItem('riceThemeMode');
+            var mode = (m === 'light' || m === 'dark' || m === 'auto') ? m : 'dark';
+            var resolved = mode === 'auto'
+                ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                : mode;
+            document.documentElement.dataset.themeMode = mode;
+            document.documentElement.dataset.theme = resolved;
+            document.documentElement.style.colorScheme = resolved;
+            var tc = document.getElementById('themeColorMeta');
+            if (tc) tc.content = resolved === 'dark' ? '#09090d' : '#f6f6f4';
+            var c = localStorage.getItem('charTheme');
+            if (/^(reimu|cirno|marisa|yuyuko)$/.test(c)) document.documentElement.dataset.accent = c;
+        } catch (e) {}
+    </script>
+    <title>幻想乡 · 工具台</title>
+    <meta name="description" content="离线开发者工具台：JSON 转 Kotlin data class、JWT & 编解码、正则实验室、时间戳与 Cron、哈希与 UUID、终端 Rice 配色。">
+    <link rel="icon" href="./img/marisa-avatar.webp" type="image/webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./src/gensokyo.css?v=20261215-v1">
+    <link rel="stylesheet" href="./src/tools.css?v=20261215-v1">
+</head>
+<body class="k-surface" data-no-petals="1">
+
+<header class="k-header">
+    <div class="k-header-inner">
+        <a class="k-brand" href="./index.html">
+            <img class="k-brand-avatar" src="./img/intro-avatar.webp" alt="幻想乡">
+            <span class="k-brand-text">
+                <span class="k-brand-title">幻想乡</span>
+            </span>
+        </a>
+
+        <nav class="k-nav" aria-label="全站导航">
+            <a class="k-nav-link" href="./index.html">主站</a>
+            <a class="k-nav-link is-active" href="./tools.html">工具台</a>
+            <a class="k-nav-link" href="./game.html">弹幕</a>
+            <a class="k-nav-link" href="./Web/intro.html">终端</a>
+        </nav>
+
+        <div class="k-controls">
+            <div class="k-char-switcher" data-k-char-switcher role="group" aria-label="切换主题角色">
+                <button type="button" class="k-char-dot" data-char="reimu" aria-pressed="true" title="博丽灵梦">
+                    <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
+                </button>
+                <button type="button" class="k-char-dot" data-char="cirno" aria-pressed="false" title="琪露诺">
+                    <img src="./img/cirno-avatar.webp" alt="琪露诺">
+                </button>
+                <button type="button" class="k-char-dot" data-char="marisa" aria-pressed="false" title="雾雨魔理沙">
+                    <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
+                </button>
+                <button type="button" class="k-char-dot" data-char="yuyuko" aria-pressed="false" title="西行寺幽幽子">
+                    <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
+                </button>
+            </div>
+            <button type="button" class="k-theme-btn" data-k-theme-toggle title="切换明暗模式" aria-label="切换明暗模式">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+                <span class="k-theme-label">深色</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="wb-shell">
+    <section class="wb-head">
+        <div class="wb-head-lead">
+            <h1 class="wb-title">极客工具台</h1>
+            <p class="wb-sub">全离线浏览器端执行，面向 Kotlin、Spring Boot、前端与终端折腾的日常工具集。</p>
+        </div>
+        <button type="button" class="wb-cmd-trigger" id="cmdOpenBtn" aria-label="快速切换工具">
+            <span data-icon="search" aria-hidden="true"></span>
+            <span class="wb-cmd-placeholder">快速跳转工具…</span>
+            <kbd class="wb-kbd">Ctrl K</kbd>
+        </button>
+    </section>
+
+    <div class="wb-layout">
+        <!-- 左侧工具导轨 -->
+        <aside class="wb-rail" aria-label="工具列表">
+            <div class="wb-rail-list" id="toolTabList" role="tablist" aria-orientation="vertical">
+                <button type="button" class="wb-nav-item is-active" id="tab-json" role="tab" data-tool="json" aria-selected="true" aria-controls="panel-json">
+                    <span class="wb-nav-ic" data-icon="braces" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">JSON / Kotlin</span>
+                        <span class="wb-nav-desc">格式化 · data class 生成</span>
+                    </span>
+                </button>
+                <button type="button" class="wb-nav-item" id="tab-codec" role="tab" data-tool="codec" aria-selected="false" aria-controls="panel-codec">
+                    <span class="wb-nav-ic" data-icon="key" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">编解码 &amp; JWT</span>
+                        <span class="wb-nav-desc">JWT · Base64 · URL · 转义</span>
+                    </span>
+                </button>
+                <button type="button" class="wb-nav-item" id="tab-regex" role="tab" data-tool="regex" aria-selected="false" aria-controls="panel-regex">
+                    <span class="wb-nav-ic" data-icon="regex" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">正则实验室</span>
+                        <span class="wb-nav-desc">高亮匹配 · 分组 · 替换</span>
+                    </span>
+                </button>
+                <button type="button" class="wb-nav-item" id="tab-time" role="tab" data-tool="time" aria-selected="false" aria-controls="panel-time">
+                    <span class="wb-nav-ic" data-icon="clock" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">时间 &amp; Cron</span>
+                        <span class="wb-nav-desc">时间戳 · Spring/Linux Cron</span>
+                    </span>
+                </button>
+                <button type="button" class="wb-nav-item" id="tab-crypto" role="tab" data-tool="crypto" aria-selected="false" aria-controls="panel-crypto">
+                    <span class="wb-nav-ic" data-icon="hash" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">哈希 &amp; 随机生成</span>
+                        <span class="wb-nav-desc">SHA / HMAC · UUID · ULID</span>
+                    </span>
+                </button>
+                <button type="button" class="wb-nav-item" id="tab-color" role="tab" data-tool="color" aria-selected="false" aria-controls="panel-color">
+                    <span class="wb-nav-ic" data-icon="palette" aria-hidden="true"></span>
+                    <span class="wb-nav-meta">
+                        <span class="wb-nav-name">配色 &amp; 终端 Rice</span>
+                        <span class="wb-nav-desc">Compose · ANSI · 主题导出</span>
+                    </span>
+                </button>
+            </div>
+
+            <div class="wb-rail-foot">
+                <span>100% 本地运算</span>
+                <span>零数据上传</span>
+            </div>
+        </aside>
+
+        <!-- 右侧工作区 -->
+        <section class="wb-stage">
+
+            <!-- =========================================================
+                 1. JSON / Kotlin data class
+                 ========================================================= -->
+            <article class="wb-panel is-active" id="panel-json" role="tabpanel" aria-labelledby="tab-json">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">JSON ⇄ Kotlin <code>data class</code></h2>
+                        <p class="wb-panel-desc">实时校验、格式化与压缩 JSON，一键推导嵌套 Kotlin data class 或 TypeScript 接口。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <button type="button" class="wb-btn" id="jsonSampleBtn">载入示例</button>
+                        <button type="button" class="wb-btn" id="jsonFormatBtn">格式化</button>
+                        <button type="button" class="wb-btn" id="jsonMinifyBtn">压缩</button>
+                        <button type="button" class="wb-btn" id="jsonClearBtn">清空</button>
+                    </div>
+                </header>
+
+                <div class="wb-toolbar">
+                    <div class="wb-segmented" id="jsonModeSeg" role="tablist" aria-label="输出目标">
+                        <button type="button" class="wb-seg-btn is-active" data-json-mode="kotlin" aria-selected="true">Kotlin data class</button>
+                        <button type="button" class="wb-seg-btn" data-json-mode="typescript" aria-selected="false">TypeScript</button>
+                        <button type="button" class="wb-seg-btn" data-json-mode="pretty" aria-selected="false">格式化视图</button>
+                    </div>
+
+                    <div class="wb-inline-opts" id="kotlinOpts">
+                        <label class="wb-field-inline">
+                            <span>根类名</span>
+                            <input type="text" id="ktRootName" class="wb-input wb-input-sm" value="GensokyoResponse" spellcheck="false">
+                        </label>
+                        <label class="wb-field-inline">
+                            <span>注解</span>
+                            <select id="ktAnnotation" class="wb-select">
+                                <option value="kotlinx" selected>@Serializable (kotlinx)</option>
+                                <option value="jackson">@JsonProperty (Jackson)</option>
+                                <option value="none">无注解 (纯 Kotlin)</option>
+                            </select>
+                        </label>
+                        <label class="wb-check">
+                            <input type="checkbox" id="ktNullable">
+                            <span>可空 + 默认值</span>
+                        </label>
+                        <label class="wb-check">
+                            <input type="checkbox" id="ktVar">
+                            <span>使用 var</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="wb-split">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">INPUT · JSON</span>
+                            <span class="wb-badge" id="jsonStatusBadge">就绪</span>
+                        </div>
+                        <textarea id="jsonInput" class="wb-editor" spellcheck="false" placeholder="粘贴或输入 JSON 数据…"></textarea>
+                    </div>
+
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label" id="jsonOutLabel">OUTPUT · KOTLIN</span>
+                            <div class="wb-pane-tools">
+                                <span class="wb-meta-mini" id="jsonStatsMeta">0 keys</span>
+                                <button type="button" class="wb-copy-btn" data-copy-target="jsonOutput">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                        </div>
+                        <pre id="jsonOutput" class="wb-code-out" tabindex="0"></pre>
+                    </div>
+                </div>
+            </article>
+
+            <!-- =========================================================
+                 2. 编解码 & JWT 解析器
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-codec" role="tabpanel" aria-labelledby="tab-codec">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">编解码 &amp; JWT 解析器</h2>
+                        <p class="wb-panel-desc">JWT 令牌拆解与过期校验，以及 Base64、URL Query 与 Unicode / HTML 双向转换。</p>
+                    </div>
+                    <div class="wb-segmented" id="codecSubSeg" role="tablist" aria-label="编解码模式">
+                        <button type="button" class="wb-seg-btn is-active" data-codec="jwt" aria-selected="true">JWT 解析</button>
+                        <button type="button" class="wb-seg-btn" data-codec="base64" aria-selected="false">Base64</button>
+                        <button type="button" class="wb-seg-btn" data-codec="url" aria-selected="false">URL / Query</button>
+                        <button type="button" class="wb-seg-btn" data-codec="unicode" aria-selected="false">Unicode / HTML</button>
+                    </div>
+                </header>
+
+                <!-- JWT 子面板 -->
+                <div class="wb-subpanel is-active" id="codec-jwt">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">JWT TOKEN (Header.Payload.Signature)</span>
+                            <div class="wb-pane-tools">
+                                <button type="button" class="wb-btn wb-btn-xs" id="jwtSampleBtn">示例 Token</button>
+                                <button type="button" class="wb-btn wb-btn-xs" id="jwtClearBtn">清空</button>
+                            </div>
+                        </div>
+                        <textarea id="jwtInput" class="wb-editor wb-editor-sm" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+                    </div>
+
+                    <div class="jwt-visual" id="jwtVisual"></div>
+
+                    <div class="wb-split">
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">HEADER</span>
+                                <button type="button" class="wb-copy-btn" data-copy-target="jwtHeaderOut">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                            <pre id="jwtHeaderOut" class="wb-code-out wb-code-md"></pre>
+                        </div>
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">PAYLOAD</span>
+                                <div class="wb-pane-tools">
+                                    <span class="wb-badge" id="jwtExpBadge">—</span>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="jwtPayloadOut">
+                                        <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <pre id="jwtPayloadOut" class="wb-code-out wb-code-md"></pre>
+                        </div>
+                    </div>
+
+                    <div class="wb-claims-grid" id="jwtClaimsGrid"></div>
+                </div>
+
+                <!-- Base64 子面板 -->
+                <div class="wb-subpanel" id="codec-base64">
+                    <div class="wb-toolbar">
+                        <label class="wb-check">
+                            <input type="checkbox" id="b64UrlSafe">
+                            <span>URL Safe（- / _ 且省略 = 填充）</span>
+                        </label>
+                        <div class="wb-actions">
+                            <button type="button" class="wb-btn wb-btn-xs" id="b64SampleBtn">示例文本</button>
+                            <button type="button" class="wb-btn wb-btn-xs" id="b64ClearBtn">清空</button>
+                        </div>
+                    </div>
+                    <div class="wb-split">
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">明文 (UTF-8)</span>
+                                <button type="button" class="wb-copy-btn" data-copy-target="b64Plain">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                            <textarea id="b64Plain" class="wb-editor" spellcheck="false" placeholder="输入原文，右侧实时编码…"></textarea>
+                        </div>
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">BASE64 密文</span>
+                                <div class="wb-pane-tools">
+                                    <span class="wb-badge" id="b64Status">双向同步</span>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="b64Encoded">
+                                        <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <textarea id="b64Encoded" class="wb-editor" spellcheck="false" placeholder="粘贴 Base64，左侧实时解码…"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- URL / Query 子面板 -->
+                <div class="wb-subpanel" id="codec-url">
+                    <div class="wb-split">
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">原始 URL / 文本</span>
+                                <div class="wb-pane-tools">
+                                    <button type="button" class="wb-btn wb-btn-xs" id="urlSampleBtn">示例 URL</button>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="urlPlain">
+                                        <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <textarea id="urlPlain" class="wb-editor wb-editor-md" spellcheck="false" placeholder="输入 URL 或待编码字符…"></textarea>
+                        </div>
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">encodeURIComponent 结果</span>
+                                <button type="button" class="wb-copy-btn" data-copy-target="urlEncoded">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                            <textarea id="urlEncoded" class="wb-editor wb-editor-md" spellcheck="false" placeholder="粘贴已编码字符串自动还原…"></textarea>
+                        </div>
+                    </div>
+                    <div class="wb-pane" style="margin-top: 16px;">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">QUERY 参数解析</span>
+                            <span class="wb-meta-mini" id="urlParamCount">0 params</span>
+                        </div>
+                        <div class="wb-table-wrap" id="urlParamsTable"></div>
+                    </div>
+                </div>
+
+                <!-- Unicode / HTML 子面板 -->
+                <div class="wb-subpanel" id="codec-unicode">
+                    <div class="wb-toolbar">
+                        <div class="wb-segmented" id="escModeSeg">
+                            <button type="button" class="wb-seg-btn is-active" data-esc-mode="unicode">\uXXXX Unicode</button>
+                            <button type="button" class="wb-seg-btn" data-esc-mode="html">HTML 实体</button>
+                        </div>
+                    </div>
+                    <div class="wb-split">
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">原文</span>
+                                <button type="button" class="wb-copy-btn" data-copy-target="escPlain">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                            <textarea id="escPlain" class="wb-editor" spellcheck="false" placeholder="输入中文或包含 < > &quot; 的文本…"></textarea>
+                        </div>
+                        <div class="wb-pane">
+                            <div class="wb-pane-bar">
+                                <span class="wb-pane-label">转义结果</span>
+                                <button type="button" class="wb-copy-btn" data-copy-target="escEncoded">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                            <textarea id="escEncoded" class="wb-editor" spellcheck="false" placeholder="输入转义文本双向还原…"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- =========================================================
+                 3. 正则实验室
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-regex" role="tabpanel" aria-labelledby="tab-regex">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">正则实时实验室</h2>
+                        <p class="wb-panel-desc">实时高亮匹配项与捕获分组、替换预览，并一键生成 Kotlin <code>Regex("""...""")</code>。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <button type="button" class="wb-btn" id="regexCopyKtBtn">复制 Kotlin Regex</button>
+                    </div>
+                </header>
+
+                <div class="regex-bar">
+                    <span class="regex-slash">/</span>
+                    <input type="text" id="regexPattern" class="regex-input" spellcheck="false" placeholder="输入正则表达式，例如 (?<user>[\w.-]+)@(?<host>[\w.-]+\.\w+)">
+                    <span class="regex-slash">/</span>
+                    <div class="regex-flags" id="regexFlags" role="group" aria-label="正则标志位">
+                        <button type="button" class="flag-btn is-on" data-flag="g" title="全局匹配 (global)">g</button>
+                        <button type="button" class="flag-btn" data-flag="i" title="忽略大小写 (ignoreCase)">i</button>
+                        <button type="button" class="flag-btn is-on" data-flag="m" title="多行模式 (multiline)">m</button>
+                        <button type="button" class="flag-btn" data-flag="s" title="点号匹配换行 (dotAll)">s</button>
+                        <button type="button" class="flag-btn" data-flag="u" title="Unicode 模式">u</button>
+                    </div>
+                    <span class="wb-badge" id="regexStatusBadge">0 匹配</span>
+                </div>
+
+                <div class="wb-chip-row" id="regexPresets" aria-label="常用正则预设">
+                    <span class="wb-chip-label">预设：</span>
+                    <button type="button" class="wb-chip" data-preset="email">邮箱 + 分组</button>
+                    <button type="button" class="wb-chip" data-preset="ipv4">IPv4 地址</button>
+                    <button type="button" class="wb-chip" data-preset="url">HTTP URL</button>
+                    <button type="button" class="wb-chip" data-preset="kotlinVal">Kotlin val/var</button>
+                    <button type="button" class="wb-chip" data-preset="date">ISO 日期</button>
+                    <button type="button" class="wb-chip" data-preset="cn">中文字符</button>
+                </div>
+
+                <div class="wb-split">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">测试文本</span>
+                            <button type="button" class="wb-btn wb-btn-xs" id="regexClearTextBtn">清空</button>
+                        </div>
+                        <textarea id="regexTestInput" class="wb-editor wb-editor-md" spellcheck="false"></textarea>
+                    </div>
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">实时高亮预览</span>
+                            <span class="wb-meta-mini" id="regexExecMeta">0 ms</span>
+                        </div>
+                        <div id="regexHighlightOut" class="wb-highlight-out"></div>
+                    </div>
+                </div>
+
+                <div class="wb-split" style="margin-top: 16px;">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">匹配与捕获分组</span>
+                            <span class="wb-meta-mini" id="regexMatchSummary">0 matches</span>
+                        </div>
+                        <div class="wb-table-wrap" id="regexMatchesTable"></div>
+                    </div>
+
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">替换预览 (支持 $1 / $&lt;name&gt;)</span>
+                            <button type="button" class="wb-copy-btn" data-copy-target="regexReplaceOut">
+                                <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                            </button>
+                        </div>
+                        <div class="wb-replace-input-wrap">
+                            <input type="text" id="regexReplaceInput" class="wb-input" spellcheck="false" placeholder="替换为… 例如 [$<user>] @ $<host>">
+                        </div>
+                        <pre id="regexReplaceOut" class="wb-code-out wb-code-sm"></pre>
+                    </div>
+                </div>
+            </article>
+
+            <!-- =========================================================
+                 4. 时间戳 & Cron 表达式
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-time" role="tabpanel" aria-labelledby="tab-time">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">时间戳 &amp; Cron 表达式</h2>
+                        <p class="wb-panel-desc">Unix 秒/毫秒双向互转，并支持 Linux 5 位与 Spring <code>@Scheduled</code> 6 位 Cron 触发推演。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <button type="button" class="wb-btn" id="clockPauseBtn">暂停时钟</button>
+                    </div>
+                </header>
+
+                <!-- 实时系统时钟 -->
+                <div class="clock-banner">
+                    <div class="clock-cell">
+                        <span class="clock-lbl">本地时间</span>
+                        <strong class="clock-val" id="liveLocalTime">--:--:--</strong>
+                    </div>
+                    <button type="button" class="clock-cell is-copyable" id="copyLiveSec" title="点击复制秒级时间戳">
+                        <span class="clock-lbl">UNIX 秒 (s)</span>
+                        <strong class="clock-val" id="liveUnixSec">0</strong>
+                    </button>
+                    <button type="button" class="clock-cell is-copyable" id="copyLiveMs" title="点击复制毫秒时间戳">
+                        <span class="clock-lbl">UNIX 毫秒 (ms)</span>
+                        <strong class="clock-val" id="liveUnixMs">0</strong>
+                    </button>
+                    <button type="button" class="clock-cell is-copyable" id="copyLiveIso" title="点击复制 ISO-8601">
+                        <span class="clock-lbl">ISO-8601 (UTC)</span>
+                        <strong class="clock-val clock-val-sm" id="liveIsoTime">—</strong>
+                    </button>
+                </div>
+
+                <!-- 时间戳互转 -->
+                <div class="wb-pane" style="margin-top: 16px;">
+                    <div class="wb-pane-bar">
+                        <span class="wb-pane-label">时间戳 / 日期双向解析</span>
+                        <div class="wb-pane-tools">
+                            <button type="button" class="wb-btn wb-btn-xs" id="tsNowBtn">填入此刻</button>
+                            <button type="button" class="wb-btn wb-btn-xs" id="tsMidnightBtn">今日零点</button>
+                        </div>
+                    </div>
+                    <div class="wb-pad">
+                        <input type="text" id="tsInput" class="wb-input wb-input-lg" spellcheck="false" placeholder="输入 10位秒 / 13位毫秒 / 2026-12-15 08:30:00 / ISO-8601…">
+                        <div class="wb-kv-grid" id="tsResultGrid"></div>
+                    </div>
+                </div>
+
+                <!-- Cron 解析 -->
+                <div class="wb-pane" style="margin-top: 16px;">
+                    <div class="wb-pane-bar">
+                        <span class="wb-pane-label">CRON 表达式推演（5 位 Linux / 6 位 Spring）</span>
+                        <span class="wb-badge" id="cronKindBadge">6 位 Spring</span>
+                    </div>
+                    <div class="wb-pad">
+                        <div class="cron-input-row">
+                            <input type="text" id="cronInput" class="wb-input wb-input-lg" value="0 0 3 * * *" spellcheck="false" placeholder="例如：0 */5 * * * * 或 30 9 * * 1-5">
+                            <button type="button" class="wb-copy-btn" data-copy-target="cronInput">
+                                <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                            </button>
+                        </div>
+                        <div class="wb-chip-row" id="cronPresets">
+                            <span class="wb-chip-label">常用：</span>
+                            <button type="button" class="wb-chip" data-cron="0 */5 * * * *">Spring 每 5 分钟</button>
+                            <button type="button" class="wb-chip" data-cron="0 0 3 * * *">每天 03:00</button>
+                            <button type="button" class="wb-chip" data-cron="0 30 9 * * 1-5">工作日 09:30</button>
+                            <button type="button" class="wb-chip" data-cron="*/15 * * * *">Linux 每 15 分钟</button>
+                            <button type="button" class="wb-chip" data-cron="0 0 1 * *">每月 1 号零点</button>
+                        </div>
+                        <p class="cron-summary" id="cronSummary"></p>
+                        <div class="cron-next-list" id="cronNextList"></div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- =========================================================
+                 5. 哈希 & 随机凭据生成器
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-crypto" role="tabpanel" aria-labelledby="tab-crypto">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">哈希摘要 &amp; 随机凭据</h2>
+                        <p class="wb-panel-desc">基于浏览器原生 Web Crypto API 计算 SHA / HMAC 与本地文件校验和，并生成高熵 UUID / ULID / 密码。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <label class="wb-check">
+                            <input type="checkbox" id="hashUpperCheck">
+                            <span>大写 HEX</span>
+                        </label>
+                    </div>
+                </header>
+
+                <div class="wb-split">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">SHA-1 / 256 / 384 / 512 &amp; HMAC</span>
+                            <label class="wb-file-btn">
+                                <input type="file" id="hashFileInput" hidden>
+                                <span>校验本地文件</span>
+                            </label>
+                        </div>
+                        <div class="wb-pad wb-stack">
+                            <textarea id="hashInput" class="wb-editor wb-editor-sm" spellcheck="false" placeholder="输入任意文本实时计算摘要…"></textarea>
+                            <input type="text" id="hmacKeyInput" class="wb-input" spellcheck="false" placeholder="可选：输入 HMAC 密钥（留空则计算普通 SHA）">
+                            <div class="hash-file-banner" id="hashFileBanner" hidden></div>
+                            <div class="hash-list" id="hashList"></div>
+                        </div>
+                    </div>
+
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">高熵随机生成器</span>
+                            <button type="button" class="wb-btn wb-btn-xs wb-btn-accent" id="genRefreshBtn">重新生成</button>
+                        </div>
+                        <div class="wb-pad wb-stack">
+                            <div class="gen-controls">
+                                <label class="wb-field-inline">
+                                    <span>类型</span>
+                                    <select id="genType" class="wb-select">
+                                        <option value="uuid" selected>UUID v4</option>
+                                        <option value="ulid">ULID (有序)</option>
+                                        <option value="password">安全密码</option>
+                                        <option value="hex">随机 Hex Token</option>
+                                        <option value="base64">API Key (Base64URL)</option>
+                                    </select>
+                                </label>
+                                <label class="wb-field-inline">
+                                    <span>数量</span>
+                                    <input type="number" id="genCount" class="wb-input wb-input-xs" min="1" max="50" value="6">
+                                </label>
+                                <label class="wb-field-inline" id="genLenWrap">
+                                    <span>长度</span>
+                                    <input type="number" id="genLen" class="wb-input wb-input-xs" min="8" max="128" value="24">
+                                </label>
+                            </div>
+                            <div class="gen-charset-row" id="genCharsetRow" hidden>
+                                <label class="wb-check"><input type="checkbox" id="csUpper" checked><span>A-Z</span></label>
+                                <label class="wb-check"><input type="checkbox" id="csLower" checked><span>a-z</span></label>
+                                <label class="wb-check"><input type="checkbox" id="csNum" checked><span>0-9</span></label>
+                                <label class="wb-check"><input type="checkbox" id="csSym" checked><span>符号</span></label>
+                                <span class="wb-meta-mini" id="genEntropyText">0 bits</span>
+                            </div>
+                            <div class="wb-pane-bar wb-subbar">
+                                <span class="wb-pane-label">生成结果</span>
+                                <button type="button" class="wb-copy-btn" data-copy-target="genOutput">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制全部</span>
+                                </button>
+                            </div>
+                            <pre id="genOutput" class="wb-code-out wb-code-md"></pre>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- =========================================================
+                 6. 配色 & 终端 Rice 调色板
+                 ========================================================= -->
+            <article class="wb-panel" id="panel-color" role="tabpanel" aria-labelledby="tab-color">
+                <header class="wb-panel-head">
+                    <div>
+                        <h2 class="wb-panel-title">配色 &amp; 终端 Rice 调色板</h2>
+                        <p class="wb-panel-desc">HEX / RGB / HSL / Compose <code>Color()</code> / ANSI TrueColor 互转，附带 WCAG 对比度与终端配色导出。</p>
+                    </div>
+                    <div class="wb-actions">
+                        <button type="button" class="wb-btn" id="colorFromAccentBtn">取当前角色强调色</button>
+                    </div>
+                </header>
+
+                <div class="wb-split">
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">单色检视与多格式导出</span>
+                            <span class="wb-badge" id="colorWcagBadge">AA</span>
+                        </div>
+                        <div class="wb-pad wb-stack">
+                            <div class="color-picker-row">
+                                <label class="color-swatch-pick" title="点击选取颜色">
+                                    <input type="color" id="colorNativePicker" value="#f45b76">
+                                    <span class="color-swatch-fill" id="colorSwatchFill"></span>
+                                </label>
+                                <input type="text" id="colorTextInput" class="wb-input wb-input-lg" value="#f45b76" spellcheck="false" placeholder="#f45b76 / rgb(244,91,118) / hsl(349,88%,66%)">
+                            </div>
+
+                            <div class="color-contrast-row" id="colorContrastRow"></div>
+
+                            <div class="color-formats" id="colorFormats"></div>
+
+                            <div>
+                                <div class="wb-mini-heading">明度色阶 (100 – 900 · 点击复制)</div>
+                                <div class="color-ramp" id="colorRamp"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wb-pane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">TERMINAL RICE 配色预设</span>
+                            <div class="wb-pane-tools">
+                                <select id="riceExportFormat" class="wb-select">
+                                    <option value="kitty">Kitty (.conf)</option>
+                                    <option value="alacritty">Alacritty (.toml)</option>
+                                    <option value="css">CSS Variables</option>
+                                    <option value="compose">Compose Color.kt</option>
+                                </select>
+                                <button type="button" class="wb-copy-btn" data-copy-target="riceExportOut">
+                                    <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="wb-pad wb-stack">
+                            <div class="wb-chip-row" id="riceThemeChips"></div>
+                            <div class="rice-preview" id="ricePreview"></div>
+                            <pre id="riceExportOut" class="wb-code-out wb-code-sm"></pre>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+        </section>
+    </div>
+</main>
+
+<footer class="wb-footer">
+    <span>幻想乡 · 极客工具台</span>
+    <span>© 2026 fuiomk @ BNE · 全部运算在本地浏览器完成</span>
+</footer>
+
+<!-- Ctrl+K 快速跳转弹窗 -->
+<div class="wb-modal" id="cmdModal" hidden role="dialog" aria-modal="true" aria-labelledby="cmdModalTitle">
+    <div class="wb-modal-backdrop" id="cmdBackdrop"></div>
+    <div class="wb-modal-card">
+        <div class="wb-modal-search">
+            <span data-icon="search" aria-hidden="true"></span>
+            <input type="text" id="cmdSearchInput" placeholder="搜索工具或关键词（如 kotlin, jwt, cron, uuid, kitty）…" autocomplete="off" spellcheck="false" aria-labelledby="cmdModalTitle">
+            <span id="cmdModalTitle" class="sr-only">快速切换工具</span>
+            <kbd class="wb-kbd">ESC</kbd>
+        </div>
+        <div class="wb-modal-list" id="cmdResultList" role="listbox"></div>
+    </div>
+</div>
+
+<!-- 轻量提示 -->
+<div class="wb-toast" id="toolsToast" role="status" aria-live="polite"></div>
+
+<button type="button" class="k-float-mascot" data-img-prefix="./img/" title="返回顶部" aria-label="返回顶部">
+    <img src="./img/reimu-avatar.webp" alt="返回顶部">
+</button>
+
+<script src="./src/icons.js?v=20261215-v1"></script>
+<script src="./src/gensokyo.js?v=20261215-v1"></script>
+<script src="./src/tools.js?v=20261215-v1"></script>
+</body>
+</html>

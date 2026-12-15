@@ -214,6 +214,49 @@
     <circle fill="currentColor" fill-opacity="0.22" stroke="none" cx="12" cy="12" r="5"/>
     <path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5M5.3 5.3l2.5 2.5M16.2 16.2l2.5 2.5M18.7 5.3l-2.5 2.5M7.8 16.2l-2.5 2.5"/>
     <circle cx="12" cy="12" r="3"/>
+</symbol>
+
+<symbol id="gi-wrench" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity="0.16" stroke="none" d="M14.7 6.3a4.5 4.5 0 0 1 5.6 5.6l-8.4 8.4a2.2 2.2 0 0 1-3.1-3.1l8.4-8.4z"/>
+    <path d="M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8l-5 5a2.1 2.1 0 1 0 3 3l5-5a4.5 4.5 0 0 0 5.8-5.8l-2.3 2.3-2.9-2.9z"/>
+</symbol>
+
+<symbol id="gi-braces" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="6" y="4.5" width="12" height="15" rx="3"/>
+    <path d="M8.5 4.5C6.8 4.5 6 5.4 6 7v2.8c0 1.2-.7 2.2-2 2.2 1.3 0 2 1 2 2.2V17c0 1.6.8 2.5 2.5 2.5"/>
+    <path d="M15.5 4.5c1.7 0 2.5.9 2.5 2.5v2.8c0 1.2.7 2.2 2 2.2-1.3 0-2 1-2 2.2V17c0 1.6-.8 2.5-2.5 2.5"/>
+</symbol>
+
+<symbol id="gi-key" viewBox="0 0 24 24">
+    <circle fill="currentColor" fill-opacity="0.18" stroke="none" cx="8.2" cy="12" r="4.4"/>
+    <circle cx="8.2" cy="12" r="4.4"/>
+    <path d="M12.6 12H21"/>
+    <path d="M17.5 12v3.2M20.5 12v2.4"/>
+</symbol>
+
+<symbol id="gi-regex" viewBox="0 0 24 24">
+    <circle fill="currentColor" fill-opacity="0.18" stroke="none" cx="6.5" cy="17.5" r="2.2"/>
+    <circle cx="6.5" cy="17.5" r="2.2"/>
+    <path d="M15 4.5v11M10.3 7.3l9.4 5.4M19.7 7.3l-9.4 5.4"/>
+</symbol>
+
+<symbol id="gi-hash" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="7.5" y="7.5" width="9" height="9" rx="1.5"/>
+    <path d="M4.5 9h15M4.5 15h15M10 4.5l-2 15M16 4.5l-2 15"/>
+</symbol>
+
+<symbol id="gi-palette" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity="0.16" stroke="none" d="M12 3.5a8.5 8.5 0 1 0 0 17h1.4a2.2 2.2 0 0 0 1.6-3.7 1.6 1.6 0 0 1 1.2-2.7h1.8a2.5 2.5 0 0 0 2.5-2.5A8.1 8.1 0 0 0 12 3.5z"/>
+    <path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.4a2.2 2.2 0 0 0 1.6-3.7 1.6 1.6 0 0 1 1.2-2.7h1.8a2.5 2.5 0 0 0 2.5-2.5A8.1 8.1 0 0 0 12 3.5z"/>
+    <circle cx="8" cy="10.5" r="1" fill="currentColor" stroke="none"/>
+    <circle cx="11.5" cy="7.5" r="1" fill="currentColor" stroke="none"/>
+    <circle cx="15.5" cy="9" r="1" fill="currentColor" stroke="none"/>
+</symbol>
+
+<symbol id="gi-search" viewBox="0 0 24 24">
+    <circle fill="currentColor" fill-opacity="0.14" stroke="none" cx="10.8" cy="10.8" r="6.5"/>
+    <circle cx="10.8" cy="10.8" r="6.5"/>
+    <path d="M15.6 15.6L20.5 20.5"/>
 </symbol>`;
 
     function ensureStyles() {

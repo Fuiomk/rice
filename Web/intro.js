@@ -193,7 +193,7 @@ function switchTab(event, tab, focusTabBtn = false) {
                 `  <span class="fn">./gradlew run</span>        编译并运行 about.kt`,
                 `  <span class="fn">theme &lt;light|dark|auto&gt;</span> 切换全站浅色/深色/跟随系统`,
                 `  <span class="fn">char &lt;reimu|cirno|marisa|yuyuko&gt;</span> 切换东方角色主题色`,
-                `  <span class="fn">open &lt;home|rice|game&gt;</span> 前往门户 / 205点饭 / 弹幕演舞`,
+                `  <span class="fn">open &lt;home|tools|game&gt;</span> 前往门户 / 极客工具台 / 弹幕演舞`,
                 `  <span class="fn">clear</span>                清空当前终端屏幕`
             ].join("\n"), "is-pre");
             return;
@@ -205,11 +205,11 @@ function switchTab(event, tab, focusTabBtn = false) {
                     `-rw-r--r-- 1 fuiomk bne  784 May 29 23:15 <span class="fn">build.gradle.kts</span>`,
                     `-rw-r--r-- 1 fuiomk bne  218 May 29 23:15 <span class="str">motto.txt</span>`,
                     `-rw-r--r-- 1 fuiomk bne 1420 May 29 23:15 <span class="str">thoughts.txt</span>`,
-                    `lrwxrwxrwx 1 fuiomk bne   19 Dec 09 09:00 <span class="typ">rice</span> -&gt; ../src/main.html`,
+                    `lrwxrwxrwx 1 fuiomk bne   16 Dec 15 01:00 <span class="typ">tools</span> -&gt; ../tools.html`,
                     `lrwxrwxrwx 1 fuiomk bne   15 Dec 09 09:00 <span class="typ">danmaku</span> -&gt; ../game.html`
                 ].join("\n"), "is-pre");
             } else {
-                appendLine(`<span class="fn">about.kt</span>  <span class="fn">build.gradle.kts</span>  <span class="str">motto.txt</span>  <span class="str">thoughts.txt</span>  <span class="typ">rice@</span>  <span class="typ">danmaku@</span>`);
+                appendLine(`<span class="fn">about.kt</span>  <span class="fn">build.gradle.kts</span>  <span class="str">motto.txt</span>  <span class="str">thoughts.txt</span>  <span class="typ">tools@</span>  <span class="typ">danmaku@</span>`);
             }
             return;
         }
@@ -274,12 +274,12 @@ function switchTab(event, tab, focusTabBtn = false) {
             return;
         }
         if (cmd === "open") {
-            const routes = { home: "../index.html", portal: "../index.html", rice: "../src/main.html", game: "../game.html", danmaku: "../game.html" };
+            const routes = { home: "../index.html", portal: "../index.html", tools: "../tools.html", lab: "../tools.html", game: "../game.html", danmaku: "../game.html" };
             if (routes[arg]) {
                 appendLine(`Navigating to ${esc(routes[arg])}...`);
                 window.location.href = routes[arg];
             } else {
-                appendLine(`Usage: open &lt;home|rice|game&gt;`, "is-err");
+                appendLine(`Usage: open &lt;home|tools|game&gt;`, "is-err");
             }
             return;
         }

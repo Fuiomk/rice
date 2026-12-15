@@ -8,8 +8,8 @@
             name: '芙兰朵露 · 斯卡蕾特',
             sub: '红魔馆地下室的恶魔之妹',
             quotes: [
-                '今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～',
-                '禁忌「Four of a Kind」，一口气把菜单全看一遍吧！',
+                '今晚也要一起看烟花弹幕吗？不要让夜色孤单哦～',
+                '禁忌「Four of a Kind」，要不要来符卡战陪我玩一会儿？',
                 '和大家一起玩的弹幕演舞，比待在地下室开心多啦～',
             ],
         },
@@ -18,34 +18,51 @@
             art: './img/reimu.webp',
             name: '博丽灵梦',
             sub: '乐园的巫女 · 博丽神社',
+            quotes: [
+                '博丽大结界今日安稳运行中，随便逛逛吧～',
+                '赛钱箱还是空空如也呢…不过先喝杯热茶再说。',
+                '又有异变的话就交给我吧，灵札随时准备好了。',
+            ],
         },
         cirno: {
             accent: 'cirno',
             art: './img/cirno.webp',
             name: '琪露诺',
             sub: '湖上的冰精 · 最强 ⑨',
+            quotes: [
+                '本小姐可是最强的！弹幕演舞也要拿最高分！',
+                '雾之湖的冰晶在夜里闪闪发光，帅呆了吧！',
+                '才、才没有被符卡打中呢！刚刚只是擦弹而已！',
+            ],
         },
         marisa: {
             accent: 'marisa',
             art: './img/marisa.webp',
             name: '雾雨魔理沙',
             sub: '普通的魔法使 · 八卦炉',
+            quotes: [
+                '星符已就绪！今晚也来一发火力全开的魔炮吧 DA☆ZE！',
+                '终端里写的代码和魔法书一样，越折腾越有意思。',
+                '八卦炉已经预热完毕，随时可以出击！',
+            ],
         },
         yuyuko: {
             accent: 'yuyuko',
             art: './img/yuyuko.webp',
             name: '西行寺幽幽子',
             sub: '冥界的亡灵公主 · 白玉楼',
+            quotes: [
+                '啊啦～夜樱飘落时节，最适合在庭院里慢慢散步了呢。',
+                '幽蝶随风起舞，要不要来弹幕里试试接住它们？',
+                '花开花落间，星灯点亮夜色的风景真是百看不厌呢。',
+            ],
         },
     };
 
     const $ = (id) => document.getElementById(id);
-    const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => HTML_ESC[c]);
 
     let activeHero = 'flandre';
     let quoteIndex = 0;
-    let loadingStatus = false;
 
     function getQuotes(heroKey) {
         const card = HERO_CARDS[heroKey] || HERO_CARDS.flandre;
@@ -123,98 +140,6 @@
         document.dispatchEvent(new CustomEvent('gensokyo:herochange', { detail: { hero: activeHero } }));
     }
 
-    function renderSideOrderDetails(orders, schedule) {
-        const box = $('sideProgressBox');
-        if (!box) return;
-
-        const cfg = window.RICE_CONFIG || {};
-        const utils = window.RICE_UTILS || {};
-        const names = cfg.NAMES || [];
-        const totalMembers = names.length || 9;
-
-        const orderedSet = new Set(orders.map((o) => o.name));
-        const orderedMembers = names.filter((n) => orderedSet.has(n)).length;
-        const totalMoney = orders.reduce((sum, o) => sum + (Number(o.price) || 0), 0);
-        const pct = Math.min(100, Math.round((orders.length / totalMembers) * 100));
-
-        box.hidden = false;
-        if ($('sideProgressText')) $('sideProgressText').textContent = `寝室进度 ${orderedMembers}/${totalMembers} 人`;
-        if ($('sideTotalMoney')) $('sideTotalMoney').textContent = `¥${totalMoney}`;
-        if ($('sideProgressFill')) $('sideProgressFill').style.width = `${pct}%`;
-
-        const hintEl = $('sideFeedHint');
-        if (hintEl) {
-            const missing = names.filter((n) => !orderedSet.has(n));
-            const winText = (schedule && schedule.enabled && utils.formatScheduleWindows)
-                ? `开放时段 ${esc(utils.formatScheduleWindows(schedule))}`
-                : '';
-            const mainHref = (window.RICE_DEMO && window.RICE_DEMO.enabled) ? './src/main.html?demo=1' : './src/main.html';
-
-            if (!orders.length) {
-                hintEl.innerHTML = `${winText ? winText + ' · ' : ''}今日暂无人点单，<a href="${mainHref}">去抢今日第一单 →</a>`;
-            } else if (!missing.length) {
-                const badge = window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg('celebrate') : '';
-                hintEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;">${badge}<span>205 寝室全员已点齐</span></span>`;
-            } else {
-                hintEl.textContent = `尚未点单（${missing.length}人）：${missing.join('、')}`;
-            }
-        }
-    }
-
-    async function loadLiveOrderStatus() {
-        if (loadingStatus) return;
-        loadingStatus = true;
-
-        const text = $('liveOrderText');
-        const refreshBtn = $('sideRefreshBtn');
-        const api = window.RICE_CONFIG && window.RICE_CONFIG.API_URL;
-        if (!api) {
-            loadingStatus = false;
-            return;
-        }
-
-        if (refreshBtn) refreshBtn.classList.add('is-spinning');
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 5000);
-        try {
-            const fetcher = (window.RICE_DEMO && window.RICE_DEMO.enabled)
-                ? window.RICE_DEMO.fetch
-                : window.fetch.bind(window);
-            const res = await fetcher(api, { signal: ctrl.signal });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const rawOrders = await res.json();
-            const orders = (window.RICE_UTILS && window.RICE_UTILS.normalizeOrders)
-                ? window.RICE_UTILS.normalizeOrders(rawOrders)
-                : (Array.isArray(rawOrders) ? rawOrders : []);
-            const count = orders.length;
-
-            let schedule = null;
-            const raw = res.headers.get('X-Rice-Schedule');
-            if (raw) {
-                try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) {}
-            }
-
-            renderSideOrderDetails(orders, schedule);
-
-            if (text) {
-                const modeSuffix = (window.RICE_DEMO && window.RICE_DEMO.enabled) ? '（演示沙盒）' : '';
-                if (schedule && schedule.enabled && !schedule.open) {
-                    text.textContent = `${schedule.message || '当前已封盘'} · 今日已点 ${count} 份${modeSuffix}`;
-                } else {
-                    text.textContent = count
-                        ? `点单开放中 · 今日已点 ${count} 份${modeSuffix}`
-                        : `点单开放中 · 等待今日第一单${modeSuffix}`;
-                }
-            }
-        } catch (_) {
-            if (text) text.textContent = '点单系统就绪 · 点击进入点餐';
-        } finally {
-            clearTimeout(timer);
-            loadingStatus = false;
-            if (refreshBtn) setTimeout(() => refreshBtn.classList.remove('is-spinning'), 220);
-        }
-    }
-
     function syncDanmakuHighScore() {
         try {
             const hi = Number(localStorage.getItem('gensokyo_danmaku_hi') || 0);
@@ -282,15 +207,11 @@
             updateQuoteDisplay(quotes, quoteIndex, true);
         });
 
-        $('sideRefreshBtn')?.addEventListener('click', loadLiveOrderStatus);
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
                 syncDanmakuHighScore();
-                loadLiveOrderStatus();
             }
         });
-
-        loadLiveOrderStatus();
     }
 
     document.addEventListener('DOMContentLoaded', init);
