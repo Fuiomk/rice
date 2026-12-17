@@ -217,9 +217,76 @@ function gameIcon(name) {
   return window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg(name) : "";
 }
 
+/* ---------- 官方 BGM 播放引擎（红魔乡 OGG） ---------- */
+const BGM_TRACKS = {
+  stage: { src: "./th_res/bgm/stage_ex.ogg", title: "魔法少女達の百年祭" },
+  boss:  { src: "./th_res/bgm/boss_flandre.ogg", title: "U.N.オーエンは彼女なのか？" },
+};
+let bgmAudio = null;
+let currentBgmKey = "";
+
+function updateBgmLabel() {
+  const el = document.getElementById("bgmNowPlaying");
+  if (!el) return;
+  const tr = BGM_TRACKS[currentBgmKey];
+  el.textContent = tr ? `♪ ${tr.title}` : "♪ 待机中";
+}
+
+function syncBgmVolume() {
+  if (!bgmAudio) return;
+  bgmAudio.volume = muted ? 0 : Math.max(0, Math.min(1, masterVol * 0.42));
+}
+
+function playBgm(key) {
+  const tr = BGM_TRACKS[key];
+  if (!tr) return;
+  if (currentBgmKey === key && bgmAudio) {
+    syncBgmVolume();
+    if (bgmAudio.paused && !muted) bgmAudio.play().catch(() => {});
+    updateBgmLabel();
+    return;
+  }
+  if (bgmAudio) {
+    try { bgmAudio.pause(); } catch (_) {}
+  }
+  currentBgmKey = key;
+  bgmAudio = new Audio(tr.src);
+  bgmAudio.loop = true;
+  bgmAudio.preload = "auto";
+  syncBgmVolume();
+  if (!muted) bgmAudio.play().catch(() => {});
+  updateBgmLabel();
+}
+
+function pauseBgm() {
+  if (bgmAudio && !bgmAudio.paused) {
+    try { bgmAudio.pause(); } catch (_) {}
+  }
+}
+
+function resumeBgm() {
+  if (bgmAudio && !muted && currentBgmKey) {
+    syncBgmVolume();
+    bgmAudio.play().catch(() => {});
+  }
+}
+
+function stopBgm() {
+  if (bgmAudio) {
+    try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (_) {}
+  }
+  currentBgmKey = "";
+  updateBgmLabel();
+}
+
 function syncAudioControls() {
   if (masterGain && audioCtx) {
     masterGain.gain.value = muted ? 0 : masterVol;
+  }
+  syncBgmVolume();
+  if (bgmAudio && typeof state !== "undefined" && state.running && !state.paused && currentBgmKey) {
+    if (muted && !bgmAudio.paused) bgmAudio.pause();
+    else if (!muted && bgmAudio.paused) bgmAudio.play().catch(() => {});
   }
   const muteBtn = document.getElementById("muteBtn");
   const mMute = document.getElementById("mobileMute");
@@ -228,9 +295,9 @@ function syncAudioControls() {
   const volText = document.getElementById("volText");
   const volSvg = gameIcon(muted ? "volume-off" : "volume-on");
 
-  if (muteBtn) muteBtn.innerHTML = `${volSvg}<span>${muted ? "音效：关闭" : "音效：开启"}</span>`;
+  if (muteBtn) muteBtn.innerHTML = `${volSvg}<span>${muted ? "音频：关闭" : "音频：开启"}</span>`;
   if (mMute) mMute.innerHTML = volSvg;
-  if (pMute) pMute.innerHTML = `${volSvg}<span>${muted ? "音效：关" : "音效：开"}</span>`;
+  if (pMute) pMute.innerHTML = `${volSvg}<span>${muted ? "音频：关" : "音频：开"}</span>`;
   if (slider) slider.value = String(Math.round(masterVol * 100));
   if (volText) volText.textContent = `${Math.round(masterVol * 100)}%`;
 }
@@ -256,11 +323,34 @@ document.getElementById("volSlider").addEventListener("input", (e) => {
 });
 syncAudioControls();
 
-/* ---------- 精灵图去白底处理（pl00.png） ---------- */
+/* ---------- 官方东方精灵图资源库（红魔乡 TH06 + 妖妖梦 TH07） ---------- */
+function loadSprite(src) {
+  const img = new Image();
+  img.onload = () => { if (typeof state !== "undefined" && !state.running) draw(); };
+  img.src = src;
+  return img;
+}
+function isImgReady(img) {
+  return Boolean(img && img.complete && img.naturalWidth > 0);
+}
+
+const SPRITES = {
+  marisa:         loadSprite("./th_res/sprites/marisa.png"),
+  cirno:          loadSprite("./th_res/sprites/cirno.png"),
+  yuyuko:         loadSprite("./th_res/sprites/yuyuko.png"),
+  yuyukoFan:      loadSprite("./th_res/sprites/yuyuko_fan.png"),
+  fairies:        loadSprite("./th_res/sprites/fairies.png"),
+  flandre:        loadSprite("./th_res/sprites/flandre.png"),
+  flandreFace:    loadSprite("./th_res/sprites/flandre_face.png"),
+  flandreSpellBg: loadSprite("./th_res/sprites/flandre_spellbg.png"),
+  etama:          loadSprite("./th_res/sprites/etama.png"),
+  effects:        loadSprite("./th_res/sprites/effects.png"),
+};
+
+/* ---------- 精灵图去白底处理（灵梦 pl00.png） ---------- */
 const rawPlayerImg = new Image();
 let cleanSheet = null;
-const bossPortrait = new Image();
-bossPortrait.src = "./img/intro-avatar.webp";
+const bossPortrait = SPRITES.flandreFace;
 
 function cleanWhiteCell(data, w, h, x0, y0, cw, ch) {
   const visited = new Uint8Array(cw * ch);
@@ -605,11 +695,13 @@ function start() {
   state.running = true; state.paused = false;
   last = performance.now(); acc = 0;
   snd("plstart", 0.4);
+  playBgm(state.mode === "boss" ? "boss" : "stage");
   raf = requestAnimationFrame(loop);
 }
 
 function toMenu() {
   cancelLoop();
+  stopBgm();
   state.running = false; state.paused = false;
   pointer.active = false; pointer.id = null;
   document.getElementById("pauseScreen").style.display = "none";
@@ -622,6 +714,7 @@ function toMenu() {
 function pause() {
   if (!state.running) return;
   cancelLoop();
+  pauseBgm();
   state.running = false; state.paused = true;
   pointer.active = false; pointer.id = null;
   document.getElementById("pauseScreen").style.display = "flex";
@@ -634,12 +727,14 @@ function resume() {
   state.paused = false;
   document.getElementById("pauseScreen").style.display = "none";
   state.running = true;
+  resumeBgm();
   last = performance.now(); acc = 0;
   raf = requestAnimationFrame(loop);
 }
 
 function end(win, reason) {
   cancelLoop();
+  pauseBgm();
   state.running = false; state.paused = false;
   pointer.active = false; pointer.id = null;
   try { localStorage.setItem(hiKey, String(hi)); } catch (_) {}
@@ -875,6 +970,7 @@ function updateStage(dt) {
       boss = makeBoss();
       flashText("WARNING · 紅魔館恶魔之妹现身");
       snd("charge", 0.42);
+      playBgm("boss");
     }
   }
   enemies.forEach((e) => enemyAI(e, dt));
@@ -1496,34 +1592,65 @@ function drawMagicCircle(x, y, r, rot, color, alpha) {
 function drawSpellCutin() {
   const t = state.bannerTimer;
   const alpha = Math.min(1, t / 0.25, (1.75 - t) / 0.22);
+  const progress = Math.max(0, Math.min(1, 1 - t / 1.75));
   const hero = PLAYABLE[state.player] || PLAYABLE.reimu;
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);
-  const g = ctx.createLinearGradient(0, 95, W, 145);
-  g.addColorStop(0, "rgba(255,91,148,0)");
-  g.addColorStop(0.2, "rgba(255,91,148,0.26)");
-  g.addColorStop(0.5, "rgba(217,162,255,0.32)");
-  g.addColorStop(0.8, "rgba(255,91,148,0.26)");
-  g.addColorStop(1, "rgba(255,91,148,0)");
+
+  // 芙兰朵露 Boss 符卡宣告时滑入官方立绘 Cut-in
+  if (boss && isImgReady(SPRITES.flandreFace)) {
+    const slideX = W - 265 + (1 - Math.min(1, progress * 3.6)) * 120;
+    const driftY = 96 + progress * 18;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha * 0.88);
+    ctx.shadowBlur = 24;
+    ctx.shadowColor = "rgba(255, 65, 110, 0.65)";
+    ctx.drawImage(SPRITES.flandreFace, 0, 0, 256, 256, slideX, driftY, 240, 240);
+    ctx.restore();
+  }
+
+  const g = ctx.createLinearGradient(0, 125, W, 175);
+  g.addColorStop(0, "rgba(180,20,60,0)");
+  g.addColorStop(0.18, boss ? "rgba(190,24,68,0.52)" : "rgba(255,91,148,0.32)");
+  g.addColorStop(0.5, boss ? "rgba(120,18,48,0.68)" : "rgba(217,162,255,0.38)");
+  g.addColorStop(0.82, boss ? "rgba(190,24,68,0.52)" : "rgba(255,91,148,0.32)");
+  g.addColorStop(1, "rgba(180,20,60,0)");
   ctx.fillStyle = g;
-  ctx.fillRect(0, 104, W, 42);
-  ctx.strokeStyle = "rgba(255,226,154,0.55)";
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(40, 104); ctx.lineTo(W - 40, 104); ctx.moveTo(40, 146); ctx.lineTo(W - 40, 146); ctx.stroke();
+  ctx.fillRect(0, 130, W, 46);
+  ctx.strokeStyle = "rgba(255,226,154,0.72)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(32, 130); ctx.lineTo(W - 32, 130); ctx.moveTo(32, 176); ctx.lineTo(W - 32, 176); ctx.stroke();
   ctx.fillStyle = "#fff";
-  ctx.font = "700 18px 'Noto Serif SC','Noto Sans SC',serif";
+  ctx.font = "700 19px 'Noto Serif SC','Noto Sans SC',serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.shadowBlur = 12; ctx.shadowColor = hero.color;
-  ctx.fillText("❖ " + state.bannerText + " ❖", W / 2, 125);
+  ctx.shadowBlur = 14; ctx.shadowColor = boss ? "#ff4d79" : hero.color;
+  ctx.fillText("❖ " + state.bannerText + " ❖", W / 2, 153);
   ctx.restore();
 }
 
 function drawBG() {
   const hero = PLAYABLE[state.player] || PLAYABLE.reimu;
+  const inBossSpell = Boolean(boss && boss.phase > 0);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#190a21"); g.addColorStop(0.5, "#090712"); g.addColorStop(1, "#020208");
+  if (inBossSpell) {
+    g.addColorStop(0, "#240610"); g.addColorStop(0.52, "#12040a"); g.addColorStop(1, "#050206");
+  } else {
+    g.addColorStop(0, "#190a21"); g.addColorStop(0.5, "#090712"); g.addColorStop(1, "#020208");
+  }
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  drawMagicCircle(350, 240, 210, state.frame * 0.0025, hero.color, 0.065);
+
+  // 红魔乡 Extra 芙兰朵露官方符卡背景
+  if (inBossSpell && isImgReady(SPRITES.flandreSpellBg)) {
+    const pulse = 1 + Math.sin(state.frame * 0.025) * 0.045;
+    const size = 560 * pulse;
+    ctx.save();
+    ctx.globalAlpha = 0.28 + Math.sin(state.frame * 0.03) * 0.06;
+    ctx.translate(W / 2, 340 + Math.sin(state.frame * 0.015) * 18);
+    ctx.drawImage(SPRITES.flandreSpellBg, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+
+  drawMagicCircle(350, 240, 210, state.frame * 0.0025, inBossSpell ? "#ff4d79" : hero.color, inBossSpell ? 0.1 : 0.065);
   ctx.fillStyle = "#fff";
   for (let i = 0; i < 70; i++) {
     const x = (i * 97) % W, y = (i * 149 + state.frame * 0.14) % H;
@@ -1534,7 +1661,7 @@ function drawBG() {
     const px = (i * 137 + Math.sin(state.frame * 0.015 + i) * 28 + W) % W;
     const py = (i * 113 + state.frame * (0.55 + (i % 4) * 0.15)) % H;
     ctx.save(); ctx.translate(px, py); ctx.rotate(state.frame * 0.02 + i);
-    ctx.globalAlpha = 0.22; ctx.fillStyle = i % 3 === 0 ? "#ffe29a" : hero.color;
+    ctx.globalAlpha = 0.24; ctx.fillStyle = i % 3 === 0 ? "#ffe29a" : (inBossSpell ? "#ff5b7f" : hero.color);
     ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 2.1, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -1552,7 +1679,7 @@ function drawPlayer() {
   const hero = PLAYABLE[state.player] || PLAYABLE.reimu;
   const focus = isFocusActive();
 
-  // 阴阳玉僚机（1~4 枚动态渲染）
+  // 僚机（1~4 枚动态渲染：灵梦阴阳玉 / 魔理沙八卦炉绿环 / 琪露诺冰晶 / 幽幽子幽蝶）
   const orbs = getOptionPositions();
   for (let i = 0; i < orbs.length; i++) {
     const o = orbs[i];
@@ -1563,6 +1690,9 @@ function drawPlayer() {
     if (cleanSheet && hero.id === "reimu") {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(cleanSheet, 80, 144, 16, 16, -9, -9, 18, 18);
+    } else if (hero.id === "marisa" && isImgReady(SPRITES.marisa)) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(SPRITES.marisa, 0, 96, 32, 32, -11, -11, 22, 22);
     } else {
       ctx.shadowBlur = 10;
       ctx.shadowColor = hero.orbColor;
@@ -1592,18 +1722,47 @@ function drawPlayer() {
     ctx.beginPath(); ctx.arc(p.x, p.y + 4, 22, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    if (cleanSheet) {
-      const row = playerSpriteRow();
-      const frame = Math.floor(state.frame * (focus ? 0.13 : 0.2)) % 8;
-      ctx.save();
-      ctx.globalAlpha = 0.96;
-      ctx.imageSmoothingEnabled = false;
+    const row = playerSpriteRow();
+    const animRate = focus ? 0.13 : 0.2;
+    ctx.save();
+    ctx.globalAlpha = 0.98;
+    ctx.imageSmoothingEnabled = false;
+
+    if (hero.id === "marisa" && isImgReady(SPRITES.marisa)) {
+      ctx.translate(p.x, p.y);
+      if (row === 2) ctx.scale(-1, 1);
+      if (row === 0) {
+        const f = Math.floor(state.frame * animRate) % 4;
+        ctx.drawImage(SPRITES.marisa, f * 32, 0, 32, 48, -24, -36, 48, 72);
+      } else {
+        const f = Math.floor(state.frame * animRate) % 8;
+        ctx.drawImage(SPRITES.marisa, f * 32, 48, 32, 48, -24, -36, 48, 72);
+      }
+    } else if (hero.id === "cirno" && isImgReady(SPRITES.cirno)) {
+      ctx.translate(p.x, p.y);
+      if (row === 2) ctx.scale(-1, 1);
+      if (row === 0) {
+        const idleX = [80, 128, 176][Math.floor(state.frame * 0.14) % 3];
+        ctx.drawImage(SPRITES.cirno, idleX, 0, 48, 64, -27, -36, 54, 72);
+      } else {
+        const f = Math.floor(state.frame * 0.16) % 2;
+        const [sx, sw] = f === 0 ? [0, 36] : [38, 42];
+        ctx.drawImage(SPRITES.cirno, sx, 0, sw, 64, -sw * 0.62, -36, sw * 1.24, 72);
+      }
+    } else if (hero.id === "yuyuko" && isImgReady(SPRITES.yuyuko)) {
+      ctx.translate(p.x, p.y);
+      if (row === 2) ctx.scale(-1, 1);
+      const f = Math.floor(state.frame * 0.14) % 3;
+      const sy = row === 0 ? 0 : 80;
+      ctx.drawImage(SPRITES.yuyuko, f * 48, sy, 48, 80, -24, -40, 48, 80);
+    } else if (cleanSheet) {
+      const frame = Math.floor(state.frame * animRate) % 8;
       ctx.drawImage(cleanSheet, frame * 32, row * 48, 32, 48, p.x - 24, p.y - 36, 48, 72);
-      ctx.restore();
     } else {
       ctx.fillStyle = hero.color;
       ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
     }
+    ctx.restore();
   }
 
   if (focus || pointer.active) {
@@ -1627,6 +1786,30 @@ function drawBombCircle() {
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(p.x, p.y, 380, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+
+  // 幽幽子 Bomb 展开官方返魂蝶巨扇！
+  if (hero.id === "yuyuko" && isImgReady(SPRITES.yuyukoFan)) {
+    const scale = 0.55 + Math.min(0.65, bombVisual * 0.022);
+    const fw = 512 * scale;
+    const fh = 256 * scale;
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.86;
+    ctx.drawImage(SPRITES.yuyukoFan, 0, 0, 512, 256, p.x - fw / 2, p.y - fh * 0.72, fw, fh);
+    ctx.restore();
+    return;
+  }
+
+  if (isImgReady(SPRITES.effects) && hero.id !== "reimu") {
+    const size = 200 + bombVisual * 5.2;
+    const col = hero.id === "cirno" ? 1 : hero.id === "marisa" ? 3 : 0;
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.82;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(bombVisual * 0.045);
+    ctx.drawImage(SPRITES.effects, col * 64, 0, 64, 64, -size / 2, -size / 2, size, size);
+    ctx.restore();
+    return;
+  }
 
   if (!cleanSheet) return;
   const frame = Math.min(3, Math.floor(bombVisual / 12));
@@ -1690,6 +1873,13 @@ function drawShot(s) {
 
 function drawItem(it) {
   const isP = it.kind === "power";
+  if (isImgReady(SPRITES.etama)) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(SPRITES.etama, isP ? 0 : 16, 0, 16, 16, it.x - 11, it.y - 11, 22, 22);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(it.x, it.y);
   ctx.fillStyle = isP ? "#ff4d6d" : "#4ea8ff";
@@ -1705,8 +1895,38 @@ function drawItem(it) {
   ctx.restore();
 }
 
+const ETAMA_SMALL_COL = { pink: 4, red: 2, blue: 6, purple: 3, gold: 13, ice: 8 };
+const ETAMA_BIG_COL = { pink: 2, red: 1, blue: 3, purple: 3, gold: 6, ice: 4 };
+
 function drawBullet(b) {
   const shape = b.shape || "orb";
+  if (isImgReady(SPRITES.etama) && shape !== "star") {
+    if (shape === "rice") {
+      const col = ETAMA_SMALL_COL[b.color] ?? 4;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate((b.frozen ? 0.6 : Math.atan2(b.vy, b.vx)) + Math.PI / 2);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(SPRITES.etama, col * 16, 64, 16, 16, -10, -10, 20, 20);
+      ctx.restore();
+      return;
+    }
+    if (shape === "big") {
+      const col = ETAMA_BIG_COL[b.color] ?? 1;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(SPRITES.etama, col * 32, 128, 32, 32, b.x - 22, b.y - 22, 44, 44);
+      ctx.restore();
+      return;
+    }
+    const col = ETAMA_SMALL_COL[b.color] ?? 4;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(SPRITES.etama, col * 16, 48, 16, 16, b.x - 10, b.y - 10, 20, 20);
+    ctx.restore();
+    return;
+  }
+
   if (shape === "rice") {
     const sp = bulletSprites.rice[b.color] || bulletSprites.rice.pink;
     ctx.save();
@@ -1731,40 +1951,98 @@ function drawBullet(b) {
 }
 
 function drawEnemy(e) {
-  const flap = Math.sin(e.t * 0.25) * 0.28;
   ctx.save();
   ctx.translate(e.x, e.y);
-  ctx.fillStyle = e.type === "big" ? "rgba(255,226,154,0.45)" : "rgba(141,234,255,0.38)";
-  ctx.beginPath(); ctx.ellipse(-e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, -0.35 + flap, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, 0.35 - flap, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = e.type === "big" ? "#ffdf9a" : "#ff8fbd";
-  ctx.beginPath(); ctx.arc(0, 0, e.r * 0.72, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath(); ctx.arc(0, 0, e.r * 0.34, 0, Math.PI * 2); ctx.fill();
+
+  if (e.type === "spin" && isImgReady(SPRITES.flandre)) {
+    // 红魔馆血红蝙蝠
+    const f = Math.floor(e.t * 0.22) % 4;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(SPRITES.flandre, f * 64, 224, 64, 32, -32, -16, 64, 32);
+  } else if (isImgReady(SPRITES.fairies)) {
+    ctx.imageSmoothingEnabled = false;
+    if (e.vx > 0.35) ctx.scale(-1, 1);
+    if (e.type === "big") {
+      // 大妖精 / 暗黑女仆妖精
+      const f = Math.floor(e.t * 0.14) % 8;
+      ctx.drawImage(SPRITES.fairies, f * 32, 208, 32, 48, -22, -33, 44, 66);
+    } else {
+      const moving = Math.abs(e.vx) > 0.4;
+      const f = (moving ? 4 : 0) + (Math.floor(e.t * 0.18) % 4);
+      const sy = e.type === "v" ? 32 : 0; // 粉色妖精 / 蓝色妖精
+      ctx.drawImage(SPRITES.fairies, f * 32, sy, 32, 32, -20, -20, 40, 40);
+    }
+  } else {
+    const flap = Math.sin(e.t * 0.25) * 0.28;
+    ctx.fillStyle = e.type === "big" ? "rgba(255,226,154,0.45)" : "rgba(141,234,255,0.38)";
+    ctx.beginPath(); ctx.ellipse(-e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, -0.35 + flap, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, 0.35 - flap, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = e.type === "big" ? "#ffdf9a" : "#ff8fbd";
+    ctx.beginPath(); ctx.arc(0, 0, e.r * 0.72, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(0, 0, e.r * 0.34, 0, Math.PI * 2); ctx.fill();
+  }
+
   if (e.type === "big" && e.max) {
+    ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+    ctx.translate(e.x, e.y);
     ctx.strokeStyle = "#ff5b94"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, 0, e.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, e.hp / e.max)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, e.r + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, e.hp / e.max)); ctx.stroke();
   }
   ctx.restore();
 }
 
 function drawBoss() {
   if (!boss) return;
-  drawMagicCircle(boss.x, boss.y, 76, -state.frame * 0.012, "#ff6fae", 0.42);
-  drawMagicCircle(boss.x, boss.y, 52, state.frame * 0.018, "#ffe29a", 0.36);
+
+  // 官方红魔气场环 + 双层魔法阵
+  if (isImgReady(SPRITES.effects)) {
+    const aura = 136 + Math.sin(state.frame * 0.08) * 14;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.translate(boss.x, boss.y);
+    ctx.rotate(state.frame * 0.02);
+    ctx.drawImage(SPRITES.effects, 0, 0, 64, 64, -aura / 2, -aura / 2, aura, aura);
+    ctx.restore();
+  }
+  drawMagicCircle(boss.x, boss.y, 78, -state.frame * 0.014, "#ff5b8a", 0.5);
+  drawMagicCircle(boss.x, boss.y, 54, state.frame * 0.02, "#ffe29a", 0.42);
+
+  // 三符「Four of a Kind」期间渲染 3 具环绕的绯红分身残影
+  if (boss.phase === 3 && isImgReady(SPRITES.flandre)) {
+    for (let i = 0; i < 3; i++) {
+      const a = state.frame * 0.024 + (i * Math.PI * 2) / 3;
+      const cx = boss.x + Math.cos(a) * 92;
+      const cy = boss.y + Math.sin(a) * 34;
+      ctx.save();
+      ctx.globalAlpha = 0.48;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(SPRITES.flandre, 128, 80, 64, 80, cx - 34, cy - 42, 68, 85);
+      ctx.restore();
+    }
+  }
+
+  // 芙兰朵露本体精灵图（七彩结晶翼动态扇动）
   ctx.save();
-  ctx.translate(boss.x, boss.y);
-  if (bossPortrait.complete && bossPortrait.naturalWidth) {
+  ctx.translate(boss.x, boss.y + Math.sin(state.frame * 0.07) * 4);
+  if (isImgReady(SPRITES.flandre)) {
+    ctx.imageSmoothingEnabled = false;
+    const moving = Math.abs(boss.vx || 0) > 0.65;
+    if (moving) {
+      if (boss.vx > 0) ctx.scale(-1, 1);
+      const f = Math.floor(state.frame * 0.14) % 2;
+      ctx.drawImage(SPRITES.flandre, f * 64, 80, 64, 80, -38, -48, 76, 95);
+    } else {
+      const f = Math.floor(state.frame * 0.16) % 4;
+      ctx.drawImage(SPRITES.flandre, f * 64, 0, 64, 80, -38, -48, 76, 95);
+    }
+  } else if (isImgReady(bossPortrait)) {
     ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.clip();
     ctx.drawImage(bossPortrait, -26, -26, 52, 52);
   } else {
     ctx.fillStyle = "#ff8fbd";
     ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.restore();
-  ctx.save();
-  ctx.strokeStyle = "#ff9fc8"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(boss.x, boss.y, 27, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }
 

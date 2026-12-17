@@ -160,18 +160,19 @@
       </div>
       <div class="panel">
         <h2>AUDIO</h2>
-        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center"><span data-icon="volume-on" aria-hidden="true"></span><span>音效：开启</span></button>
+        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center"><span data-icon="volume-on" aria-hidden="true"></span><span>音频：开启</span></button>
         <div class="vol-row">
-          <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="75" aria-label="音效音量">
+          <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="75" aria-label="音频音量">
           <span id="volText">75%</span>
         </div>
+        <div id="bgmNowPlaying" style="margin-top:8px;font-size:11px;color:#b8acc9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="当前背景音乐">♪ 待机中</div>
       </div>
     </aside>
   </div>
 </div>
 
-<script src="./src/icons.js?v=20261215-v1"></script>
+<script src="./src/icons.js?v=20261215-v2"></script>
 <script src="./src/gensokyo.js?v=20261209-v2"></script>
-<script src="./src/game.js?v=20261209-v2"></script>
+<script src="./src/game.js?v=20261215-v3"></script>
 </body>
 </html>
