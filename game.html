@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
-<title>幻想乡 · 弹幕演舞</title>
-<meta name="description" content="幻想乡 · 弹幕演舞 — 单文件 60fps 东方风格弹幕射击小游戏，支持四自机切换、阴阳玉僚机、决死结界与红魔馆符卡战。">
+<title>幻想乡 · 红魔馆弹幕演舞</title>
+<meta name="description" content="幻想乡 · 红魔馆弹幕演舞 — 60fps 东方风弹幕射击游戏：红魔乡/妖妖梦官方自机精灵与立绘 Cut-in、透视红魔馆回廊、芙兰朵露四张经典符卡与官方 OGG BGM。">
 <link rel="icon" href="./img/reimu-avatar.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/gensokyo.css?v=20261209-v2">
-<link rel="stylesheet" href="./src/game.css?v=20261209-v2">
+<link rel="stylesheet" href="./src/game.css?v=20261217-v1">
 </head>
 <body>
 <div id="app">
@@ -19,6 +19,8 @@
     <div id="stageWrap">
       <div id="stageBox">
         <canvas id="cv" width="700" height="900"></canvas>
+
+        <!-- 顶部核心状态 HUD -->
         <div id="hud">
           <div class="hudCol">
             <span class="label">SCORE</span><span id="score" class="value">00000000</span>
@@ -31,16 +33,25 @@
             <span class="cyan" id="graze">GRAZE 000</span>
           </div>
         </div>
+
+        <!-- Boss 符卡顶部条（左侧残符星标 + 符卡名 + 倒计时与收卡奖励） -->
         <div id="bossHud">
-          <div id="bossName"></div>
+          <div class="bossHudTop">
+            <span id="bossSpStars" class="boss-sp-stars"></span>
+            <span id="bossName"></span>
+            <span id="spellTimer" class="spell-timer-num"></span>
+          </div>
           <div id="bossBar"><i></i></div>
-          <div id="spellMeta"><span id="spellTimer"></span><span id="spellBonusTag"></span></div>
+          <div id="spellMeta"><span id="spellBonusTag"></span></div>
         </div>
+
         <div id="bossMarker">▲ ENEMY</div>
+
+        <!-- 移动端虚拟按键 -->
         <div id="mobileHud">
           <div class="m-left">
             <button id="mobilePause" class="m-btn" type="button">PAUSE</button>
-            <button id="mobileMute" class="m-btn" type="button" aria-label="切换音效"><span data-icon="volume-on" aria-hidden="true"></span></button>
+            <button id="mobileMute" class="m-btn" type="button" aria-label="切换音频"><span data-icon="volume-on" aria-hidden="true"></span></button>
           </div>
           <div class="m-right">
             <button id="mobileFocus" class="m-btn m-focus" type="button">SLOW</button>
@@ -48,14 +59,26 @@
           </div>
         </div>
 
+        <!-- 开始选人界面（红魔馆剧场风） -->
         <div id="startScreen">
-          <div class="overlayBox jp-card-deco">
-            <div class="overlay-banner">
-              <div class="overlay-emblem"><img id="startEmblemImg" src="./img/reimu-avatar.webp" alt="自机头像"></div>
-              <span class="jp-seal" id="startSeal">博丽</span>
+          <div class="overlayBox jp-card-deco start-card">
+            <div class="start-hero">
+              <div class="start-hero-bg"></div>
+              <img id="startPortraitImg" class="start-portrait" src="./th_res/sprites/reimu_face.png" alt="自机立绘">
+              <div class="start-hero-info">
+                <div class="start-kicker">EXTRA STAGE · SCARLET DEVIL BASEMENT</div>
+                <h2>红魔馆 · 弹幕演舞</h2>
+                <div class="start-hero-meta">
+                  <span class="jp-seal" id="startSeal">博丽</span>
+                  <span id="startHeroTitle" class="start-hero-title">博丽灵梦 · 灵符「梦想封印」</span>
+                </div>
+                <div class="hero-stats" id="heroStats">
+                  <div class="hs-row"><span>机动</span><div class="hs-bar"><i id="statSpd" style="width:72%"></i></div></div>
+                  <div class="hs-row"><span>火力</span><div class="hs-bar"><i id="statPwr" style="width:78%"></i></div></div>
+                  <div class="hs-row"><span>范围</span><div class="hs-bar"><i id="statRng" style="width:85%"></i></div></div>
+                </div>
+              </div>
             </div>
-            <h2>幻想乡 · 弹幕演舞</h2>
-            <p>60fps 固定步长引擎 · 支持四自机切换、阴阳玉僚机开火、决死结界（被弹瞬间按 X 救命）、符卡收卡奖励与触屏拖动。</p>
 
             <div class="jp-divider">❖ SELECT PLAYER ❖</div>
             <div class="char-grid" id="playerSelectGrid" role="group" aria-label="选择出战角色">
@@ -67,31 +90,44 @@
               <button class="charCard" type="button" data-player="marisa">
                 <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
                 <span class="cc-name">魔理沙</span>
-                <span class="cc-tag">贯通魔炮</span>
+                <span class="cc-tag">极限魔炮</span>
               </button>
               <button class="charCard" type="button" data-player="cirno">
                 <img src="./img/cirno-avatar.webp" alt="琪露诺">
                 <span class="cc-name">琪露诺</span>
-                <span class="cc-tag">冰晶广域</span>
+                <span class="cc-tag">完美冻结</span>
               </button>
               <button class="charCard" type="button" data-player="yuyuko">
                 <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
                 <span class="cc-name">幽幽子</span>
-                <span class="cc-tag">幽蝶吸点</span>
+                <span class="cc-tag">返魂蝶扇</span>
               </button>
             </div>
             <div class="char-brief" id="charBrief"></div>
 
-            <div class="jp-divider">❖ SELECT MODE ❖</div>
-            <div class="modes">
-              <button class="modeBtn active" type="button" data-mode="stage">道中 + Boss</button>
-              <button class="modeBtn" type="button" data-mode="free">自由耐久</button>
-              <button class="modeBtn" type="button" data-mode="boss">符卡战</button>
+            <div class="start-options-grid">
+              <div>
+                <div class="jp-divider">❖ DIFFICULTY ❖</div>
+                <div class="modes diff-modes" id="diffSelectGrid">
+                  <button class="diffBtn" type="button" data-diff="easy">EASY</button>
+                  <button class="diffBtn active" type="button" data-diff="normal">NORMAL</button>
+                  <button class="diffBtn" type="button" data-diff="lunatic">LUNATIC</button>
+                </div>
+              </div>
+              <div>
+                <div class="jp-divider">❖ MODE ❖</div>
+                <div class="modes">
+                  <button class="modeBtn active" type="button" data-mode="stage">道中 + Boss</button>
+                  <button class="modeBtn" type="button" data-mode="boss">符卡战</button>
+                  <button class="modeBtn" type="button" data-mode="free">自由耐久</button>
+                </div>
+              </div>
             </div>
-            <div class="btn-actions">
-              <button class="primary" id="startBtn" type="button">开启演舞</button>
+
+            <div class="btn-actions start-cta-row">
+              <button class="primary start-play-btn" id="startBtn" type="button">开启演舞 · GAME START</button>
             </div>
-            <div class="portal-links" style="margin-top:14px;padding-top:11px;border-top:1px solid #ffffff12">
+            <div class="portal-links start-footer-links">
               <a class="portal-chip" href="./index.html"><span data-icon="torii" aria-hidden="true"></span>主站</a>
               <a class="portal-chip" href="./tools.html"><span data-icon="wrench" aria-hidden="true"></span>工具箱</a>
               <a class="portal-chip" href="./Web/intro.html"><span data-icon="terminal" aria-hidden="true"></span>个人终端</a>
@@ -99,18 +135,20 @@
           </div>
         </div>
 
+        <!-- 暂停界面 -->
         <div id="pauseScreen">
           <div class="overlayBox jp-card-deco">
             <h2>PAUSE · 结界暂歇</h2>
-            <p>按 ESC 或点击继续返回战局。被弹瞬间 10 帧内按 X 可发动「决死结界」。</p>
+            <p>按 ESC 或点击继续返回战局。被弹瞬间 10 帧内按 X 可发动「决死结界」免死反击。</p>
             <div class="btn-actions">
               <button class="primary" id="resumeBtn" type="button">继续演舞</button>
-              <button class="ghost-btn" id="pauseMuteBtn" type="button"><span data-icon="volume-on" aria-hidden="true"></span><span>音效：开</span></button>
+              <button class="ghost-btn" id="pauseMuteBtn" type="button"><span data-icon="volume-on" aria-hidden="true"></span><span>音频：开</span></button>
               <button class="ghost-btn" id="pauseMenuBtn" type="button">返回选单</button>
             </div>
           </div>
         </div>
 
+        <!-- 结算界面 -->
         <div id="resultScreen">
           <div class="overlayBox jp-card-deco">
             <h2 id="resultTitle">MISS</h2>
@@ -124,8 +162,16 @@
       </div>
     </div>
 
+    <!-- 右侧东方街机仪表盘 -->
     <aside id="side">
-      <h1>幻想乡 · 演舞</h1><div class="sub">GENSOKYO DANMAKU ENGINE</div>
+      <div class="side-header">
+        <div>
+          <h1>红魔馆 · 演舞</h1>
+          <div class="sub">SCARLET DANMAKU ENGINE</div>
+        </div>
+        <span id="diffBadge" class="diff-badge is-normal">NORMAL</span>
+      </div>
+
       <div class="panel">
         <h2>PORTAL</h2>
         <div class="portal-links">
@@ -134,38 +180,47 @@
           <a class="portal-chip" href="./Web/intro.html"><span data-icon="terminal" aria-hidden="true"></span>个人终端</a>
         </div>
       </div>
+
       <div class="panel">
         <h2>PLAYER</h2>
         <div class="stat"><span>HEROINE</span><b id="heroText">博丽灵梦</b></div>
         <div class="stat"><span>POWER</span><b id="powerText">1.00 / 4.00</b></div>
         <div class="bar" id="powerBar"><i></i></div>
         <div class="stat"><span>OPTIONS</span><b id="orbText">1 枚</b></div>
-        <div class="stat"><span>POSITION</span><b id="posText">350 / 780</b></div>
+        <div class="stat"><span>POINT VALUE</span><b id="ptValText" class="gold">400</b></div>
         <div class="stat"><span>FOCUS</span><b id="focusText">OFF</b></div>
       </div>
+
       <div class="panel">
         <h2>STAGE</h2>
         <div class="stat"><span>MODE</span><b id="modeText">道中 + Boss</b></div>
         <div class="stat"><span>TIME</span><b id="timeText">00:00</b></div>
-        <div class="stat"><span>PHASE</span><b id="phaseText">—</b></div>
-        <div class="stat"><span>CAPTURES</span><b id="captureText">0</b></div>
+        <div class="stat"><span>BOSS SPELL</span><b id="phaseText">—</b></div>
+        <div class="stat"><span>CAPTURES</span><b id="captureText" class="gold">0</b></div>
+        <div class="stat"><span>POSITION</span><b id="posText">350 / 780</b></div>
       </div>
+
       <div class="panel">
         <h2>CONTROL</h2>
         <div class="keys">
-          <div class="key"><b>WASD / 方向</b><br>移动</div><div class="key"><b>SHIFT</b><br>低速 / 判定点</div>
+          <div class="key"><b>WASD / 方向</b><br>高速移动</div><div class="key"><b>SHIFT</b><br>低速 / 判定点</div>
           <div class="key"><b>Z</b><br>射击 + 僚机</div><div class="key"><b>X</b><br>符卡 / 决死</div>
-          <div class="key"><b>ESC</b><br>暂停</div><div class="key"><b>R</b><br>重开</div>
+          <div class="key"><b>ESC</b><br>暂停</div><div class="key"><b>R</b><br>快速重开</div>
         </div>
       </div>
+
       <div class="panel">
-        <h2>AUDIO</h2>
+        <h2>SOUND ROOM</h2>
         <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center"><span data-icon="volume-on" aria-hidden="true"></span><span>音频：开启</span></button>
         <div class="vol-row">
           <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="75" aria-label="音频音量">
           <span id="volText">75%</span>
         </div>
-        <div id="bgmNowPlaying" style="margin-top:8px;font-size:11px;color:#b8acc9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="当前背景音乐">♪ 待机中</div>
+        <div id="bgmNowPlaying" class="bgm-marquee" title="当前背景音乐">♪ 待机中</div>
+        <div class="bgm-switch-row">
+          <button type="button" class="bgm-chip" data-bgm="stage">道中曲</button>
+          <button type="button" class="bgm-chip" data-bgm="boss">U.N.Owen</button>
+        </div>
       </div>
     </aside>
   </div>
@@ -173,6 +228,6 @@
 
 <script src="./src/icons.js?v=20261215-v2"></script>
 <script src="./src/gensokyo.js?v=20261209-v2"></script>
-<script src="./src/game.js?v=20261215-v3"></script>
+<script src="./src/game.js?v=20261217-v1"></script>
 </body>
 </html>
