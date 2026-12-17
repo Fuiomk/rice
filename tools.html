@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./src/gensokyo.css?v=20261215-v1">
-    <link rel="stylesheet" href="./src/tools.css?v=20261215-v2">
+    <link rel="stylesheet" href="./src/tools.css?v=20261217-v3">
 </head>
 <body class="k-surface" data-no-petals="1">
 
@@ -70,104 +70,171 @@
     </div>
 </header>
 
-<main class="wb-shell">
+<main class="wb-shell" id="wbShell">
     <section class="wb-head">
         <div class="wb-head-lead">
             <span class="wb-eyebrow">KAPPA WORKSHOP · 开发者百宝箱</span>
             <h1 class="wb-title">河童工坊</h1>
-            <p class="wb-sub">10 款高频开发小工具，全部在浏览器本地运行，不上传任何数据。</p>
+            <p class="wb-sub">10 款高频开发小工具，全部在浏览器本地运行、自动保存草稿，零数据上传。</p>
         </div>
-        <button type="button" class="wb-cmd-trigger" id="cmdOpenBtn" aria-label="快速切换工具">
-            <span data-icon="search" aria-hidden="true"></span>
-            <span class="wb-cmd-placeholder">搜索工具，如 md5 / 404 / hex…</span>
-            <kbd class="wb-kbd">Ctrl K</kbd>
-        </button>
+        <div class="wb-head-tools">
+            <button type="button" class="wb-cmd-trigger" id="cmdOpenBtn" aria-label="快速切换工具">
+                <span data-icon="search" aria-hidden="true"></span>
+                <span class="wb-cmd-placeholder">搜索工具或状态码，如 md5 / 502 / jwt…</span>
+                <kbd class="wb-kbd">Ctrl K</kbd>
+            </button>
+            <button type="button" class="wb-icon-btn" id="wbWideToggleBtn" title="切换宽屏工作区" aria-label="切换宽屏工作区" aria-pressed="false">
+                <span data-icon="expand" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="wb-icon-btn" id="shortcutsOpenBtn" title="键盘快捷键 (?)" aria-label="查看键盘快捷键">
+                <span data-icon="keyboard" aria-hidden="true"></span>
+            </button>
+        </div>
     </section>
 
     <div class="wb-layout">
         <!-- 左侧工具导轨 -->
         <aside class="wb-rail" aria-label="工具列表">
             <div class="wb-rail-list" id="toolTabList" role="tablist" aria-orientation="vertical">
-                <span class="wb-rail-group">常用</span>
-                <button type="button" class="wb-nav-item is-active" id="tab-json" role="tab" data-tool="json" aria-selected="true" aria-controls="panel-json">
-                    <span class="wb-nav-ic" data-icon="braces" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">JSON 工具</span>
-                        <span class="wb-nav-desc">格式化 · 转 Kotlin / TS</span>
-                    </span>
-                </button>
-                <button type="button" class="wb-nav-item" id="tab-codec" role="tab" data-tool="codec" aria-selected="false" aria-controls="panel-codec">
-                    <span class="wb-nav-ic" data-icon="key" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">编解码 &amp; JWT</span>
-                        <span class="wb-nav-desc">JWT · Base64 · URL · 转义</span>
-                    </span>
-                </button>
-                <button type="button" class="wb-nav-item" id="tab-crypto" role="tab" data-tool="crypto" aria-selected="false" aria-controls="panel-crypto">
-                    <span class="wb-nav-ic" data-icon="hash" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">哈希 MD5 / SHA</span>
-                        <span class="wb-nav-desc">HMAC · 文件校验 · UUID</span>
-                    </span>
-                </button>
-                <button type="button" class="wb-nav-item" id="tab-time" role="tab" data-tool="time" aria-selected="false" aria-controls="panel-time">
-                    <span class="wb-nav-ic" data-icon="clock" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">时间戳 &amp; Cron</span>
-                        <span class="wb-nav-desc">Unix 时间 · Cron 推演</span>
-                    </span>
-                </button>
-                <button type="button" class="wb-nav-item" id="tab-base" role="tab" data-tool="base" aria-selected="false" aria-controls="panel-base">
-                    <span class="wb-nav-ic" data-icon="binary" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">进制转换</span>
-                        <span class="wb-nav-desc">2 / 8 / 10 / 16 · 存储单位</span>
-                    </span>
-                </button>
-                <button type="button" class="wb-nav-item" id="tab-http" role="tab" data-tool="http" aria-selected="false" aria-controls="panel-http">
-                    <span class="wb-nav-ic" data-icon="globe" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">HTTP 状态码</span>
-                        <span class="wb-nav-desc">含义 · 场景 · 排查建议</span>
-                    </span>
-                </button>
+                <span class="wb-rail-group wb-rail-group-pinned" id="railPinnedGroup" hidden>已置顶</span>
+                <div class="wb-rail-pinned-slot" id="railPinnedSlot" hidden></div>
 
-                <span class="wb-rail-group">文本</span>
-                <button type="button" class="wb-nav-item" id="tab-text" role="tab" data-tool="text" aria-selected="false" aria-controls="panel-text">
-                    <span class="wb-nav-ic" data-icon="text" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">文本处理</span>
-                        <span class="wb-nav-desc">字数统计 · 大小写 · 去重</span>
-                    </span>
-                </button>
-                <button type="button" class="wb-nav-item" id="tab-diff" role="tab" data-tool="diff" aria-selected="false" aria-controls="panel-diff">
-                    <span class="wb-nav-ic" data-icon="diff" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">文本对比</span>
-                        <span class="wb-nav-desc">逐行 Diff · 差异高亮</span>
-                    </span>
-                </button>
-                <button type="button" class="wb-nav-item" id="tab-regex" role="tab" data-tool="regex" aria-selected="false" aria-controls="panel-regex">
-                    <span class="wb-nav-ic" data-icon="regex" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">正则测试</span>
-                        <span class="wb-nav-desc">高亮匹配 · 分组 · 替换</span>
-                    </span>
-                </button>
+                <span class="wb-rail-group" data-group-heading="common">常用</span>
+                <div class="wb-nav-row" data-tool-row="json" data-group="common" data-order="0">
+                    <button type="button" class="wb-nav-item is-active" id="tab-json" role="tab" data-tool="json" aria-selected="true" aria-controls="panel-json">
+                        <span class="wb-nav-ic" data-icon="braces" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">JSON 工具</span>
+                            <span class="wb-nav-desc">树形视图 · JSONPath · Kotlin</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="json" aria-label="置顶 JSON 工具" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="wb-nav-row" data-tool-row="codec" data-group="common" data-order="1">
+                    <button type="button" class="wb-nav-item" id="tab-codec" role="tab" data-tool="codec" aria-selected="false" aria-controls="panel-codec">
+                        <span class="wb-nav-ic" data-icon="key" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">编解码 &amp; JWT</span>
+                            <span class="wb-nav-desc">JWT 验签 · Base64 · URL</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="codec" aria-label="置顶编解码与 JWT" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="wb-nav-row" data-tool-row="crypto" data-group="common" data-order="2">
+                    <button type="button" class="wb-nav-item" id="tab-crypto" role="tab" data-tool="crypto" aria-selected="false" aria-controls="panel-crypto">
+                        <span class="wb-nav-ic" data-icon="hash" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">哈希 MD5 / SHA</span>
+                            <span class="wb-nav-desc">HMAC · 校验比对 · UUID</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="crypto" aria-label="置顶哈希工具" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="wb-nav-row" data-tool-row="time" data-group="common" data-order="3">
+                    <button type="button" class="wb-nav-item" id="tab-time" role="tab" data-tool="time" aria-selected="false" aria-controls="panel-time">
+                        <span class="wb-nav-ic" data-icon="clock" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">时间戳 &amp; Cron</span>
+                            <span class="wb-nav-desc">多时区 · Cron 拆解推演</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="time" aria-label="置顶时间戳与 Cron" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="wb-nav-row" data-tool-row="base" data-group="common" data-order="4">
+                    <button type="button" class="wb-nav-item" id="tab-base" role="tab" data-tool="base" aria-selected="false" aria-controls="panel-base">
+                        <span class="wb-nav-ic" data-icon="binary" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">进制转换</span>
+                            <span class="wb-nav-desc">任意进制 · 位翻转 · 容量</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="base" aria-label="置顶进制转换" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="wb-nav-row" data-tool-row="http" data-group="common" data-order="5">
+                    <button type="button" class="wb-nav-item" id="tab-http" role="tab" data-tool="http" aria-selected="false" aria-controls="panel-http">
+                        <span class="wb-nav-ic" data-icon="globe" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">HTTP 状态码</span>
+                            <span class="wb-nav-desc">含义 · 场景 · 排查建议</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="http" aria-label="置顶 HTTP 状态码" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
 
-                <span class="wb-rail-group">设计</span>
-                <button type="button" class="wb-nav-item" id="tab-color" role="tab" data-tool="color" aria-selected="false" aria-controls="panel-color">
-                    <span class="wb-nav-ic" data-icon="palette" aria-hidden="true"></span>
-                    <span class="wb-nav-meta">
-                        <span class="wb-nav-name">颜色 &amp; 配色</span>
-                        <span class="wb-nav-desc">HEX/RGB/HSL · 终端主题</span>
-                    </span>
-                </button>
+                <span class="wb-rail-group" data-group-heading="text">文本</span>
+                <div class="wb-nav-row" data-tool-row="text" data-group="text" data-order="6">
+                    <button type="button" class="wb-nav-item" id="tab-text" role="tab" data-tool="text" aria-selected="false" aria-controls="panel-text">
+                        <span class="wb-nav-ic" data-icon="text" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">文本处理</span>
+                            <span class="wb-nav-desc">统计 · 命名 · SQL / 数组</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="text" aria-label="置顶文本处理" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="wb-nav-row" data-tool-row="diff" data-group="text" data-order="7">
+                    <button type="button" class="wb-nav-item" id="tab-diff" role="tab" data-tool="diff" aria-selected="false" aria-controls="panel-diff">
+                        <span class="wb-nav-ic" data-icon="diff" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">文本对比</span>
+                            <span class="wb-nav-desc">并排 / 统一 · 字符级高亮</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="diff" aria-label="置顶文本对比" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="wb-nav-row" data-tool-row="regex" data-group="text" data-order="8">
+                    <button type="button" class="wb-nav-item" id="tab-regex" role="tab" data-tool="regex" aria-selected="false" aria-controls="panel-regex">
+                        <span class="wb-nav-ic" data-icon="regex" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">正则测试</span>
+                            <span class="wb-nav-desc">高亮匹配 · 分组 · 替换</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="regex" aria-label="置顶正则测试" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
+
+                <span class="wb-rail-group" data-group-heading="design">设计</span>
+                <div class="wb-nav-row" data-tool-row="color" data-group="design" data-order="9">
+                    <button type="button" class="wb-nav-item" id="tab-color" role="tab" data-tool="color" aria-selected="false" aria-controls="panel-color">
+                        <span class="wb-nav-ic" data-icon="palette" aria-hidden="true"></span>
+                        <span class="wb-nav-meta">
+                            <span class="wb-nav-name">颜色 &amp; 配色</span>
+                            <span class="wb-nav-desc">OKLCH / WCAG · 终端主题</span>
+                        </span>
+                    </button>
+                    <button type="button" class="wb-pin-btn" data-pin-tool="color" aria-label="置顶颜色与配色" aria-pressed="false" title="置顶 / 取消置顶">
+                        <span data-icon="star" aria-hidden="true"></span>
+                    </button>
+                </div>
             </div>
 
             <div class="wb-rail-foot">
-                <span>100% 本地运算</span>
-                <span>零数据上传</span>
+                <span class="wb-save-status" id="wbSaveStatus" title="输入内容自动保存在浏览器 localStorage 中">
+                    <i class="wb-save-dot" aria-hidden="true"></i>
+                    <span>草稿自动保存</span>
+                </span>
+                <button type="button" class="wb-rail-reset" id="wbResetDraftsBtn" title="清除所有已保存的输入草稿并恢复默认示例">
+                    <span data-icon="reset" aria-hidden="true"></span>
+                    <span>重置</span>
+                </button>
             </div>
         </aside>
 
@@ -181,12 +248,14 @@
                 <header class="wb-panel-head">
                     <div>
                         <h2 class="wb-panel-title">JSON ⇄ Kotlin <code>data class</code></h2>
-                        <p class="wb-panel-desc">实时校验、格式化与压缩 JSON，一键推导嵌套 Kotlin data class 或 TypeScript 接口。</p>
+                        <p class="wb-panel-desc">语法高亮、可折叠树形检视与 JSONPath 查询，一键推导嵌套 Kotlin data class 或 TypeScript 接口。</p>
                     </div>
                     <div class="wb-actions">
                         <button type="button" class="wb-btn" id="jsonSampleBtn">载入示例</button>
                         <button type="button" class="wb-btn" id="jsonFormatBtn">格式化</button>
                         <button type="button" class="wb-btn" id="jsonMinifyBtn">压缩</button>
+                        <button type="button" class="wb-btn" id="jsonSortKeysBtn" title="递归按字典序重排所有对象的 Key">键名排序</button>
+                        <button type="button" class="wb-btn" id="jsonUnescapeBtn" title="将转义后的 JSON 字符串还原为标准 JSON">反转义</button>
                         <button type="button" class="wb-btn" id="jsonClearBtn">清空</button>
                     </div>
                 </header>
@@ -195,7 +264,8 @@
                     <div class="wb-segmented" id="jsonModeSeg" role="tablist" aria-label="输出目标">
                         <button type="button" class="wb-seg-btn is-active" data-json-mode="kotlin" aria-selected="true">Kotlin data class</button>
                         <button type="button" class="wb-seg-btn" data-json-mode="typescript" aria-selected="false">TypeScript</button>
-                        <button type="button" class="wb-seg-btn" data-json-mode="pretty" aria-selected="false">格式化视图</button>
+                        <button type="button" class="wb-seg-btn" data-json-mode="pretty" aria-selected="false">高亮视图</button>
+                        <button type="button" class="wb-seg-btn" data-json-mode="tree" aria-selected="false">树形视图</button>
                     </div>
 
                     <div class="wb-inline-opts" id="kotlinOpts">
@@ -220,6 +290,19 @@
                             <span>使用 var</span>
                         </label>
                     </div>
+
+                    <div class="wb-inline-opts" id="jsonTreeOpts" hidden>
+                        <button type="button" class="wb-btn wb-btn-xs" id="jsonTreeExpandAllBtn">全部展开</button>
+                        <button type="button" class="wb-btn wb-btn-xs" id="jsonTreeCollapseAllBtn">全部折叠</button>
+                    </div>
+                </div>
+
+                <!-- JSONPath 实时查询条 -->
+                <div class="json-path-bar" id="jsonPathBar">
+                    <span class="json-path-tag">JSONPath</span>
+                    <input type="text" id="jsonPathInput" class="json-path-input" spellcheck="false" placeholder="可选过滤表达式，如 $.spell_cards[*].title、$..power_cost、$.shrine_maiden.tags[0]">
+                    <span class="wb-badge" id="jsonPathBadge" hidden>0 命中</span>
+                    <button type="button" class="wb-btn wb-btn-xs" id="jsonPathClearBtn" hidden>清除</button>
                 </div>
 
                 <div class="wb-split">
@@ -229,6 +312,7 @@
                             <span class="wb-badge" id="jsonStatusBadge">就绪</span>
                         </div>
                         <textarea id="jsonInput" class="wb-editor" spellcheck="false" placeholder="粘贴或输入 JSON 数据…"></textarea>
+                        <div class="json-error-bar" id="jsonErrorBar" hidden></div>
                     </div>
 
                     <div class="wb-pane">
@@ -236,12 +320,13 @@
                             <span class="wb-pane-label" id="jsonOutLabel">OUTPUT · KOTLIN</span>
                             <div class="wb-pane-tools">
                                 <span class="wb-meta-mini" id="jsonStatsMeta">0 keys</span>
-                                <button type="button" class="wb-copy-btn" data-copy-target="jsonOutput">
+                                <button type="button" class="wb-copy-btn" id="jsonCopyBtn">
                                     <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
                                 </button>
                             </div>
                         </div>
                         <pre id="jsonOutput" class="wb-code-out" tabindex="0"></pre>
+                        <div id="jsonTreeOut" class="json-tree-out" hidden></div>
                     </div>
                 </div>
             </article>
@@ -253,7 +338,7 @@
                 <header class="wb-panel-head">
                     <div>
                         <h2 class="wb-panel-title">编解码 &amp; JWT 解析器</h2>
-                        <p class="wb-panel-desc">JWT 令牌拆解与过期校验，以及 Base64、URL Query 与 Unicode / HTML 双向转换。</p>
+                        <p class="wb-panel-desc">JWT 令牌拆解、过期校验与 HS256/384/512 本地验签/签发，以及 Base64、URL Query 与 Unicode / HTML 双向转换。</p>
                     </div>
                     <div class="wb-segmented" id="codecSubSeg" role="tablist" aria-label="编解码模式">
                         <button type="button" class="wb-seg-btn is-active" data-codec="jwt" aria-selected="true">JWT 解析</button>
@@ -302,6 +387,27 @@
                         </div>
                     </div>
 
+                    <!-- JWT HMAC 验签 & 签发 -->
+                    <div class="wb-pane" style="margin-top: 14px;" id="jwtVerifyPane">
+                        <div class="wb-pane-bar">
+                            <span class="wb-pane-label">
+                                <span data-icon="shield" aria-hidden="true" style="margin-right:5px;vertical-align:-2px;"></span>
+                                HMAC 签名校验 &amp; 本地签发 (HS256 / HS384 / HS512)
+                            </span>
+                            <span class="wb-badge" id="jwtSigBadge">等待密钥</span>
+                        </div>
+                        <div class="wb-pad">
+                            <div class="jwt-verify-row">
+                                <input type="text" id="jwtSecretInput" class="wb-input" value="gensokyo-secret-key" spellcheck="false" placeholder="输入用于校验或签发 HMAC 的密钥 Secret…">
+                                <label class="wb-check">
+                                    <input type="checkbox" id="jwtSecretB64">
+                                    <span>密钥为 Base64</span>
+                                </label>
+                                <button type="button" class="wb-btn wb-btn-xs wb-btn-accent" id="jwtResignBtn" title="使用上方密钥重新计算当前 Header + Payload 的 HMAC 签名">用此密钥重新签名</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="wb-claims-grid" id="jwtClaimsGrid"></div>
                 </div>
 
@@ -313,6 +419,7 @@
                             <span>URL Safe（- / _ 且省略 = 填充）</span>
                         </label>
                         <div class="wb-actions">
+                            <span class="wb-meta-mini" id="b64Meta">0 B → 0 chars</span>
                             <button type="button" class="wb-btn wb-btn-xs" id="b64SampleBtn">示例文本</button>
                             <button type="button" class="wb-btn wb-btn-xs" id="b64ClearBtn">清空</button>
                         </div>
@@ -329,7 +436,7 @@
                         </div>
                         <div class="wb-pane">
                             <div class="wb-pane-bar">
-                                <span class="wb-pane-label">BASE64 密文</span>
+                                <span class="wb-pane-label">BASE64 密文（自动兼容 Data URL 前缀）</span>
                                 <div class="wb-pane-tools">
                                     <span class="wb-badge" id="b64Status">双向同步</span>
                                     <button type="button" class="wb-copy-btn" data-copy-target="b64Encoded">
@@ -369,8 +476,11 @@
                     </div>
                     <div class="wb-pane" style="margin-top: 16px;">
                         <div class="wb-pane-bar">
-                            <span class="wb-pane-label">QUERY 参数解析</span>
-                            <span class="wb-meta-mini" id="urlParamCount">0 params</span>
+                            <span class="wb-pane-label">QUERY 参数解析（点击单元格可复制）</span>
+                            <div class="wb-pane-tools">
+                                <span class="wb-meta-mini" id="urlParamCount">0 params</span>
+                                <button type="button" class="wb-btn wb-btn-xs" id="urlCopyJsonBtn">复制为 JSON</button>
+                            </div>
                         </div>
                         <div class="wb-table-wrap" id="urlParamsTable"></div>
                     </div>
@@ -442,6 +552,8 @@
                     <button type="button" class="wb-chip" data-preset="url">HTTP URL</button>
                     <button type="button" class="wb-chip" data-preset="kotlinVal">Kotlin val/var</button>
                     <button type="button" class="wb-chip" data-preset="date">ISO 日期</button>
+                    <button type="button" class="wb-chip" data-preset="semver">SemVer 版本</button>
+                    <button type="button" class="wb-chip" data-preset="phone">中国手机号</button>
                     <button type="button" class="wb-chip" data-preset="cn">中文字符</button>
                 </div>
 
@@ -466,7 +578,10 @@
                     <div class="wb-pane">
                         <div class="wb-pane-bar">
                             <span class="wb-pane-label">匹配与捕获分组</span>
-                            <span class="wb-meta-mini" id="regexMatchSummary">0 matches</span>
+                            <div class="wb-pane-tools">
+                                <span class="wb-meta-mini" id="regexMatchSummary">0 matches</span>
+                                <button type="button" class="wb-btn wb-btn-xs" id="regexExtractBtn" title="按行复制全部匹配项">提取全部</button>
+                            </div>
                         </div>
                         <div class="wb-table-wrap" id="regexMatchesTable"></div>
                     </div>
@@ -493,7 +608,7 @@
                 <header class="wb-panel-head">
                     <div>
                         <h2 class="wb-panel-title">时间戳 &amp; Cron 表达式</h2>
-                        <p class="wb-panel-desc">Unix 秒/毫秒双向互转，并支持 Linux 5 位与 Spring <code>@Scheduled</code> 6 位 Cron 触发推演。</p>
+                        <p class="wb-panel-desc">Unix 秒/毫秒多时区互转，支持 Linux 5 位与 Spring <code>@Scheduled</code> 6 位 Cron 字段拆解与触发推演。</p>
                     </div>
                     <div class="wb-actions">
                         <button type="button" class="wb-btn" id="clockPauseBtn">暂停时钟</button>
@@ -525,6 +640,14 @@
                     <div class="wb-pane-bar">
                         <span class="wb-pane-label">时间戳 / 日期双向解析</span>
                         <div class="wb-pane-tools">
+                            <select id="tsTzSelect" class="wb-select" aria-label="目标显示时区">
+                                <option value="local" selected>本地时区</option>
+                                <option value="UTC">UTC (+00:00)</option>
+                                <option value="Asia/Shanghai">北京 / 上海 (+08:00)</option>
+                                <option value="Asia/Tokyo">东京 (+09:00)</option>
+                                <option value="America/New_York">纽约 (ET)</option>
+                                <option value="America/Los_Angeles">洛杉矶 (PT)</option>
+                            </select>
                             <button type="button" class="wb-btn wb-btn-xs" id="tsNowBtn">填入此刻</button>
                             <button type="button" class="wb-btn wb-btn-xs" id="tsMidnightBtn">今日零点</button>
                         </div>
@@ -548,6 +671,7 @@
                                 <span data-icon="copy" aria-hidden="true"></span><span>复制</span>
                             </button>
                         </div>
+                        <div class="cron-fields-bar" id="cronFieldsBar"></div>
                         <div class="wb-chip-row" id="cronPresets">
                             <span class="wb-chip-label">常用：</span>
                             <button type="button" class="wb-chip" data-cron="0 */5 * * * *">Spring 每 5 分钟</button>
@@ -569,7 +693,7 @@
                 <header class="wb-panel-head">
                     <div>
                         <h2 class="wb-panel-title">哈希摘要 (MD5 / SHA) &amp; 随机凭据</h2>
-                        <p class="wb-panel-desc">支持 MD5、SHA-1/256/384/512 与对应 HMAC 及本地文件校验和，并可生成 UUID / ULID / 安全密码。</p>
+                        <p class="wb-panel-desc">支持 MD5、SHA-1/256/384/512 与 HMAC、拖拽本地文件校验和及期望摘要比对，并生成 UUID / ULID / 安全密码。</p>
                     </div>
                     <div class="wb-actions">
                         <label class="wb-check">
@@ -580,17 +704,21 @@
                 </header>
 
                 <div class="wb-split">
-                    <div class="wb-pane">
+                    <div class="wb-pane" id="hashDropPane">
                         <div class="wb-pane-bar">
                             <span class="wb-pane-label">MD5 / SHA-1 / 256 / 384 / 512 &amp; HMAC</span>
                             <label class="wb-file-btn">
                                 <input type="file" id="hashFileInput" hidden>
-                                <span>校验本地文件</span>
+                                <span>选择或拖入文件</span>
                             </label>
                         </div>
                         <div class="wb-pad wb-stack">
-                            <textarea id="hashInput" class="wb-editor wb-editor-sm" spellcheck="false" placeholder="输入任意文本实时计算 MD5 / SHA 摘要…"></textarea>
+                            <textarea id="hashInput" class="wb-editor wb-editor-sm" spellcheck="false" placeholder="输入任意文本（或直接将本地文件拖入此卡片）实时计算 MD5 / SHA 摘要…"></textarea>
                             <input type="text" id="hmacKeyInput" class="wb-input" spellcheck="false" placeholder="可选：输入 HMAC 密钥（留空则计算普通 MD5 / SHA）">
+                            <div class="hash-compare-row">
+                                <input type="text" id="hashCompareInput" class="wb-input" spellcheck="false" placeholder="可选：粘贴期望哈希值自动比对（不区分大小写）">
+                                <span class="wb-badge" id="hashCompareBadge" hidden>—</span>
+                            </div>
                             <div class="hash-file-banner" id="hashFileBanner" hidden></div>
                             <div class="hash-list" id="hashList"></div>
                         </div>
@@ -648,9 +776,10 @@
                 <header class="wb-panel-head">
                     <div>
                         <h2 class="wb-panel-title">配色 &amp; 终端 Rice 调色板</h2>
-                        <p class="wb-panel-desc">HEX / RGB / HSL / Compose <code>Color()</code> / ANSI TrueColor 互转，附带 WCAG 对比度与终端配色导出。</p>
+                        <p class="wb-panel-desc">HEX / RGB / HSL / OKLCH / Compose <code>Color()</code> / ANSI TrueColor 互转，附带双色自定义 WCAG 对比度与终端配色导出。</p>
                     </div>
                     <div class="wb-actions">
+                        <button type="button" class="wb-btn" id="colorRandomBtn">随机灵感色</button>
                         <button type="button" class="wb-btn" id="colorFromAccentBtn">取当前角色强调色</button>
                     </div>
                 </header>
@@ -671,6 +800,16 @@
                             </div>
 
                             <div class="color-contrast-row" id="colorContrastRow"></div>
+
+                            <div class="color-custom-contrast" id="colorCustomContrast">
+                                <label class="color-custom-bg-pick" title="选择自定义对比背景色">
+                                    <input type="color" id="colorBgPicker" value="#111218">
+                                    <span class="color-custom-bg-dot" id="colorBgDot"></span>
+                                    <span>自定义背景</span>
+                                </label>
+                                <span class="color-custom-sample" id="colorCustomSample">Aa 幻想乡对比预览</span>
+                                <span class="wb-badge" id="colorCustomRatioBadge">—</span>
+                            </div>
 
                             <div class="color-formats" id="colorFormats"></div>
 
@@ -712,7 +851,7 @@
                 <header class="wb-panel-head">
                     <div>
                         <h2 class="wb-panel-title">进制转换 &amp; 存储单位</h2>
-                        <p class="wb-panel-desc">支持任意大整数（BigInt）在 2 / 8 / 10 / 16 及自定义 2–36 进制间实时联动转换，附带补码与存储容量换算。</p>
+                        <p class="wb-panel-desc">支持任意大整数（BigInt）在 2 / 8 / 10 / 16 及自定义 2–36 进制间实时联动转换，附带交互式位翻转器与存储容量换算。</p>
                     </div>
                     <div class="wb-actions">
                         <label class="wb-check">
@@ -744,28 +883,28 @@
                                 <label class="base-label" for="baseDec">十进制 <span class="base-tag">DEC · 10</span></label>
                                 <div class="base-input-wrap">
                                     <input type="text" id="baseDec" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 255 或 -42">
-                                    <button type="button" class="wb-copy-btn" data-copy-target="baseDec">复制</button>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseDec"><span data-icon="copy" aria-hidden="true"></span><span>复制</span></button>
                                 </div>
                             </div>
                             <div class="base-row">
                                 <label class="base-label" for="baseHex">十六进制 <span class="base-tag">HEX · 16</span></label>
                                 <div class="base-input-wrap">
                                     <input type="text" id="baseHex" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 FF 或 0xFF">
-                                    <button type="button" class="wb-copy-btn" data-copy-target="baseHex">复制</button>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseHex"><span data-icon="copy" aria-hidden="true"></span><span>复制</span></button>
                                 </div>
                             </div>
                             <div class="base-row">
                                 <label class="base-label" for="baseBin">二进制 <span class="base-tag">BIN · 2</span></label>
                                 <div class="base-input-wrap">
                                     <input type="text" id="baseBin" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 11111111 或 0b1111_1111">
-                                    <button type="button" class="wb-copy-btn" data-copy-target="baseBin">复制</button>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseBin"><span data-icon="copy" aria-hidden="true"></span><span>复制</span></button>
                                 </div>
                             </div>
                             <div class="base-row">
                                 <label class="base-label" for="baseOct">八进制 <span class="base-tag">OCT · 8</span></label>
                                 <div class="base-input-wrap">
                                     <input type="text" id="baseOct" class="wb-input wb-input-lg" spellcheck="false" placeholder="例如 377 或 0o377">
-                                    <button type="button" class="wb-copy-btn" data-copy-target="baseOct">复制</button>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseOct"><span data-icon="copy" aria-hidden="true"></span><span>复制</span></button>
                                 </div>
                             </div>
                             <div class="base-row base-row-custom">
@@ -778,10 +917,24 @@
                                 </div>
                                 <div class="base-input-wrap">
                                     <input type="text" id="baseCustom" class="wb-input wb-input-lg" spellcheck="false" placeholder="支持 2–36 进制">
-                                    <button type="button" class="wb-copy-btn" data-copy-target="baseCustom">复制</button>
+                                    <button type="button" class="wb-copy-btn" data-copy-target="baseCustom"><span data-icon="copy" aria-hidden="true"></span><span>复制</span></button>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- 交互式 Bit 位翻转器 -->
+                        <div class="base-bits-section" id="baseBitsSection">
+                            <div class="base-bits-head">
+                                <span class="wb-mini-heading" style="margin:0;">交互式位翻转器（点击任意 Bit 切换 0 / 1）</span>
+                                <div class="wb-segmented" id="baseBitWidthSeg" role="tablist" aria-label="位宽">
+                                    <button type="button" class="wb-seg-btn" data-bit-width="8" aria-selected="false">8-bit</button>
+                                    <button type="button" class="wb-seg-btn is-active" data-bit-width="16" aria-selected="true">16-bit</button>
+                                    <button type="button" class="wb-seg-btn" data-bit-width="32" aria-selected="false">32-bit</button>
+                                </div>
+                            </div>
+                            <div class="base-bits-grid" id="baseBitsGrid"></div>
+                        </div>
+
                         <div class="wb-kv-grid" id="baseInfoGrid"></div>
                     </div>
                 </div>
@@ -849,7 +1002,7 @@
                 <header class="wb-panel-head">
                     <div>
                         <h2 class="wb-panel-title">文本处理 &amp; 命名转换</h2>
-                        <p class="wb-panel-desc">实时统计字符、中文、单词、行数与 UTF-8 字节数，一键转换变量命名风格或批量清洗文本行。</p>
+                        <p class="wb-panel-desc">实时统计字符、中文、单词、行数与 UTF-8 字节数，一键转换变量命名风格、清洗文本行或生成 SQL / JSON 数组。</p>
                     </div>
                     <div class="wb-actions">
                         <button type="button" class="wb-btn" id="textSampleBtn">载入示例</button>
@@ -877,6 +1030,7 @@
                         <span class="text-ops-label">行处理 &amp; 清洗</span>
                         <div class="text-ops-btns" id="textLineBtns">
                             <button type="button" class="wb-btn wb-btn-xs" data-text-op="trimLines">去首尾空格</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="collapseWs">合并多余空格</button>
                             <button type="button" class="wb-btn wb-btn-xs" data-text-op="removeEmpty">去除空行</button>
                             <button type="button" class="wb-btn wb-btn-xs" data-text-op="dedupe">行去重</button>
                             <button type="button" class="wb-btn wb-btn-xs" data-text-op="sortAsc">行升序排序</button>
@@ -886,13 +1040,25 @@
                             <button type="button" class="wb-btn wb-btn-xs" data-text-op="toHalf">全角 → 半角</button>
                         </div>
                     </div>
+                    <div class="text-ops-group">
+                        <span class="text-ops-label">开发格式</span>
+                        <div class="text-ops-btns" id="textDevBtns">
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="sqlIn">SQL IN ('a','b')</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="jsonArr">JSON 数组</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="commaJoin">逗号拼接</button>
+                            <button type="button" class="wb-btn wb-btn-xs" data-text-op="addLineNo">添加行号</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="wb-split">
                     <div class="wb-pane">
                         <div class="wb-pane-bar">
                             <span class="wb-pane-label">INPUT · 原文</span>
-                            <span class="wb-meta-mini" id="textInputMeta">0 行</span>
+                            <div class="wb-pane-tools">
+                                <span class="wb-meta-mini" id="textInputMeta">0 行</span>
+                                <button type="button" class="wb-btn wb-btn-xs" id="textUndoBtn" hidden>撤销回填</button>
+                            </div>
                         </div>
                         <textarea id="textInput" class="wb-editor wb-editor-md" spellcheck="false" placeholder="粘贴需要统计或批量处理的文本…"></textarea>
                     </div>
@@ -917,19 +1083,37 @@
             <article class="wb-panel" id="panel-diff" role="tabpanel" aria-labelledby="tab-diff">
                 <header class="wb-panel-head">
                     <div>
-                        <h2 class="wb-panel-title">文本对比 (Line Diff)</h2>
-                        <p class="wb-panel-desc">基于 LCS 逐行计算两段配置、JSON 或代码的增删差异，清晰标出行号与变动统计。</p>
+                        <h2 class="wb-panel-title">文本对比 (Line &amp; Inline Diff)</h2>
+                        <p class="wb-panel-desc">支持统一视图与并排视图、行内字符级精准高亮与仅看差异折叠，清晰标出行号与变动统计。</p>
                     </div>
                     <div class="wb-actions">
-                        <label class="wb-check">
-                            <input type="checkbox" id="diffIgnoreWs">
-                            <span>忽略首尾空白</span>
-                        </label>
                         <button type="button" class="wb-btn" id="diffSwapBtn">左右互换</button>
                         <button type="button" class="wb-btn" id="diffSampleBtn">载入示例</button>
                         <button type="button" class="wb-btn" id="diffClearBtn">清空</button>
                     </div>
                 </header>
+
+                <div class="wb-toolbar">
+                    <div class="wb-segmented" id="diffViewSeg" role="tablist" aria-label="对比视图模式">
+                        <button type="button" class="wb-seg-btn is-active" data-diff-view="split" aria-selected="true">并排视图</button>
+                        <button type="button" class="wb-seg-btn" data-diff-view="unified" aria-selected="false">统一视图</button>
+                    </div>
+
+                    <div class="wb-inline-opts">
+                        <label class="wb-check">
+                            <input type="checkbox" id="diffIgnoreWs">
+                            <span>忽略首尾空白</span>
+                        </label>
+                        <label class="wb-check">
+                            <input type="checkbox" id="diffIgnoreCase">
+                            <span>忽略大小写</span>
+                        </label>
+                        <label class="wb-check">
+                            <input type="checkbox" id="diffOnlyChanges">
+                            <span>仅看差异</span>
+                        </label>
+                    </div>
+                </div>
 
                 <div class="wb-split">
                     <div class="wb-pane">
@@ -950,12 +1134,13 @@
 
                 <div class="wb-pane" style="margin-top: 16px;">
                     <div class="wb-pane-bar">
-                        <span class="wb-pane-label">DIFF 结果</span>
+                        <span class="wb-pane-label" id="diffResultLabel">DIFF 结果 · 并排视图</span>
                         <div class="wb-pane-tools">
                             <span class="diff-stat-add" id="diffAddStat">+0</span>
                             <span class="diff-stat-del" id="diffDelStat">-0</span>
+                            <span class="diff-stat-mod" id="diffModStat">~0</span>
                             <button type="button" class="wb-copy-btn" id="diffCopyBtn">
-                                <span data-icon="copy" aria-hidden="true"></span><span>复制 Diff</span>
+                                <span data-icon="copy" aria-hidden="true"></span><span>复制 Patch</span>
                             </button>
                         </div>
                     </div>
@@ -978,11 +1163,34 @@
     <div class="wb-modal-card">
         <div class="wb-modal-search">
             <span data-icon="search" aria-hidden="true"></span>
-            <input type="text" id="cmdSearchInput" placeholder="搜索工具或关键词（如 md5, 404, 进制, diff, jwt, cron）…" autocomplete="off" spellcheck="false" aria-labelledby="cmdModalTitle">
+            <input type="text" id="cmdSearchInput" placeholder="搜索工具、子功能或 HTTP 状态码（如 502, jwt, base64, diff）…" autocomplete="off" spellcheck="false" aria-labelledby="cmdModalTitle">
             <span id="cmdModalTitle" class="sr-only">快速切换工具</span>
             <kbd class="wb-kbd">ESC</kbd>
         </div>
         <div class="wb-modal-list" id="cmdResultList" role="listbox"></div>
+    </div>
+</div>
+
+<!-- 快捷键说明弹窗 -->
+<div class="wb-modal" id="shortcutsModal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+    <div class="wb-modal-backdrop" id="shortcutsBackdrop"></div>
+    <div class="wb-modal-card wb-shortcuts-card">
+        <div class="wb-modal-head">
+            <div class="wb-modal-title-wrap">
+                <span data-icon="keyboard" aria-hidden="true"></span>
+                <strong id="shortcutsModalTitle">键盘快捷键</strong>
+            </div>
+            <button type="button" class="wb-btn wb-btn-xs" id="shortcutsCloseBtn">关闭 (ESC)</button>
+        </div>
+        <div class="wb-shortcuts-list">
+            <div class="wb-sc-row"><span>打开 / 关闭快速命令搜索</span><span><kbd class="wb-kbd">Ctrl</kbd> + <kbd class="wb-kbd">K</kbd></span></div>
+            <div class="wb-sc-row"><span>快速切换第 1 – 10 个工具</span><span><kbd class="wb-kbd">Alt</kbd> + <kbd class="wb-kbd">1</kbd> … <kbd class="wb-kbd">0</kbd></span></div>
+            <div class="wb-sc-row"><span>复制当前面板主输出</span><span><kbd class="wb-kbd">Ctrl</kbd> + <kbd class="wb-kbd">Shift</kbd> + <kbd class="wb-kbd">C</kbd></span></div>
+            <div class="wb-sc-row"><span>JSON 面板快速格式化</span><span><kbd class="wb-kbd">Ctrl</kbd> + <kbd class="wb-kbd">Shift</kbd> + <kbd class="wb-kbd">F</kbd></span></div>
+            <div class="wb-sc-row"><span>切换宽屏工作区</span><span><kbd class="wb-kbd">Alt</kbd> + <kbd class="wb-kbd">W</kbd></span></div>
+            <div class="wb-sc-row"><span>代码输入框内缩进 / 反缩进</span><span><kbd class="wb-kbd">Tab</kbd> / <kbd class="wb-kbd">Shift+Tab</kbd></span></div>
+            <div class="wb-sc-row"><span>显示此快捷键面板（非输入态）</span><span><kbd class="wb-kbd">?</kbd></span></div>
+        </div>
     </div>
 </div>
 
@@ -993,8 +1201,8 @@
     <img src="./img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
-<script src="./src/icons.js?v=20261215-v2"></script>
+<script src="./src/icons.js?v=20261217-v3"></script>
 <script src="./src/gensokyo.js?v=20261215-v1"></script>
-<script src="./src/tools.js?v=20261215-v2"></script>
+<script src="./src/tools.js?v=20261217-v3"></script>
 </body>
 </html>

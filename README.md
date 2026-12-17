@@ -15,21 +15,21 @@
 
 ## 河童工坊（`tools.html`）
 
-左侧导轨按 **常用 / 文本 / 设计** 分组，支持深浅主题切换与移动端横向滚动：
+左侧导轨按 **已置顶 / 常用 / 文本 / 设计** 分组，支持工具收藏置顶、本地输入草稿自动保存与一键重置、宽屏工作区（`Alt+W`）、`Ctrl+K` 跨工具与 HTTP 状态码直达、`Alt+1..0` / `?` 快捷键及移动端吸顶横向导轨：
 
 - **常用**
-  - **JSON 工具**（`#json`）：实时校验、格式化、压缩，一键生成 Kotlin `data class`（kotlinx / Jackson / 纯 Kotlin）与 TypeScript 接口
-  - **编解码 & JWT**（`#codec`）：JWT 令牌三段拆解与过期校验、Base64（含 URL-Safe）、URL / Query 参数表、Unicode & HTML 实体互转
-  - **哈希 MD5 / SHA**（`#crypto`）：纯 JS RFC 1321 MD5 / HMAC-MD5 与 Web Crypto SHA-1/256/384/512 / HMAC，支持本地文件校验和，以及 UUID v4 / ULID / 高熵密码 / Token 生成
-  - **时间戳 & Cron**（`#time`）：实时系统时钟、Unix 秒/毫秒与日期双向解析、Linux 5 位与 Spring `@Scheduled` 6 位 Cron 触发推演
-  - **进制转换**（`#base`）：基于 `BigInt` 的 2 / 8 / 10 / 16 及自定义 2–36 进制实时联动（自动忽略前缀与下划线，支持负数），附带 32/64-bit 补码 HEX、Kotlin 字面量与 1024/1000 存储容量换算
-  - **HTTP 状态码**（`#http`）：收录 53 条 RFC 9110 标准状态码与 Nginx（499）/ Cloudflare（520/521/522/524）常见非标码，支持关键词检索、分类筛选、排查建议与一键复制 Spring `HttpStatus` 常量
+  - **JSON 工具**（`#json`）：实时校验与错误行列定位、语法高亮、可折叠交互树形视图（一键复制节点 JSONPath / 值）、JSONPath 实时过滤、递归键名排序、反转义，以及一键推导 Kotlin `data class`（kotlinx / Jackson / 纯 Kotlin）与 TypeScript 接口
+  - **编解码 & JWT**（`#codec`）：JWT 令牌三段拆解、语法高亮、过期校验与 Web Crypto `HS256 / HS384 / HS512` 本地验签/重新签发；Base64（URL-Safe、字节比与 Data URL 兼容）；URL / Query 参数点击复制与转 JSON；Unicode & HTML 实体互转
+  - **哈希 MD5 / SHA**（`#crypto`）：纯 JS RFC 1321 MD5 / HMAC-MD5 与 Web Crypto SHA-1/256/384/512 / HMAC，支持本地文件拖拽校验和与期望摘要自动比对，以及 UUID v4 / ULID / 高熵密码 / Token 生成
+  - **时间戳 & Cron**（`#time`）：实时系统时钟、多时区 Unix 秒/毫秒与日期双向解析、Linux 5 位与 Spring `@Scheduled` 6 位 Cron 字段可视化拆解与触发倒计时推演
+  - **进制转换**（`#base`）：基于 `BigInt` 的 2 / 8 / 10 / 16 及自定义 2–36 进制实时联动（自动忽略前缀与下划线，支持负数），附带 8 / 16 / 32-bit 交互式位翻转器、补码 HEX、Kotlin 字面量与 1024/1000 存储容量换算
+  - **HTTP 状态码**（`#http`）：收录 53 条 RFC 9110 标准状态码与 Nginx（499）/ Cloudflare（520/521/522/524）常见非标码，支持关键词高亮检索、分类筛选、排查建议与一键复制状态码 / Spring `HttpStatus` 常量
 - **文本**
-  - **文本处理**（`#text`）：实时统计总字符、不含空白、中文字数、英文词数、行数与 UTF-8 字节；支持大小写、`camelCase` / `PascalCase` / `snake_case` / `kebab-case` / `CONSTANT_CASE`、去空行、行去重、升降序排序、合并一行、全角转半角及回填原文
-  - **文本对比**（`#diff`）：基于 LCS 的逐行 Diff 差异高亮，双栏行号、`+N / -M` 统计、忽略首尾空白、左右互换与统一 Diff 复制
-  - **正则测试**（`#regex`）：实时高亮匹配、捕获分组表、`$1` / `$<name>` 替换预览与常用预设
+  - **文本处理**（`#text`）：实时统计总字符、不含空白、中文字数、英文词数、行数与 UTF-8 字节；支持大小写、`camelCase` / `PascalCase` / `snake_case` / `kebab-case` / `CONSTANT_CASE`、去空行/合并空格、行去重、升降序排序、SQL `IN (...)` / JSON 数组 / 逗号拼接 / 添加行号、全角转半角及支持撤销的回填原文
+  - **文本对比**（`#diff`）：基于 LCS 的**并排视图（Side-by-Side）**与**统一视图**切换，支持行内字符/词元级差异高亮、仅看差异上下文折叠、忽略空白/大小写、左右互换与标准 Unified Patch 复制
+  - **正则测试**（`#regex`）：实时高亮匹配、点击行定位高亮、提取全部匹配、捕获分组表、`$1` / `$<name>` 替换预览与常用预设（含 SemVer / 手机号）
 - **设计**
-  - **颜色 & 配色**（`#color`）：HEX / RGB / HSL / Compose `Color()` / ANSI TrueColor 互转、WCAG 对比度、明度色阶与 Kitty / Alacritty / CSS / Compose 终端配色导出
+  - **颜色 & 配色**（`#color`）：HEX / RGB / HSL / OKLCH / Compose `Color()` / ANSI TrueColor 互转、自定义双色 WCAG 对比度检测、随机灵感色、明度色阶与 Kitty / Alacritty / CSS / Compose 终端配色导出
 
 ---
 

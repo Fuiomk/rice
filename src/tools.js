@@ -6,7 +6,7 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC_MAP[c]);
 
     /* =====================================================================
-       0. 通用 Toast / 剪贴板 / 工具导航 / Ctrl+K 面板
+       0. 通用 Toast / 剪贴板 / 草稿持久化 / 置顶导轨 / Ctrl+K / 快捷键
        ===================================================================== */
     let toastTimer = null;
     function showToast(msg) {
@@ -15,7 +15,7 @@
         el.textContent = msg;
         el.classList.add('is-show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('is-show'), 1800);
+        toastTimer = setTimeout(() => el.classList.remove('is-show'), 1900);
     }
 
     async function copyText(text, triggerBtn = null) {
@@ -37,30 +37,169 @@
             if (triggerBtn) {
                 triggerBtn.classList.add('is-copied');
                 const span = triggerBtn.querySelector('span:last-child');
-                const old = span ? span.textContent : '';
-                if (span) span.textContent = '已复制';
-                setTimeout(() => {
-                    triggerBtn.classList.remove('is-copied');
-                    if (span && old) span.textContent = old;
-                }, 1400);
+                if (span) {
+                    const old = span.textContent;
+                    span.textContent = '已复制';
+                    setTimeout(() => {
+                        triggerBtn.classList.remove('is-copied');
+                        if (old) span.textContent = old;
+                    }, 1400);
+                } else {
+                    const old = triggerBtn.textContent;
+                    triggerBtn.textContent = '已复制';
+                    setTimeout(() => {
+                        triggerBtn.classList.remove('is-copied');
+                        if (old) triggerBtn.textContent = old;
+                    }, 1400);
+                }
             }
         } catch (_) {
             showToast('复制失败，请手动选中复制');
         }
     }
 
+    // 本地草稿自动保存（防抖 + 单字段体积保护）
+    const DRAFT_KEY = 'kappa_drafts_v1';
+    const PINNED_KEY = 'kappa_pinned_tools';
+    const RECENT_KEY = 'kappa_recent_tools';
+    const WIDE_KEY = 'kappa_wide_mode';
+    const LAST_TOOL_KEY = 'kappa_last_tool';
+    const MAX_DRAFT_FIELD_LEN = 120000;
+
+    let draftCache = {};
+    try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') draftCache = parsed;
+        }
+    } catch (_) {
+        draftCache = {};
+    }
+
+    let draftSaveTimer = null;
+    let savePulseTimer = null;
+    function getDraft(key, fallback) {
+        return Object.prototype.hasOwnProperty.call(draftCache, key) ? draftCache[key] : fallback;
+    }
+    function setDraft(key, value) {
+        if (typeof value === 'string' && value.length > MAX_DRAFT_FIELD_LEN) return;
+        draftCache[key] = value;
+        const statusEl = $('wbSaveStatus');
+        if (statusEl) {
+            statusEl.classList.add('is-saving');
+            clearTimeout(savePulseTimer);
+            savePulseTimer = setTimeout(() => statusEl.classList.remove('is-saving'), 450);
+        }
+        clearTimeout(draftSaveTimer);
+        draftSaveTimer = setTimeout(() => {
+            try {
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(draftCache));
+            } catch (_) {}
+        }, 280);
+    }
+
+    function readJsonList(key) {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
     const TOOLS_META = [
-        { id: 'json', name: 'JSON 工具', desc: '格式化、校验、生成 Kotlin data class & TS 接口', icon: 'braces', keywords: 'json kotlin data class serializable jackson typescript format minify 格式化 压缩' },
-        { id: 'codec', name: '编解码 & JWT', desc: 'JWT 令牌解析、Base64、URL Query、Unicode / HTML', icon: 'key', keywords: 'jwt token base64 url query encode decode unicode html 编码 解码 转义' },
-        { id: 'crypto', name: '哈希 MD5 / SHA', desc: 'MD5、SHA-1/256/384/512、HMAC、文件校验、UUID/密码', icon: 'hash', keywords: 'md5 hash sha1 sha256 sha512 hmac uuid ulid password token random crypto 哈希 摘要 校验' },
-        { id: 'time', name: '时间戳 & Cron', desc: 'Unix 秒/毫秒互转、Spring 6位 / Linux 5位 Cron 推演', icon: 'clock', keywords: 'time timestamp unix cron spring scheduled date iso 时间戳 日期 定时任务' },
-        { id: 'base', name: '进制转换', desc: '2/8/10/16 与自定义进制互转、补码、存储单位换算', icon: 'binary', keywords: 'base radix hex bin oct dec binary 进制 转换 二进制 十六进制 八进制 补码 kb mb gb tb 存储' },
+        { id: 'json', name: 'JSON 工具', desc: '高亮、树形视图、JSONPath、生成 Kotlin & TS', icon: 'braces', keywords: 'json kotlin data class serializable jackson typescript format minify tree jsonpath 格式化 压缩 树形 查询' },
+        { id: 'codec', name: '编解码 & JWT', desc: 'JWT 解析与 HS256 验签、Base64、URL Query、Unicode / HTML', icon: 'key', keywords: 'jwt token hs256 verify sign base64 url query encode decode unicode html 编码 解码 转义 验签' },
+        { id: 'crypto', name: '哈希 MD5 / SHA', desc: 'MD5、SHA-1/256/384/512、HMAC、摘要比对、文件校验、UUID', icon: 'hash', keywords: 'md5 hash sha1 sha256 sha512 hmac uuid ulid password token random crypto compare 哈希 摘要 校验 比对' },
+        { id: 'time', name: '时间戳 & Cron', desc: '多时区 Unix 互转、Spring 6位 / Linux 5位 Cron 拆解推演', icon: 'clock', keywords: 'time timestamp unix cron spring scheduled date iso timezone 时间戳 日期 时区 定时任务' },
+        { id: 'base', name: '进制转换', desc: '2/8/10/16 与自定义进制互转、交互式位翻转、存储单位', icon: 'binary', keywords: 'base radix hex bin oct dec binary bit toggle 进制 转换 二进制 十六进制 八进制 补码 位翻转 kb mb gb tb 存储' },
         { id: 'http', name: 'HTTP 状态码', desc: 'RFC 标准与 Nginx/CF 状态码速查、排查建议、HttpStatus', icon: 'globe', keywords: 'http status code 200 301 302 304 400 401 403 404 405 409 413 418 422 429 499 500 502 503 504 状态码 接口 报错' },
-        { id: 'text', name: '文本处理', desc: '字数/字节统计、驼峰/蛇形命名转换、去重排序清洗', icon: 'text', keywords: 'text word count camel snake pascal kebab upper lower dedupe sort 文本 字数 大小写 命名 去重 排序 全角 半角' },
-        { id: 'diff', name: '文本对比', desc: '逐行 LCS Diff 差异高亮、行号对照、忽略空白', icon: 'diff', keywords: 'diff compare 对比 比较 差异 文本比对 patch' },
-        { id: 'regex', name: '正则测试', desc: '实时高亮匹配、捕获分组、替换预览与常用预设', icon: 'regex', keywords: 'regex regexp 正则 匹配 替换 分组 kotlin' },
-        { id: 'color', name: '颜色 & 配色', desc: 'HEX/RGB/HSL/Compose/ANSI、WCAG 对比度、终端主题', icon: 'palette', keywords: 'color hex rgb hsl compose ansi wcag terminal rice kitty alacritty catppuccin tokyo 颜色 配色' },
+        { id: 'text', name: '文本处理', desc: '字数统计、命名转换、去重排序、SQL IN / JSON 数组', icon: 'text', keywords: 'text word count camel snake pascal kebab upper lower dedupe sort sql array 文本 字数 大小写 命名 去重 排序 全角 半角' },
+        { id: 'diff', name: '文本对比', desc: '并排 / 统一 Diff、行内字符级高亮、仅看差异与 Patch 复制', icon: 'diff', keywords: 'diff compare split unified inline 对比 比较 差异 文本比对 并排 patch' },
+        { id: 'regex', name: '正则测试', desc: '实时高亮匹配、捕获分组、提取全部、替换预览与预设', icon: 'regex', keywords: 'regex regexp 正则 匹配 替换 分组 kotlin semver' },
+        { id: 'color', name: '颜色 & 配色', desc: 'HEX/RGB/HSL/OKLCH/Compose、自定义对比度、终端主题', icon: 'palette', keywords: 'color hex rgb hsl oklch compose ansi wcag terminal rice kitty alacritty catppuccin tokyo 颜色 配色 对比度' },
     ];
+
+    const QUICK_ACTIONS = [
+        { id: 'codec:base64', tool: 'codec', sub: 'base64', name: 'Base64 编解码', desc: '跳转到 编解码 → Base64', icon: 'key', keywords: 'base64 urlsafe dataurl' },
+        { id: 'codec:url', tool: 'codec', sub: 'url', name: 'URL / Query 参数解析', desc: '跳转到 编解码 → URL / Query', icon: 'key', keywords: 'url query encodeuricomponent params' },
+        { id: 'codec:unicode', tool: 'codec', sub: 'unicode', name: 'Unicode / HTML 实体转义', desc: '跳转到 编解码 → Unicode / HTML', icon: 'key', keywords: 'unicode html entity 转义' },
+        { id: 'json:tree', tool: 'json', sub: 'tree', name: 'JSON 树形视图 & JSONPath', desc: '跳转到 JSON 工具 → 树形视图', icon: 'tree', keywords: 'json tree jsonpath 树形 折叠' },
+        { id: 'diff:split', tool: 'diff', sub: 'split', name: '并排文本对比 (Side-by-Side)', desc: '跳转到 文本对比 → 并排视图', icon: 'columns', keywords: 'diff split side by side 并排 对比' },
+    ];
+
+    const toolResetters = [];
+    const primaryOutputGetters = {};
+    let jumpToHttpSearch = null;
+    let jumpToSubMode = {};
+
+    let pinnedTools = readJsonList(PINNED_KEY).filter((id) => TOOLS_META.some((t) => t.id === id));
+    let recentTools = readJsonList(RECENT_KEY).filter((id) => TOOLS_META.some((t) => t.id === id));
+
+    function syncPinnedRail() {
+        const list = $('toolTabList');
+        const pinnedGroup = $('railPinnedGroup');
+        const pinnedSlot = $('railPinnedSlot');
+        if (!list || !pinnedGroup || !pinnedSlot) return;
+
+        const pinSet = new Set(pinnedTools);
+        const rows = [...list.querySelectorAll('.wb-nav-row')];
+
+        // 先将所有行按置顶与原始分组归位
+        const unpinnedByGroup = { common: [], text: [], design: [] };
+        rows.forEach((row) => {
+            const id = row.dataset.toolRow;
+            const pinBtn = row.querySelector('.wb-pin-btn');
+            const isPinned = pinSet.has(id);
+            if (pinBtn) {
+                pinBtn.classList.toggle('is-pinned', isPinned);
+                pinBtn.setAttribute('aria-pressed', String(isPinned));
+                pinBtn.title = isPinned ? '取消置顶' : '置顶到顶部';
+            }
+            if (!isPinned) {
+                const g = row.dataset.group || 'common';
+                if (!unpinnedByGroup[g]) unpinnedByGroup[g] = [];
+                unpinnedByGroup[g].push(row);
+            }
+        });
+
+        // 放置置顶行（按用户置顶顺序）
+        pinnedTools.forEach((id) => {
+            const row = rows.find((r) => r.dataset.toolRow === id);
+            if (row) pinnedSlot.appendChild(row);
+        });
+        const hasPinned = pinnedTools.length > 0;
+        pinnedGroup.hidden = !hasPinned;
+        pinnedSlot.hidden = !hasPinned;
+
+        // 放置未置顶行并按 data-order 保持稳定顺序
+        Object.entries(unpinnedByGroup).forEach(([group, groupRows]) => {
+            const heading = list.querySelector(`[data-group-heading="${group}"]`);
+            if (!heading) return;
+            groupRows.sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order));
+            heading.hidden = groupRows.length === 0;
+            let anchor = heading;
+            groupRows.forEach((row) => {
+                anchor.after(row);
+                anchor = row;
+            });
+        });
+    }
+
+    function togglePinTool(toolId) {
+        if (!TOOLS_META.some((t) => t.id === toolId)) return;
+        const idx = pinnedTools.indexOf(toolId);
+        if (idx >= 0) {
+            pinnedTools.splice(idx, 1);
+            showToast('已取消置顶');
+        } else {
+            pinnedTools.push(toolId);
+            showToast('已置顶到侧栏顶部');
+        }
+        try { localStorage.setItem(PINNED_KEY, JSON.stringify(pinnedTools)); } catch (_) {}
+        syncPinnedRail();
+    }
 
     let activeTool = 'json';
     function switchTool(toolId, updateHash = true) {
@@ -71,14 +210,132 @@
             const on = btn.dataset.tool === toolId;
             btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-selected', String(on));
+            if (on && window.innerWidth <= 1020) {
+                btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
         });
         document.querySelectorAll('.wb-panel').forEach((panel) => {
             panel.classList.toggle('is-active', panel.id === `panel-${toolId}`);
         });
 
+        recentTools = [toolId, ...recentTools.filter((x) => x !== toolId)].slice(0, 6);
+        try {
+            localStorage.setItem(RECENT_KEY, JSON.stringify(recentTools));
+            localStorage.setItem(LAST_TOOL_KEY, toolId);
+        } catch (_) {}
+
         if (updateHash && window.history && window.history.replaceState) {
             window.history.replaceState(null, '', `#${toolId}`);
         }
+    }
+
+    function initWorkbenchChrome() {
+        // 宽屏工作区切换
+        const shell = $('wbShell');
+        const wideBtn = $('wbWideToggleBtn');
+        function setWide(on, save = true) {
+            shell?.classList.toggle('is-wide', on);
+            wideBtn?.classList.toggle('is-active', on);
+            wideBtn?.setAttribute('aria-pressed', String(on));
+            if (save) {
+                try { localStorage.setItem(WIDE_KEY, on ? '1' : '0'); } catch (_) {}
+            }
+        }
+        try {
+            if (localStorage.getItem(WIDE_KEY) === '1') setWide(true, false);
+        } catch (_) {}
+        wideBtn?.addEventListener('click', () => {
+            const next = !shell?.classList.contains('is-wide');
+            setWide(next);
+            showToast(next ? '已开启宽屏工作区' : '已切回标准宽度');
+        });
+
+        // 快捷键弹窗
+        const scModal = $('shortcutsModal');
+        function openShortcuts() { if (scModal) scModal.hidden = false; }
+        function closeShortcuts() { if (scModal) scModal.hidden = true; }
+        $('shortcutsOpenBtn')?.addEventListener('click', openShortcuts);
+        $('shortcutsCloseBtn')?.addEventListener('click', closeShortcuts);
+        $('shortcutsBackdrop')?.addEventListener('click', closeShortcuts);
+
+        // 重置本地草稿
+        $('wbResetDraftsBtn')?.addEventListener('click', () => {
+            draftCache = {};
+            try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+            toolResetters.forEach((fn) => { try { fn(); } catch (_) {} });
+            showToast('已清除本地草稿并恢复默认示例');
+        });
+
+        // 编辑器 Tab / Shift+Tab 缩进支持
+        document.addEventListener('keydown', (e) => {
+            const target = e.target;
+            if (e.key === 'Tab' && target && target.classList && target.classList.contains('wb-editor')) {
+                e.preventDefault();
+                const start = target.selectionStart;
+                const end = target.selectionEnd;
+                const val = target.value;
+                if (!e.shiftKey) {
+                    target.value = val.slice(0, start) + '  ' + val.slice(end);
+                    target.selectionStart = target.selectionEnd = start + 2;
+                } else {
+                    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+                    if (val.slice(lineStart, lineStart + 2) === '  ') {
+                        target.value = val.slice(0, lineStart) + val.slice(lineStart + 2);
+                        target.selectionStart = Math.max(lineStart, start - 2);
+                        target.selectionEnd = Math.max(lineStart, end - 2);
+                    }
+                }
+                target.dispatchEvent(new Event('input', { bubbles: true }));
+                return;
+            }
+
+            // 全局快捷键
+            const tag = target ? target.tagName : '';
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable);
+
+            if (e.key === 'Escape' && scModal && !scModal.hidden) {
+                closeShortcuts();
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
+                const getter = primaryOutputGetters[activeTool];
+                if (getter) {
+                    const out = getter();
+                    if (out) {
+                        e.preventDefault();
+                        copyText(out);
+                    }
+                }
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+                if (activeTool === 'json') {
+                    e.preventDefault();
+                    $('jsonFormatBtn')?.click();
+                }
+                return;
+            }
+            if (e.altKey && !e.ctrlKey && !e.metaKey) {
+                if (e.key.toLowerCase() === 'w') {
+                    e.preventDefault();
+                    wideBtn?.click();
+                    return;
+                }
+                if (/^[0-9]$/.test(e.key)) {
+                    const idx = e.key === '0' ? 9 : Number(e.key) - 1;
+                    const ordered = [...document.querySelectorAll('#toolTabList .wb-nav-item')];
+                    if (ordered[idx]) {
+                        e.preventDefault();
+                        switchTool(ordered[idx].dataset.tool);
+                    }
+                    return;
+                }
+            }
+            if (!isTyping && e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                if (scModal?.hidden) openShortcuts(); else closeShortcuts();
+            }
+        });
     }
 
     function initCommandPalette() {
@@ -88,36 +345,86 @@
         if (!modal || !input || !list) return;
 
         let selectedIdx = 0;
-        let filtered = TOOLS_META.slice();
+        let entries = [];
+
+        function buildEntries(q) {
+            const pinSet = new Set(pinnedTools);
+            const recentSet = new Set(recentTools.slice(0, 3));
+            if (!q) {
+                const pinned = TOOLS_META.filter((t) => pinSet.has(t.id)).map((t) => ({ kind: 'tool', id: t.id, name: t.name, desc: t.desc, icon: t.icon, tag: '置顶', kbd: `#${t.id}` }));
+                const rest = TOOLS_META.filter((t) => !pinSet.has(t.id)).map((t) => ({ kind: 'tool', id: t.id, name: t.name, desc: t.desc, icon: t.icon, tag: recentSet.has(t.id) ? '最近' : '', kbd: `#${t.id}` }));
+                return [...pinned, ...rest];
+            }
+
+            const out = [];
+            TOOLS_META.forEach((t) => {
+                if (t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.keywords.includes(q)) {
+                    out.push({ kind: 'tool', id: t.id, name: t.name, desc: t.desc, icon: t.icon, tag: pinSet.has(t.id) ? '置顶' : '', kbd: `#${t.id}` });
+                }
+            });
+            QUICK_ACTIONS.forEach((a) => {
+                if (a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || a.keywords.includes(q)) {
+                    out.push({ kind: 'sub', tool: a.tool, sub: a.sub, name: a.name, desc: a.desc, icon: a.icon, tag: '直达', kbd: `#${a.tool}` });
+                }
+            });
+            // 同步匹配 HTTP 状态码（输入如 502 / 404 / 限流 时直接可跳）
+            if (typeof HTTP_STATUSES !== 'undefined') {
+                const httpHits = HTTP_STATUSES.filter((it) =>
+                    String(it.code).includes(q) ||
+                    it.name.toLowerCase().includes(q) ||
+                    it.zh.toLowerCase().includes(q)
+                ).slice(0, 5);
+                httpHits.forEach((it) => {
+                    out.push({
+                        kind: 'http',
+                        query: String(it.code),
+                        name: `HTTP ${it.code} ${it.name}`,
+                        desc: it.zh,
+                        icon: 'globe',
+                        tag: it.cat,
+                        kbd: '#http',
+                    });
+                });
+            }
+            return out;
+        }
 
         function renderList() {
             const q = input.value.trim().toLowerCase();
-            filtered = !q
-                ? TOOLS_META.slice()
-                : TOOLS_META.filter((t) =>
-                    t.name.toLowerCase().includes(q) ||
-                    t.desc.toLowerCase().includes(q) ||
-                    t.keywords.includes(q)
-                );
-            selectedIdx = Math.min(selectedIdx, Math.max(0, filtered.length - 1));
+            entries = buildEntries(q);
+            selectedIdx = Math.min(selectedIdx, Math.max(0, entries.length - 1));
 
-            if (!filtered.length) {
-                list.innerHTML = `<div class="wb-empty">未找到匹配工具</div>`;
+            if (!entries.length) {
+                list.innerHTML = `<div class="wb-empty">未找到匹配工具或状态码</div>`;
                 return;
             }
             const iconFn = (n) => (window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg(n) : '');
-            list.innerHTML = filtered.map((t, idx) => `
-                <button type="button" class="wb-modal-item${idx === selectedIdx ? ' is-selected' : ''}" data-pick="${t.id}" role="option" aria-selected="${idx === selectedIdx}">
+            list.innerHTML = entries.map((t, idx) => `
+                <button type="button" class="wb-modal-item${idx === selectedIdx ? ' is-selected' : ''}" data-cmd-idx="${idx}" role="option" aria-selected="${idx === selectedIdx}">
                     <span class="wb-modal-item-left">
                         <span class="wb-nav-ic">${iconFn(t.icon)}</span>
                         <span>
-                            <div><strong>${esc(t.name)}</strong></div>
+                            <div><strong>${esc(t.name)}</strong>${t.tag ? `<span class="wb-modal-tag">${esc(t.tag)}</span>` : ''}</div>
                             <div class="wb-modal-item-sub">${esc(t.desc)}</div>
                         </span>
                     </span>
-                    <kbd class="wb-kbd">#${t.id}</kbd>
+                    <kbd class="wb-kbd">${esc(t.kbd)}</kbd>
                 </button>
             `).join('');
+        }
+
+        function executeEntry(entry) {
+            if (!entry) return;
+            if (entry.kind === 'tool') {
+                switchTool(entry.id);
+            } else if (entry.kind === 'sub') {
+                switchTool(entry.tool);
+                if (jumpToSubMode[entry.tool]) jumpToSubMode[entry.tool](entry.sub);
+            } else if (entry.kind === 'http') {
+                switchTool('http');
+                if (jumpToHttpSearch) jumpToHttpSearch(entry.query);
+            }
+            closeModal();
         }
 
         function openModal() {
@@ -136,27 +443,27 @@
         input.addEventListener('input', () => { selectedIdx = 0; renderList(); });
 
         list.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-pick]');
+            const btn = e.target.closest('[data-cmd-idx]');
             if (!btn) return;
-            switchTool(btn.dataset.pick);
-            closeModal();
+            executeEntry(entries[Number(btn.dataset.cmdIdx)]);
         });
 
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { closeModal(); return; }
-            if (!filtered.length) return;
+            if (!entries.length) return;
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                selectedIdx = (selectedIdx + 1) % filtered.length;
+                selectedIdx = (selectedIdx + 1) % entries.length;
                 renderList();
+                list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                selectedIdx = (selectedIdx - 1 + filtered.length) % filtered.length;
+                selectedIdx = (selectedIdx - 1 + entries.length) % entries.length;
                 renderList();
+                list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
             } else if (e.key === 'Enter') {
                 e.preventDefault();
-                switchTool(filtered[selectedIdx].id);
-                closeModal();
+                executeEntry(entries[selectedIdx]);
             }
         });
 
@@ -171,7 +478,63 @@
     }
 
     /* =====================================================================
-       1. JSON ⇄ Kotlin data class & TypeScript
+       0.5 轻量代码语法高亮器（JSON / Kotlin / TypeScript）
+       ===================================================================== */
+    function highlightJson(str) {
+        const rx = /("(?:\\.|[^"\\])*")\s*:|("(?:\\.|[^"\\])*")|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+        let out = '';
+        let last = 0;
+        let m;
+        while ((m = rx.exec(str)) !== null) {
+            if (m.index > last) out += esc(str.slice(last, m.index));
+            if (m[1]) out += `<span class="hl-key">${esc(m[1])}</span>:`;
+            else if (m[2]) out += `<span class="hl-str">${esc(m[2])}</span>`;
+            else if (m[3]) out += `<span class="hl-bool">${esc(m[3])}</span>`;
+            else if (m[4]) out += `<span class="hl-null">${esc(m[4])}</span>`;
+            else if (m[5]) out += `<span class="hl-num">${esc(m[5])}</span>`;
+            last = rx.lastIndex;
+        }
+        if (last < str.length) out += esc(str.slice(last));
+        return out;
+    }
+
+    function highlightKotlin(str) {
+        const rx = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|(@[A-Za-z_]\w*)|\b(import|package|data|class|val|var|typealias|object|null|true|false)\b|\b(String|Int|Long|Double|Float|Boolean|List|Map|Set|Any)\b/g;
+        let out = '';
+        let last = 0;
+        let m;
+        while ((m = rx.exec(str)) !== null) {
+            if (m.index > last) out += esc(str.slice(last, m.index));
+            if (m[1]) out += `<span class="hl-cmt">${esc(m[1])}</span>`;
+            else if (m[2]) out += `<span class="hl-str">${esc(m[2])}</span>`;
+            else if (m[3]) out += `<span class="hl-anno">${esc(m[3])}</span>`;
+            else if (m[4]) out += `<span class="hl-kw">${esc(m[4])}</span>`;
+            else if (m[5]) out += `<span class="hl-type">${esc(m[5])}</span>`;
+            last = rx.lastIndex;
+        }
+        if (last < str.length) out += esc(str.slice(last));
+        return out;
+    }
+
+    function highlightTypeScript(str) {
+        const rx = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|\b(export|interface|type|readonly)\b|\b(string|number|boolean|unknown|null|undefined|any)\b/g;
+        let out = '';
+        let last = 0;
+        let m;
+        while ((m = rx.exec(str)) !== null) {
+            if (m.index > last) out += esc(str.slice(last, m.index));
+            if (m[1]) out += `<span class="hl-cmt">${esc(m[1])}</span>`;
+            else if (m[2]) out += `<span class="hl-str">${esc(m[2])}</span>`;
+            else if (m[3]) out += `<span class="hl-kw">${esc(m[3])}</span>`;
+            else if (m[4]) out += `<span class="hl-type">${esc(m[4])}</span>`;
+            last = rx.lastIndex;
+        }
+        if (last < str.length) out += esc(str.slice(last));
+        return out;
+    }
+
+    /* =====================================================================
+       1. JSON ⇄ Kotlin data class & TypeScript & 树形视图 & JSONPath
        ===================================================================== */
     const KT_KEYWORDS = new Set([
         'as', 'break', 'class', 'continue', 'do', 'else', 'false', 'for', 'fun',
@@ -253,6 +616,18 @@
         });
         const optionalKeys = new Set(Object.keys(merged).filter((k) => counts[k] < arr.length));
         return { merged, optionalKeys };
+    }
+
+    function sortJsonKeysDeep(val) {
+        if (Array.isArray(val)) return val.map(sortJsonKeysDeep);
+        if (val && typeof val === 'object') {
+            const out = {};
+            Object.keys(val).sort((a, b) => a.localeCompare(b)).forEach((k) => {
+                out[k] = sortJsonKeysDeep(val[k]);
+            });
+            return out;
+        }
+        return val;
     }
 
     function generateKotlin(rootVal, opts) {
@@ -437,114 +812,496 @@
         return { keys, maxDepth };
     }
 
+    // 轻量 JSONPath 查询器：支持 $、.key、..key、['key']、[idx]、[-1]、[*]、[start:end]
+    function evaluateJsonPath(root, expr) {
+        let s = String(expr || '').trim();
+        if (!s || s === '$') return [root];
+        if (s.startsWith('$')) s = s.slice(1);
+        else if (!s.startsWith('.') && !s.startsWith('[')) s = '.' + s;
+
+        const tokens = [];
+        let i = 0;
+        while (i < s.length) {
+            if (s.startsWith('..', i)) {
+                i += 2;
+                if (s[i] === '*') { tokens.push({ type: 'deepWild' }); i++; continue; }
+                const m = s.slice(i).match(/^([A-Za-z0-9_$\u4e00-\u9fa5-]+)/);
+                if (!m) throw new Error(`JSONPath 语法错误（位置 ${i}）`);
+                tokens.push({ type: 'deepKey', key: m[1] });
+                i += m[1].length;
+            } else if (s[i] === '.') {
+                i++;
+                if (s[i] === '*') { tokens.push({ type: 'wild' }); i++; continue; }
+                const m = s.slice(i).match(/^([A-Za-z0-9_$\u4e00-\u9fa5-]+)/);
+                if (!m) throw new Error(`JSONPath 语法错误（位置 ${i}）`);
+                tokens.push({ type: 'key', key: m[1] });
+                i += m[1].length;
+            } else if (s[i] === '[') {
+                const end = s.indexOf(']', i);
+                if (end < 0) throw new Error('JSONPath 缺少闭合括号 ]');
+                const inner = s.slice(i + 1, end).trim();
+                if (inner === '*') {
+                    tokens.push({ type: 'wild' });
+                } else if (/^['"].*['"]$/.test(inner)) {
+                    tokens.push({ type: 'key', key: inner.slice(1, -1) });
+                } else if (inner.includes(':')) {
+                    const [a, b] = inner.split(':').map((x) => (x.trim() === '' ? null : parseInt(x.trim(), 10)));
+                    tokens.push({ type: 'slice', start: a, end: b });
+                } else if (/^-?\d+$/.test(inner)) {
+                    tokens.push({ type: 'index', index: parseInt(inner, 10) });
+                } else {
+                    throw new Error(`无法识别的下标 [${inner}]`);
+                }
+                i = end + 1;
+            } else {
+                throw new Error(`意外字符 "${s[i]}"`);
+            }
+        }
+
+        function collectDeep(node, key, acc) {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) {
+                node.forEach((item) => collectDeep(item, key, acc));
+            } else {
+                if (key === null) {
+                    Object.values(node).forEach((v) => acc.push(v));
+                } else if (Object.prototype.hasOwnProperty.call(node, key)) {
+                    acc.push(node[key]);
+                }
+                Object.values(node).forEach((v) => collectDeep(v, key, acc));
+            }
+        }
+
+        let current = [root];
+        tokens.forEach((tk) => {
+            const next = [];
+            current.forEach((node) => {
+                if (tk.type === 'key') {
+                    if (node && typeof node === 'object' && !Array.isArray(node) && Object.prototype.hasOwnProperty.call(node, tk.key)) {
+                        next.push(node[tk.key]);
+                    }
+                } else if (tk.type === 'index') {
+                    if (Array.isArray(node)) {
+                        const idx = tk.index < 0 ? node.length + tk.index : tk.index;
+                        if (idx >= 0 && idx < node.length) next.push(node[idx]);
+                    }
+                } else if (tk.type === 'slice') {
+                    if (Array.isArray(node)) {
+                        const sliced = node.slice(tk.start ?? 0, tk.end ?? node.length);
+                        next.push(...sliced);
+                    }
+                } else if (tk.type === 'wild') {
+                    if (Array.isArray(node)) next.push(...node);
+                    else if (node && typeof node === 'object') next.push(...Object.values(node));
+                } else if (tk.type === 'deepKey') {
+                    collectDeep(node, tk.key, next);
+                } else if (tk.type === 'deepWild') {
+                    collectDeep(node, null, next);
+                }
+            });
+            current = next;
+        });
+        return current;
+    }
+
+    function locateJsonError(raw, errMsg) {
+        const posMatch = errMsg.match(/position\s+(\d+)/i);
+        const lcMatch = errMsg.match(/line\s+(\d+)\s+column\s+(\d+)/i);
+        if (lcMatch) {
+            const line = Number(lcMatch[1]);
+            const col = Number(lcMatch[2]);
+            const snippet = (raw.split(/\r?\n/)[line - 1] || '').trim().slice(0, 80);
+            return `第 ${line} 行，第 ${col} 列：${errMsg}${snippet ? `  →  ${snippet}` : ''}`;
+        }
+        if (posMatch) {
+            const pos = Number(posMatch[1]);
+            const prefix = raw.slice(0, pos);
+            const lines = prefix.split(/\r?\n/);
+            const line = lines.length;
+            const col = lines[lines.length - 1].length + 1;
+            const snippet = (raw.split(/\r?\n/)[line - 1] || '').trim().slice(0, 80);
+            return `第 ${line} 行，第 ${col} 列：${errMsg}${snippet ? `  →  ${snippet}` : ''}`;
+        }
+        return errMsg;
+    }
+
+    function buildJsonTreeHtml(val, maxNodes = 1800) {
+        let count = 0;
+        let truncated = false;
+        const pathStore = [];
+
+        function fmtPrim(v) {
+            if (typeof v === 'string') return `<span class="hl-str">${esc(JSON.stringify(v))}</span>`;
+            if (typeof v === 'number') return `<span class="hl-num">${esc(String(v))}</span>`;
+            if (typeof v === 'boolean') return `<span class="hl-bool">${esc(String(v))}</span>`;
+            return `<span class="hl-null">null</span>`;
+        }
+
+        function formatChildPath(base, key, isArr) {
+            if (isArr) return `${base}[${key}]`;
+            return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`;
+        }
+
+        function walk(node, keyLabel, path, depth) {
+            if (count >= maxNodes) { truncated = true; return ''; }
+            count++;
+            const storeIdx = pathStore.length;
+            pathStore.push({ path, value: node });
+
+            const keyHtml = keyLabel !== null ? `<span class="hl-key">${esc(keyLabel)}</span><span>:</span>` : '';
+            const actionsHtml = `<span class="jt-actions"><button type="button" class="jt-mini-btn" data-jt-path="${storeIdx}">复制路径</button><button type="button" class="jt-mini-btn" data-jt-val="${storeIdx}">复制值</button></span>`;
+
+            if (node !== null && typeof node === 'object') {
+                const isArr = Array.isArray(node);
+                const entries = isArr ? node.map((v, i) => [String(i), v]) : Object.entries(node);
+                const openCh = isArr ? '[' : '{';
+                const closeCh = isArr ? ']' : '}';
+                const meta = isArr ? `${entries.length} items` : `${entries.length} keys`;
+                const collapsed = depth >= 3;
+                const collapsedCls = collapsed ? ' is-collapsed' : '';
+                const childrenHtml = entries.map(([k, v]) =>
+                    walk(v, isArr ? `[${k}]` : `"${k}"`, formatChildPath(path, k, isArr), depth + 1)
+                ).join('');
+                return `
+                    <div class="jt-node${collapsedCls}">
+                        <div class="jt-row">
+                            <button type="button" class="jt-toggle" aria-label="展开或折叠" aria-expanded="${String(!collapsed)}">▾</button>
+                            ${keyHtml}
+                            <span>${openCh}${entries.length ? '' : closeCh}</span>
+                            <span class="jt-meta">${meta}</span>
+                            ${actionsHtml}
+                        </div>
+                        ${entries.length ? `<div class="jt-children">${childrenHtml}<div class="jt-row"><span class="jt-spacer"></span><span>${closeCh}</span></div></div>` : ''}
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="jt-node">
+                    <div class="jt-row">
+                        <span class="jt-spacer"></span>
+                        ${keyHtml}
+                        ${fmtPrim(node)}
+                        ${actionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        const html = walk(val, null, '$', 0) + (truncated ? `<div class="wb-empty">节点数超过 ${maxNodes}，已截断剩余展示（可使用 JSONPath 过滤子集）</div>` : '');
+        return { html, pathStore };
+    }
+
     function initJsonTool() {
         const input = $('jsonInput');
         const output = $('jsonOutput');
+        const treeOut = $('jsonTreeOut');
         const status = $('jsonStatusBadge');
         const statsEl = $('jsonStatsMeta');
         const outLabel = $('jsonOutLabel');
         const ktOpts = $('kotlinOpts');
+        const treeOpts = $('jsonTreeOpts');
+        const pathInput = $('jsonPathInput');
+        const pathBadge = $('jsonPathBadge');
+        const pathClearBtn = $('jsonPathClearBtn');
+        const errorBar = $('jsonErrorBar');
         if (!input || !output) return;
 
-        let mode = 'kotlin';
+        let mode = getDraft('json_mode', 'kotlin');
+        let lastRawOutput = '';
+        let activeTreeStore = [];
+
+        function setMode(nextMode, save = true) {
+            mode = ['kotlin', 'typescript', 'pretty', 'tree'].includes(nextMode) ? nextMode : 'kotlin';
+            document.querySelectorAll('#jsonModeSeg .wb-seg-btn').forEach((b) => {
+                const on = b.dataset.jsonMode === mode;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            if (ktOpts) ktOpts.hidden = mode === 'pretty' || mode === 'tree';
+            if (treeOpts) treeOpts.hidden = mode !== 'tree';
+            if (output) output.hidden = mode === 'tree';
+            if (treeOut) treeOut.hidden = mode !== 'tree';
+            if (save) setDraft('json_mode', mode);
+            run();
+        }
+
+        jumpToSubMode.json = (sub) => setMode(sub);
 
         function run() {
             const raw = input.value.trim();
+            const qPath = (pathInput?.value || '').trim();
+            if (pathClearBtn) pathClearBtn.hidden = !qPath;
+
             if (!raw) {
                 status.textContent = '空输入';
                 status.className = 'wb-badge';
                 statsEl.textContent = '0 keys';
                 output.textContent = '';
+                if (treeOut) treeOut.innerHTML = '<div class="wb-empty">输入有效 JSON 后可交互式折叠浏览</div>';
+                if (errorBar) errorBar.hidden = true;
+                if (pathBadge) pathBadge.hidden = true;
+                lastRawOutput = '';
                 return;
             }
             try {
                 const parsed = JSON.parse(raw);
+                if (errorBar) errorBar.hidden = true;
                 const { keys, maxDepth } = countJsonStats(parsed);
                 const bytes = new TextEncoder().encode(raw).length;
                 status.textContent = 'JSON 有效';
                 status.className = 'wb-badge is-ok';
                 statsEl.textContent = `${keys} keys · 深度 ${maxDepth} · ${bytes} B`;
 
+                let targetData = parsed;
+                if (qPath) {
+                    try {
+                        const hits = evaluateJsonPath(parsed, qPath);
+                        if (pathBadge) {
+                            pathBadge.hidden = false;
+                            pathBadge.textContent = `${hits.length} 命中`;
+                            pathBadge.className = hits.length ? 'wb-badge is-ok' : 'wb-badge is-warn';
+                        }
+                        targetData = hits.length === 1 ? hits[0] : hits;
+                    } catch (pErr) {
+                        if (pathBadge) {
+                            pathBadge.hidden = false;
+                            pathBadge.textContent = '路径无效';
+                            pathBadge.className = 'wb-badge is-err';
+                        }
+                        lastRawOutput = `// JSONPath 错误: ${pErr.message}`;
+                        output.innerHTML = `<span class="hl-cmt">${esc(lastRawOutput)}</span>`;
+                        if (treeOut) treeOut.innerHTML = `<div class="wb-empty" style="color:#fb7185">${esc(pErr.message)}</div>`;
+                        return;
+                    }
+                } else if (pathBadge) {
+                    pathBadge.hidden = true;
+                }
+
                 if (mode === 'kotlin') {
                     outLabel.textContent = 'OUTPUT · KOTLIN';
-                    output.textContent = generateKotlin(parsed, {
+                    lastRawOutput = generateKotlin(targetData, {
                         rootName: $('ktRootName')?.value.trim() || 'GensokyoResponse',
                         annotation: $('ktAnnotation')?.value || 'kotlinx',
                         nullable: Boolean($('ktNullable')?.checked),
                         useVar: Boolean($('ktVar')?.checked),
                     });
+                    output.innerHTML = highlightKotlin(lastRawOutput);
                 } else if (mode === 'typescript') {
                     outLabel.textContent = 'OUTPUT · TYPESCRIPT';
-                    output.textContent = generateTypeScript(parsed, $('ktRootName')?.value.trim() || 'GensokyoResponse');
+                    lastRawOutput = generateTypeScript(targetData, $('ktRootName')?.value.trim() || 'GensokyoResponse');
+                    output.innerHTML = highlightTypeScript(lastRawOutput);
+                } else if (mode === 'pretty') {
+                    outLabel.textContent = qPath ? 'OUTPUT · JSONPath 结果' : 'OUTPUT · PRETTY JSON';
+                    lastRawOutput = JSON.stringify(targetData, null, 2);
+                    output.innerHTML = highlightJson(lastRawOutput);
                 } else {
-                    outLabel.textContent = 'OUTPUT · PRETTY JSON';
-                    output.textContent = JSON.stringify(parsed, null, 2);
+                    outLabel.textContent = qPath ? 'OUTPUT · TREE (已过滤)' : 'OUTPUT · INTERACTIVE TREE';
+                    lastRawOutput = JSON.stringify(targetData, null, 2);
+                    const { html, pathStore } = buildJsonTreeHtml(targetData);
+                    activeTreeStore = pathStore;
+                    if (treeOut) treeOut.innerHTML = html;
                 }
             } catch (err) {
                 status.textContent = '语法错误';
                 status.className = 'wb-badge is-err';
-                output.textContent = `// JSON 解析失败\n${err.message}`;
+                const detail = locateJsonError(raw, err.message);
+                if (errorBar) {
+                    errorBar.hidden = false;
+                    errorBar.textContent = detail;
+                }
+                lastRawOutput = `// JSON 解析失败\n${detail}`;
+                output.innerHTML = `<span class="hl-cmt">${esc(lastRawOutput)}</span>`;
+                if (treeOut) treeOut.innerHTML = `<div class="wb-empty" style="color:#fb7185">${esc(detail)}</div>`;
             }
         }
 
+        primaryOutputGetters.json = () => lastRawOutput;
+
+        $('jsonCopyBtn')?.addEventListener('click', (e) => {
+            copyText(lastRawOutput, e.currentTarget);
+        });
+
         $('jsonModeSeg')?.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-json-mode]');
-            if (!btn) return;
-            mode = btn.dataset.jsonMode;
-            document.querySelectorAll('#jsonModeSeg .wb-seg-btn').forEach((b) => {
-                const on = b === btn;
-                b.classList.toggle('is-active', on);
-                b.setAttribute('aria-selected', String(on));
+            if (btn) setMode(btn.dataset.jsonMode);
+        });
+
+        treeOut?.addEventListener('click', (e) => {
+            const toggle = e.target.closest('.jt-toggle');
+            if (toggle) {
+                const node = toggle.closest('.jt-node');
+                if (node) {
+                    const isCollapsed = node.classList.toggle('is-collapsed');
+                    toggle.setAttribute('aria-expanded', String(!isCollapsed));
+                }
+                return;
+            }
+            const pathBtn = e.target.closest('[data-jt-path]');
+            if (pathBtn) {
+                const entry = activeTreeStore[Number(pathBtn.dataset.jtPath)];
+                if (entry) copyText(entry.path);
+                return;
+            }
+            const valBtn = e.target.closest('[data-jt-val]');
+            if (valBtn) {
+                const entry = activeTreeStore[Number(valBtn.dataset.jtVal)];
+                if (entry) {
+                    const txt = typeof entry.value === 'string' ? entry.value : JSON.stringify(entry.value, null, 2);
+                    copyText(txt);
+                }
+            }
+        });
+
+        $('jsonTreeExpandAllBtn')?.addEventListener('click', () => {
+            treeOut?.querySelectorAll('.jt-node.is-collapsed').forEach((n) => {
+                n.classList.remove('is-collapsed');
+                n.querySelector(':scope > .jt-row > .jt-toggle')?.setAttribute('aria-expanded', 'true');
             });
-            if (ktOpts) ktOpts.style.display = mode === 'pretty' ? 'none' : 'flex';
-            run();
+        });
+        $('jsonTreeCollapseAllBtn')?.addEventListener('click', () => {
+            treeOut?.querySelectorAll('.jt-children .jt-node').forEach((n) => {
+                if (n.querySelector(':scope > .jt-children')) {
+                    n.classList.add('is-collapsed');
+                    n.querySelector(':scope > .jt-row > .jt-toggle')?.setAttribute('aria-expanded', 'false');
+                }
+            });
         });
 
         ['input', 'change'].forEach((ev) => {
-            input.addEventListener(ev, run);
-            $('ktRootName')?.addEventListener(ev, run);
-            $('ktAnnotation')?.addEventListener(ev, run);
-            $('ktNullable')?.addEventListener(ev, run);
-            $('ktVar')?.addEventListener(ev, run);
+            input.addEventListener(ev, () => { setDraft('json_in', input.value); run(); });
+            pathInput?.addEventListener(ev, () => { setDraft('json_path', pathInput.value); run(); });
+            $('ktRootName')?.addEventListener(ev, () => { setDraft('kt_root', $('ktRootName').value); run(); });
+            $('ktAnnotation')?.addEventListener(ev, () => { setDraft('kt_anno', $('ktAnnotation').value); run(); });
+            $('ktNullable')?.addEventListener(ev, () => { setDraft('kt_null', $('ktNullable').checked); run(); });
+            $('ktVar')?.addEventListener(ev, () => { setDraft('kt_var', $('ktVar').checked); run(); });
         });
 
-        $('jsonSampleBtn')?.addEventListener('click', () => { input.value = SAMPLE_JSON; run(); });
+        pathClearBtn?.addEventListener('click', () => {
+            if (pathInput) pathInput.value = '';
+            setDraft('json_path', '');
+            run();
+            pathInput?.focus();
+        });
+
+        $('jsonSampleBtn')?.addEventListener('click', () => { input.value = SAMPLE_JSON; setDraft('json_in', SAMPLE_JSON); run(); });
         $('jsonFormatBtn')?.addEventListener('click', () => {
-            try { input.value = JSON.stringify(JSON.parse(input.value), null, 2); run(); }
-            catch (_) { showToast('当前 JSON 存在语法错误，无法格式化'); }
+            try {
+                input.value = JSON.stringify(JSON.parse(input.value), null, 2);
+                setDraft('json_in', input.value);
+                run();
+                showToast('已格式化 JSON');
+            } catch (_) { showToast('当前 JSON 存在语法错误，无法格式化'); }
         });
         $('jsonMinifyBtn')?.addEventListener('click', () => {
-            try { input.value = JSON.stringify(JSON.parse(input.value)); run(); }
-            catch (_) { showToast('当前 JSON 存在语法错误，无法压缩'); }
+            try {
+                input.value = JSON.stringify(JSON.parse(input.value));
+                setDraft('json_in', input.value);
+                run();
+                showToast('已压缩 JSON');
+            } catch (_) { showToast('当前 JSON 存在语法错误，无法压缩'); }
         });
-        $('jsonClearBtn')?.addEventListener('click', () => { input.value = ''; run(); });
+        $('jsonSortKeysBtn')?.addEventListener('click', () => {
+            try {
+                input.value = JSON.stringify(sortJsonKeysDeep(JSON.parse(input.value)), null, 2);
+                setDraft('json_in', input.value);
+                run();
+                showToast('已递归按字典序排序所有键名');
+            } catch (_) { showToast('当前 JSON 存在语法错误，无法排序'); }
+        });
+        $('jsonUnescapeBtn')?.addEventListener('click', () => {
+            const raw = input.value.trim();
+            if (!raw) return;
+            try {
+                let candidate = raw;
+                if (candidate.startsWith('"') && candidate.endsWith('"')) {
+                    candidate = JSON.parse(candidate);
+                } else {
+                    candidate = candidate.replace(/\\"/g, '"').replace(/\\\\/g, '\\').replace(/\\n/g, '\n');
+                }
+                const parsed = typeof candidate === 'string' ? JSON.parse(candidate) : candidate;
+                input.value = JSON.stringify(parsed, null, 2);
+                setDraft('json_in', input.value);
+                run();
+                showToast('已反转义并格式化 JSON');
+            } catch (_) {
+                showToast('无法将当前内容作为转义 JSON 还原');
+            }
+        });
+        $('jsonClearBtn')?.addEventListener('click', () => { input.value = ''; setDraft('json_in', ''); run(); });
 
-        input.value = SAMPLE_JSON;
-        run();
+        function restoreDefault() {
+            input.value = SAMPLE_JSON;
+            if (pathInput) pathInput.value = '';
+            if ($('ktRootName')) $('ktRootName').value = 'GensokyoResponse';
+            if ($('ktAnnotation')) $('ktAnnotation').value = 'kotlinx';
+            if ($('ktNullable')) $('ktNullable').checked = false;
+            if ($('ktVar')) $('ktVar').checked = false;
+            setMode('kotlin', false);
+        }
+        toolResetters.push(restoreDefault);
+
+        // 从草稿恢复
+        input.value = getDraft('json_in', SAMPLE_JSON);
+        if (pathInput) pathInput.value = getDraft('json_path', '');
+        if ($('ktRootName')) $('ktRootName').value = getDraft('kt_root', 'GensokyoResponse');
+        if ($('ktAnnotation')) $('ktAnnotation').value = getDraft('kt_anno', 'kotlinx');
+        if ($('ktNullable')) $('ktNullable').checked = Boolean(getDraft('kt_null', false));
+        if ($('ktVar')) $('ktVar').checked = Boolean(getDraft('kt_var', false));
+        setMode(mode, false);
     }
 
     /* =====================================================================
-       2. 编解码 & JWT 解析器
+       2. 编解码 & JWT 解析器（含 HS256 / HS384 / HS512 本地验签与签发）
        ===================================================================== */
+    function bytesToBase64Url(bytes) {
+        const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+        let bin = '';
+        for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64ToBytes(b64) {
+        let s = String(b64).trim().replace(/^data:[^;]+;base64,/i, '').replace(/-/g, '+').replace(/_/g, '/');
+        while (s.length % 4) s += '=';
+        const bin = atob(s);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+    }
+
     function utf8ToBase64(str, urlSafe = false) {
         const bytes = new TextEncoder().encode(str);
         let bin = '';
-        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
         let out = btoa(bin);
         if (urlSafe) out = out.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         return out;
     }
 
     function base64ToUtf8(b64) {
-        let s = String(b64).trim().replace(/-/g, '+').replace(/_/g, '/');
-        while (s.length % 4) s += '=';
-        const bin = atob(s);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+        return new TextDecoder('utf-8', { fatal: false }).decode(base64ToBytes(b64));
     }
 
-    function buildSampleJwt() {
+    const JWT_HMAC_MAP = { HS256: 'SHA-256', HS384: 'SHA-384', HS512: 'SHA-512' };
+
+    async function signJwtHmac(signingInput, alg, secretStr, secretIsBase64 = false) {
+        const hashAlg = JWT_HMAC_MAP[String(alg || '').toUpperCase()];
+        if (!hashAlg || !(window.crypto && window.crypto.subtle)) return null;
+        const keyBytes = secretIsBase64 ? base64ToBytes(secretStr) : new TextEncoder().encode(secretStr);
+        if (!keyBytes.length) return null;
+        const key = await crypto.subtle.importKey(
+            'raw',
+            keyBytes,
+            { name: 'HMAC', hash: hashAlg },
+            false,
+            ['sign']
+        );
+        const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signingInput));
+        return bytesToBase64Url(sigBuf);
+    }
+
+    function buildSampleJwtParts() {
         const now = Math.floor(Date.now() / 1000);
         const h = utf8ToBase64(JSON.stringify({ alg: 'HS256', typ: 'JWT' }), true);
         const p = utf8ToBase64(JSON.stringify({
@@ -555,7 +1312,16 @@
             exp: now + 86400 * 7,
             iss: 'gensokyo-auth',
         }), true);
-        return `${h}.${p}.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk`;
+        return { h, p, fallback: `${h}.${p}.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk` };
+    }
+
+    async function buildSignedSampleJwt(secret = 'gensokyo-secret-key') {
+        const { h, p, fallback } = buildSampleJwtParts();
+        try {
+            const sig = await signJwtHmac(`${h}.${p}`, 'HS256', secret, false);
+            if (sig) return `${h}.${p}.${sig}`;
+        } catch (_) {}
+        return fallback;
     }
 
     function formatLocalDateTime(ms) {
@@ -576,19 +1342,25 @@
     }
 
     function initCodecTool() {
-        // 子标签切换
-        $('codecSubSeg')?.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-codec]');
-            if (!btn) return;
-            const target = btn.dataset.codec;
+        let activeSub = getDraft('codec_sub', 'jwt');
+        function setSubTab(target, save = true) {
+            if (!['jwt', 'base64', 'url', 'unicode'].includes(target)) target = 'jwt';
+            activeSub = target;
             document.querySelectorAll('#codecSubSeg .wb-seg-btn').forEach((b) => {
-                const on = b === btn;
+                const on = b.dataset.codec === target;
                 b.classList.toggle('is-active', on);
                 b.setAttribute('aria-selected', String(on));
             });
             document.querySelectorAll('#panel-codec .wb-subpanel').forEach((p) => {
                 p.classList.toggle('is-active', p.id === `codec-${target}`);
             });
+            if (save) setDraft('codec_sub', target);
+        }
+        jumpToSubMode.codec = (sub) => setSubTab(sub);
+
+        $('codecSubSeg')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-codec]');
+            if (btn) setSubTab(btn.dataset.codec);
         });
 
         // 2.1 JWT
@@ -598,6 +1370,47 @@
         const jwtP = $('jwtPayloadOut');
         const jwtExp = $('jwtExpBadge');
         const jwtClaims = $('jwtClaimsGrid');
+        const jwtSecretInput = $('jwtSecretInput');
+        const jwtSecretB64 = $('jwtSecretB64');
+        const jwtSigBadge = $('jwtSigBadge');
+        let jwtVerifySeq = 0;
+
+        async function verifyJwtSignature(parts, alg) {
+            if (!jwtSigBadge) return;
+            const seq = ++jwtVerifySeq;
+            const upperAlg = String(alg || '').toUpperCase();
+            if (!JWT_HMAC_MAP[upperAlg]) {
+                jwtSigBadge.textContent = upperAlg ? `${upperAlg} 暂仅解析` : '未知算法';
+                jwtSigBadge.className = 'wb-badge';
+                return;
+            }
+            const secret = jwtSecretInput?.value || '';
+            if (!secret) {
+                jwtSigBadge.textContent = '输入密钥以验签';
+                jwtSigBadge.className = 'wb-badge';
+                return;
+            }
+            try {
+                const expected = await signJwtHmac(`${parts[0]}.${parts[1]}`, upperAlg, secret, Boolean(jwtSecretB64?.checked));
+                if (seq !== jwtVerifySeq) return;
+                if (!expected) {
+                    jwtSigBadge.textContent = '环境不支持 WebCrypto';
+                    jwtSigBadge.className = 'wb-badge is-warn';
+                    return;
+                }
+                if (expected === parts[2]) {
+                    jwtSigBadge.textContent = `签名有效 (${upperAlg})`;
+                    jwtSigBadge.className = 'wb-badge is-ok';
+                } else {
+                    jwtSigBadge.textContent = `签名不匹配 (${upperAlg})`;
+                    jwtSigBadge.className = 'wb-badge is-err';
+                }
+            } catch (_) {
+                if (seq !== jwtVerifySeq) return;
+                jwtSigBadge.textContent = '密钥格式无效';
+                jwtSigBadge.className = 'wb-badge is-err';
+            }
+        }
 
         function parseJwt() {
             const raw = (jwtInput?.value || '').trim().replace(/^Bearer\s+/i, '');
@@ -608,6 +1421,7 @@
                 jwtExp.textContent = '—';
                 jwtExp.className = 'wb-badge';
                 jwtClaims.innerHTML = '';
+                if (jwtSigBadge) { jwtSigBadge.textContent = '等待 Token'; jwtSigBadge.className = 'wb-badge'; }
                 return;
             }
             const parts = raw.split('.');
@@ -618,6 +1432,7 @@
                 jwtExp.textContent = '格式错误';
                 jwtExp.className = 'wb-badge is-err';
                 jwtClaims.innerHTML = '';
+                if (jwtSigBadge) { jwtSigBadge.textContent = '格式错误'; jwtSigBadge.className = 'wb-badge is-err'; }
                 return;
             }
             jwtVisual.innerHTML = `<span class="jwt-part-h">${esc(parts[0])}</span><span class="jwt-dot">.</span><span class="jwt-part-p">${esc(parts[1])}</span><span class="jwt-dot">.</span><span class="jwt-part-s">${esc(parts[2])}</span>`;
@@ -625,14 +1440,17 @@
             try {
                 const headerObj = JSON.parse(base64ToUtf8(parts[0]));
                 const payloadObj = JSON.parse(base64ToUtf8(parts[1]));
-                jwtH.textContent = JSON.stringify(headerObj, null, 2);
-                jwtP.textContent = JSON.stringify(payloadObj, null, 2);
+                jwtH.innerHTML = highlightJson(JSON.stringify(headerObj, null, 2));
+                jwtP.innerHTML = highlightJson(JSON.stringify(payloadObj, null, 2));
+
+                verifyJwtSignature(parts, headerObj.alg);
 
                 const claims = [];
                 if (headerObj.alg) claims.push(['算法 (alg)', headerObj.alg]);
                 if (payloadObj.sub) claims.push(['主体 (sub)', payloadObj.sub]);
                 if (payloadObj.iss) claims.push(['签发者 (iss)', payloadObj.iss]);
-                if (typeof payloadObj.iat === 'number') claims.push(['签发时间 (iat)', formatLocalDateTime(payloadObj.iat * 1000)]);
+                if (payloadObj.aud) claims.push(['受众 (aud)', Array.isArray(payloadObj.aud) ? payloadObj.aud.join(', ') : String(payloadObj.aud)]);
+                if (typeof payloadObj.iat === 'number') claims.push(['签发时间 (iat)', `${formatLocalDateTime(payloadObj.iat * 1000)} (${formatRelative(payloadObj.iat * 1000)})`]);
                 if (typeof payloadObj.nbf === 'number') claims.push(['生效时间 (nbf)', formatLocalDateTime(payloadObj.nbf * 1000)]);
                 if (typeof payloadObj.exp === 'number') {
                     const expMs = payloadObj.exp * 1000;
@@ -646,10 +1464,10 @@
                 }
 
                 jwtClaims.innerHTML = claims.map(([k, v]) => `
-                    <div class="wb-kv-card">
+                    <button type="button" class="wb-kv-card" data-copy-raw="${esc(v)}" title="点击复制">
                         <span class="wb-kv-k">${esc(k)}</span>
                         <span class="wb-kv-v">${esc(v)}</span>
-                    </div>
+                    </button>
                 `).join('');
             } catch (err) {
                 jwtH.textContent = `// 解码失败: ${err.message}`;
@@ -657,20 +1475,65 @@
                 jwtExp.textContent = '解码失败';
                 jwtExp.className = 'wb-badge is-err';
                 jwtClaims.innerHTML = '';
+                if (jwtSigBadge) { jwtSigBadge.textContent = '解码失败'; jwtSigBadge.className = 'wb-badge is-err'; }
             }
         }
 
-        jwtInput?.addEventListener('input', parseJwt);
-        $('jwtSampleBtn')?.addEventListener('click', () => { jwtInput.value = buildSampleJwt(); parseJwt(); });
-        $('jwtClearBtn')?.addEventListener('click', () => { jwtInput.value = ''; parseJwt(); });
-        if (jwtInput) { jwtInput.value = buildSampleJwt(); parseJwt(); }
+        jwtClaims?.addEventListener('click', (e) => {
+            const card = e.target.closest('[data-copy-raw]');
+            if (card) copyText(card.dataset.copyRaw);
+        });
+
+        jwtInput?.addEventListener('input', () => { setDraft('jwt_in', jwtInput.value); parseJwt(); });
+        jwtSecretInput?.addEventListener('input', () => { setDraft('jwt_secret', jwtSecretInput.value); parseJwt(); });
+        jwtSecretB64?.addEventListener('change', () => { setDraft('jwt_secret_b64', jwtSecretB64.checked); parseJwt(); });
+
+        $('jwtResignBtn')?.addEventListener('click', async () => {
+            const raw = (jwtInput?.value || '').trim().replace(/^Bearer\s+/i, '');
+            const secret = jwtSecretInput?.value || '';
+            if (!secret) { showToast('请先输入 HMAC 密钥'); return; }
+            const parts = raw.split('.');
+            if (parts.length < 2) { showToast('请先输入有效的 JWT（至少包含 Header.Payload）'); return; }
+            try {
+                const headerObj = JSON.parse(base64ToUtf8(parts[0]));
+                const alg = JWT_HMAC_MAP[String(headerObj.alg || '').toUpperCase()] ? String(headerObj.alg).toUpperCase() : 'HS256';
+                if (headerObj.alg !== alg) {
+                    headerObj.alg = alg;
+                    parts[0] = utf8ToBase64(JSON.stringify(headerObj), true);
+                }
+                const sig = await signJwtHmac(`${parts[0]}.${parts[1]}`, alg, secret, Boolean(jwtSecretB64?.checked));
+                if (!sig) { showToast('当前环境不支持 WebCrypto 签名'); return; }
+                jwtInput.value = `${parts[0]}.${parts[1]}.${sig}`;
+                setDraft('jwt_in', jwtInput.value);
+                parseJwt();
+                showToast(`已使用 ${alg} 重新签发 JWT`);
+            } catch (_) {
+                showToast('无法签名：请检查 Header/Payload 及密钥格式');
+            }
+        });
+
+        $('jwtSampleBtn')?.addEventListener('click', async () => {
+            const sec = jwtSecretInput?.value || 'gensokyo-secret-key';
+            jwtInput.value = await buildSignedSampleJwt(sec);
+            setDraft('jwt_in', jwtInput.value);
+            parseJwt();
+            showToast('已生成已签名示例 Token');
+        });
+        $('jwtClearBtn')?.addEventListener('click', () => { jwtInput.value = ''; setDraft('jwt_in', ''); parseJwt(); });
 
         // 2.2 Base64
         const b64Plain = $('b64Plain');
         const b64Encoded = $('b64Encoded');
         const b64UrlSafe = $('b64UrlSafe');
         const b64Status = $('b64Status');
+        const b64Meta = $('b64Meta');
 
+        function updateB64Meta() {
+            if (!b64Meta) return;
+            const bytes = new TextEncoder().encode(b64Plain?.value || '').length;
+            const chars = (b64Encoded?.value || '').length;
+            b64Meta.textContent = `${bytes} B → ${chars} chars`;
+        }
         function encodeB64() {
             try {
                 b64Encoded.value = b64Plain.value ? utf8ToBase64(b64Plain.value, b64UrlSafe.checked) : '';
@@ -680,30 +1543,47 @@
                 b64Status.textContent = '编码异常';
                 b64Status.className = 'wb-badge is-err';
             }
+            updateB64Meta();
+            setDraft('b64_plain', b64Plain.value);
         }
         function decodeB64() {
-            if (!b64Encoded.value.trim()) { b64Plain.value = ''; b64Status.textContent = '双向同步'; b64Status.className = 'wb-badge'; return; }
+            if (!b64Encoded.value.trim()) {
+                b64Plain.value = '';
+                b64Status.textContent = '双向同步';
+                b64Status.className = 'wb-badge';
+                updateB64Meta();
+                return;
+            }
             try {
                 b64Plain.value = base64ToUtf8(b64Encoded.value);
                 b64Status.textContent = '解码成功';
                 b64Status.className = 'wb-badge is-ok';
+                setDraft('b64_plain', b64Plain.value);
             } catch (_) {
                 b64Status.textContent = '非法 Base64';
                 b64Status.className = 'wb-badge is-err';
             }
+            updateB64Meta();
         }
         b64Plain?.addEventListener('input', encodeB64);
         b64Encoded?.addEventListener('input', decodeB64);
-        b64UrlSafe?.addEventListener('change', encodeB64);
+        b64UrlSafe?.addEventListener('change', () => { setDraft('b64_safe', b64UrlSafe.checked); encodeB64(); });
         $('b64SampleBtn')?.addEventListener('click', () => { b64Plain.value = '幻想乡 · Kotlin & Spring Boot 开发者工具台'; encodeB64(); });
-        $('b64ClearBtn')?.addEventListener('click', () => { b64Plain.value = ''; b64Encoded.value = ''; b64Status.textContent = '双向同步'; b64Status.className = 'wb-badge'; });
-        if (b64Plain) { b64Plain.value = 'Done is better than perfect. 幻想乡'; encodeB64(); }
+        $('b64ClearBtn')?.addEventListener('click', () => {
+            b64Plain.value = '';
+            b64Encoded.value = '';
+            b64Status.textContent = '双向同步';
+            b64Status.className = 'wb-badge';
+            updateB64Meta();
+            setDraft('b64_plain', '');
+        });
 
         // 2.3 URL & Query
         const urlPlain = $('urlPlain');
         const urlEncoded = $('urlEncoded');
         const urlTable = $('urlParamsTable');
         const urlCount = $('urlParamCount');
+        let lastQueryEntries = [];
 
         function renderQueryTable(raw) {
             const s = raw.trim();
@@ -718,40 +1598,55 @@
                 }
             } catch (_) {}
 
-            const entries = params ? [...params.entries()] : [];
-            if (urlCount) urlCount.textContent = `${entries.length} params`;
-            if (!entries.length) {
+            lastQueryEntries = params ? [...params.entries()] : [];
+            if (urlCount) urlCount.textContent = `${lastQueryEntries.length} params`;
+            if (!lastQueryEntries.length) {
                 urlTable.innerHTML = '<div class="wb-empty">未检测到 Query 参数（输入带 ?a=1&amp;b=2 的链接即可自动拆解）</div>';
                 return;
             }
-            urlTable.innerHTML = `<table class="wb-table"><thead><tr><th>KEY</th><th>VALUE</th></tr></thead><tbody>${entries.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
+            urlTable.innerHTML = `<table class="wb-table"><thead><tr><th>KEY</th><th>VALUE</th></tr></thead><tbody>${lastQueryEntries.map(([k, v]) => `<tr><td class="is-copyable" data-copy-raw="${esc(k)}" title="点击复制 Key">${esc(k)}</td><td class="is-copyable" data-copy-raw="${esc(v)}" title="点击复制 Value">${esc(v)}</td></tr>`).join('')}</tbody></table>`;
         }
+
+        urlTable?.addEventListener('click', (e) => {
+            const cell = e.target.closest('[data-copy-raw]');
+            if (cell) copyText(cell.dataset.copyRaw);
+        });
+        $('urlCopyJsonBtn')?.addEventListener('click', (e) => {
+            if (!lastQueryEntries.length) { showToast('当前无可导出的 Query 参数'); return; }
+            const obj = {};
+            lastQueryEntries.forEach(([k, v]) => {
+                if (Object.prototype.hasOwnProperty.call(obj, k)) {
+                    obj[k] = Array.isArray(obj[k]) ? [...obj[k], v] : [obj[k], v];
+                } else {
+                    obj[k] = v;
+                }
+            });
+            copyText(JSON.stringify(obj, null, 2), e.currentTarget);
+        });
 
         urlPlain?.addEventListener('input', () => {
             urlEncoded.value = encodeURIComponent(urlPlain.value);
             renderQueryTable(urlPlain.value);
+            setDraft('url_plain', urlPlain.value);
         });
         urlEncoded?.addEventListener('input', () => {
             try {
                 urlPlain.value = decodeURIComponent(urlEncoded.value);
                 renderQueryTable(urlPlain.value);
+                setDraft('url_plain', urlPlain.value);
             } catch (_) {}
         });
         $('urlSampleBtn')?.addEventListener('click', () => {
             urlPlain.value = 'https://yukiom.us.ci/api/spell?character=博丽灵梦&stage=6&focus=true&tag=红魔乡';
             urlEncoded.value = encodeURIComponent(urlPlain.value);
             renderQueryTable(urlPlain.value);
+            setDraft('url_plain', urlPlain.value);
         });
-        if (urlPlain) {
-            urlPlain.value = 'https://yukiom.us.ci/api/spell?character=博丽灵梦&stage=6&focus=true';
-            urlEncoded.value = encodeURIComponent(urlPlain.value);
-            renderQueryTable(urlPlain.value);
-        }
 
         // 2.4 Unicode / HTML
         const escPlain = $('escPlain');
         const escEncoded = $('escEncoded');
-        let escMode = 'unicode';
+        let escMode = getDraft('esc_mode', 'unicode');
 
         function toUnicode(s) {
             let out = '';
@@ -772,12 +1667,13 @@
             ta.innerHTML = s;
             return ta.value;
         }
-
         function syncEscForward() {
             escEncoded.value = escMode === 'unicode' ? toUnicode(escPlain.value) : toHtmlEnt(escPlain.value);
+            setDraft('esc_plain', escPlain.value);
         }
         function syncEscBack() {
             escPlain.value = escMode === 'unicode' ? fromUnicode(escEncoded.value) : fromHtmlEnt(escEncoded.value);
+            setDraft('esc_plain', escPlain.value);
         }
 
         $('escModeSeg')?.addEventListener('click', (e) => {
@@ -785,11 +1681,68 @@
             if (!btn) return;
             escMode = btn.dataset.escMode;
             document.querySelectorAll('#escModeSeg .wb-seg-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+            setDraft('esc_mode', escMode);
             syncEscForward();
         });
         escPlain?.addEventListener('input', syncEscForward);
         escEncoded?.addEventListener('input', syncEscBack);
-        if (escPlain) { escPlain.value = '幻想乡 <Gensokyo> & "Kotlin"'; syncEscForward(); }
+
+        primaryOutputGetters.codec = () => {
+            if (activeSub === 'jwt') return jwtP?.textContent || jwtInput?.value || '';
+            if (activeSub === 'base64') return b64Encoded?.value || '';
+            if (activeSub === 'url') return urlEncoded?.value || '';
+            return escEncoded?.value || '';
+        };
+
+        async function loadDefaults() {
+            setSubTab('jwt', false);
+            if (jwtSecretInput) jwtSecretInput.value = 'gensokyo-secret-key';
+            if (jwtSecretB64) jwtSecretB64.checked = false;
+            if (jwtInput) { jwtInput.value = await buildSignedSampleJwt('gensokyo-secret-key'); parseJwt(); }
+            if (b64UrlSafe) b64UrlSafe.checked = false;
+            if (b64Plain) { b64Plain.value = 'Done is better than perfect. 幻想乡'; encodeB64(); }
+            if (urlPlain) {
+                urlPlain.value = 'https://yukiom.us.ci/api/spell?character=博丽灵梦&stage=6&focus=true';
+                urlEncoded.value = encodeURIComponent(urlPlain.value);
+                renderQueryTable(urlPlain.value);
+            }
+            if (escPlain) { escPlain.value = '幻想乡 <Gensokyo> & "Kotlin"'; syncEscForward(); }
+        }
+        toolResetters.push(loadDefaults);
+
+        // 恢复草稿或初始化默认
+        setSubTab(activeSub, false);
+        if (jwtSecretInput) jwtSecretInput.value = getDraft('jwt_secret', 'gensokyo-secret-key');
+        if (jwtSecretB64) jwtSecretB64.checked = Boolean(getDraft('jwt_secret_b64', false));
+        const savedJwt = getDraft('jwt_in', null);
+        if (jwtInput) {
+            if (savedJwt !== null) {
+                jwtInput.value = savedJwt;
+                parseJwt();
+            } else {
+                buildSignedSampleJwt(jwtSecretInput?.value || 'gensokyo-secret-key').then((tok) => {
+                    if (!jwtInput.value) {
+                        jwtInput.value = tok;
+                        parseJwt();
+                    }
+                });
+            }
+        }
+        if (b64UrlSafe) b64UrlSafe.checked = Boolean(getDraft('b64_safe', false));
+        if (b64Plain) {
+            b64Plain.value = getDraft('b64_plain', 'Done is better than perfect. 幻想乡');
+            encodeB64();
+        }
+        if (urlPlain) {
+            urlPlain.value = getDraft('url_plain', 'https://yukiom.us.ci/api/spell?character=博丽灵梦&stage=6&focus=true');
+            urlEncoded.value = encodeURIComponent(urlPlain.value);
+            renderQueryTable(urlPlain.value);
+        }
+        if (escPlain) {
+            document.querySelectorAll('#escModeSeg .wb-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.escMode === escMode));
+            escPlain.value = getDraft('esc_plain', '幻想乡 <Gensokyo> & "Kotlin"');
+            syncEscForward();
+        }
     }
 
     /* =====================================================================
@@ -826,6 +1779,18 @@
             text: 'Log 1: 2026-05-29 23:15:04\nLog 2: 2026-12-15 00:48:00\nInvalid: 2026-13-45',
             replace: '$<year>年$<month>月$<day>日',
         },
+        semver: {
+            pattern: 'v?(?<major>0|[1-9]\\d*)\\.(?<minor>0|[1-9]\\d*)\\.(?<patch>0|[1-9]\\d*)(?:-(?<pre>[0-9A-Za-z.-]+))?',
+            flags: 'g',
+            text: 'Kotlin 2.1.20\nSpring Boot v3.4.2-RC1\nCompose 1.8.0-beta02\nInvalid 01.2.3',
+            replace: 'v$<major>.$<minor>.$<patch>',
+        },
+        phone: {
+            pattern: '(?<!\\d)(?<prefix>1[3-9]\\d)(?<mid>\\d{4})(?<tail>\\d{4})(?!\\d)',
+            flags: 'g',
+            text: '联系：13800138000 / 19912345678\n无效：12800138000 / 138001380001',
+            replace: '$<prefix>****$<tail>',
+        },
         cn: {
             pattern: '[\\u4e00-\\u9fa5]+',
             flags: 'g',
@@ -846,10 +1811,11 @@
         const summary = $('regexMatchSummary');
         if (!patInput || !textInput) return;
 
+        let lastMatches = [];
+
         function getFlags() {
             return [...document.querySelectorAll('#regexFlags .flag-btn.is-on')].map((b) => b.dataset.flag).join('');
         }
-
         function setFlags(flagStr) {
             document.querySelectorAll('#regexFlags .flag-btn').forEach((b) => {
                 b.classList.toggle('is-on', flagStr.includes(b.dataset.flag));
@@ -862,6 +1828,7 @@
             const flags = getFlags();
 
             if (!pat) {
+                lastMatches = [];
                 status.textContent = '等待输入';
                 status.className = 'wb-badge';
                 hlOut.textContent = text;
@@ -876,6 +1843,7 @@
             try {
                 rx = new RegExp(pat, flags);
             } catch (err) {
+                lastMatches = [];
                 status.textContent = '正则无效';
                 status.className = 'wb-badge is-err';
                 hlOut.innerHTML = `<span style="color:#fb7185">${esc(err.message)}</span>`;
@@ -897,6 +1865,7 @@
                 const m = rx.exec(text);
                 if (m) matches.push({ index: m.index, text: m[0], groups: m.slice(1), named: m.groups || null });
             }
+            lastMatches = matches;
             const elapsed = (performance.now() - t0).toFixed(2);
             execMeta.textContent = `${elapsed} ms`;
             status.textContent = `${matches.length}${matches.length >= MAX_MATCHES ? '+' : ''} 匹配`;
@@ -913,14 +1882,14 @@
                     if (m.index > cursor) html += esc(text.slice(cursor, m.index));
                     const end = m.index + m.text.length;
                     const cls = idx % 2 === 1 ? 'rx-mark is-alt' : 'rx-mark';
-                    html += `<mark class="${cls}" title="Match #${idx + 1} [${m.index}, ${end}]">${esc(m.text || '∅')}</mark>`;
+                    html += `<mark class="${cls}" data-match-idx="${idx}" title="Match #${idx + 1} [${m.index}, ${end}]">${esc(m.text || '∅')}</mark>`;
                     cursor = Math.max(cursor, end);
                 });
                 if (cursor < text.length) html += esc(text.slice(cursor));
                 hlOut.innerHTML = html;
             }
 
-            // 表格渲染
+            // 表格渲染（点击行可定位并高亮对应匹配）
             if (!matches.length) {
                 tableOut.innerHTML = '<div class="wb-empty">暂无匹配项</div>';
             } else {
@@ -931,7 +1900,7 @@
                     } else {
                         m.groups.forEach((v, gi) => gParts.push(`$${gi + 1}=${v ?? 'undefined'}`));
                     }
-                    return `<tr><td>${idx + 1}</td><td>${m.index}–${m.index + m.text.length}</td><td>${esc(m.text)}</td><td>${esc(gParts.join(' · ') || '—')}</td></tr>`;
+                    return `<tr class="is-clickable" data-focus-match="${idx}" title="点击定位高亮"><td>${idx + 1}</td><td>${m.index}–${m.index + m.text.length}</td><td>${esc(m.text)}</td><td>${esc(gParts.join(' · ') || '—')}</td></tr>`;
                 }).join('')}</tbody></table>`;
             }
 
@@ -944,10 +1913,30 @@
             }
         }
 
+        primaryOutputGetters.regex = () => repOut?.textContent || lastMatches.map((m) => m.text).join('\n');
+
+        tableOut?.addEventListener('click', (e) => {
+            const row = e.target.closest('[data-focus-match]');
+            if (!row) return;
+            const idx = row.dataset.focusMatch;
+            hlOut?.querySelectorAll('.rx-mark.is-focused').forEach((el) => el.classList.remove('is-focused'));
+            const mark = hlOut?.querySelector(`[data-match-idx="${idx}"]`);
+            if (mark) {
+                mark.classList.add('is-focused');
+                mark.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+
+        $('regexExtractBtn')?.addEventListener('click', (e) => {
+            if (!lastMatches.length) { showToast('当前没有可提取的匹配项'); return; }
+            copyText(lastMatches.map((m) => m.text).join('\n'), e.currentTarget);
+        });
+
         $('regexFlags')?.addEventListener('click', (e) => {
             const btn = e.target.closest('.flag-btn');
             if (!btn) return;
             btn.classList.toggle('is-on');
+            setDraft('rx_flags', getFlags());
             run();
         });
 
@@ -960,6 +1949,10 @@
             setFlags(p.flags);
             textInput.value = p.text;
             repInput.value = p.replace;
+            setDraft('rx_pat', p.pattern);
+            setDraft('rx_flags', p.flags);
+            setDraft('rx_text', p.text);
+            setDraft('rx_rep', p.replace);
             run();
         });
 
@@ -976,18 +1969,27 @@
             copyText(snippet);
         });
 
-        $('regexClearTextBtn')?.addEventListener('click', () => { textInput.value = ''; run(); });
+        $('regexClearTextBtn')?.addEventListener('click', () => { textInput.value = ''; setDraft('rx_text', ''); run(); });
 
-        patInput.addEventListener('input', run);
-        textInput.addEventListener('input', run);
-        repInput.addEventListener('input', run);
+        patInput.addEventListener('input', () => { setDraft('rx_pat', patInput.value); run(); });
+        textInput.addEventListener('input', () => { setDraft('rx_text', textInput.value); run(); });
+        repInput.addEventListener('input', () => { setDraft('rx_rep', repInput.value); run(); });
 
-        // 载入默认示例
+        function restoreDefault() {
+            const def = REGEX_PRESETS.email;
+            patInput.value = def.pattern;
+            setFlags(def.flags);
+            textInput.value = def.text;
+            repInput.value = def.replace;
+            run();
+        }
+        toolResetters.push(restoreDefault);
+
         const def = REGEX_PRESETS.email;
-        patInput.value = def.pattern;
-        setFlags(def.flags);
-        textInput.value = def.text;
-        repInput.value = def.replace;
+        patInput.value = getDraft('rx_pat', def.pattern);
+        setFlags(getDraft('rx_flags', def.flags));
+        textInput.value = getDraft('rx_text', def.text);
+        repInput.value = getDraft('rx_rep', def.replace);
         run();
     }
 
@@ -1102,6 +2104,33 @@
         return { isSpring, summary: descParts.join(' '), results };
     }
 
+    function describeCronSlot(raw, label) {
+        const s = String(raw || '').trim().toUpperCase();
+        if (s === '*' || s === '?') return `任意${label}`;
+        if (/^\*\/(\d+)$/.test(s)) return `每 ${RegExp.$1} ${label}`;
+        if (/^(\d+)-(\d+)$/.test(s)) return `${RegExp.$1} 至 ${RegExp.$2}`;
+        if (s.includes(',')) return `指定 ${s.split(',').length} 项`;
+        return `第 ${s} ${label}`;
+    }
+
+    function formatInTimeZone(ms, tz) {
+        if (!tz || tz === 'local') return formatLocalDateTime(ms);
+        try {
+            const d = new Date(ms);
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: tz,
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit',
+                hour12: false,
+            }).formatToParts(d);
+            const map = {};
+            parts.forEach((p) => { map[p.type] = p.value; });
+            return `${map.year}-${map.month}-${map.day} ${map.hour === '24' ? '00' : map.hour}:${map.minute}:${map.second}`;
+        } catch (_) {
+            return formatLocalDateTime(ms);
+        }
+    }
+
     function initTimeTool() {
         let clockPaused = false;
         const liveLocal = $('liveLocalTime');
@@ -1132,6 +2161,7 @@
         // 时间戳互转
         const tsInput = $('tsInput');
         const tsGrid = $('tsResultGrid');
+        const tsTzSelect = $('tsTzSelect');
 
         function parseTimestamp() {
             const raw = (tsInput?.value || '').trim();
@@ -1150,9 +2180,11 @@
                 return;
             }
             const d = new Date(ms);
+            const tz = tsTzSelect?.value || 'local';
+            const tzLabel = tz === 'local' ? '本地时间' : `目标时区 (${tz})`;
             const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
             const rows = [
-                ['本地时间', `${formatLocalDateTime(ms)} (${weekdays[d.getDay()]})`],
+                [tzLabel, `${formatInTimeZone(ms, tz)}${tz === 'local' ? ` (${weekdays[d.getDay()]})` : ''}`],
                 ['UTC 时间', d.toUTCString()],
                 ['ISO-8601', d.toISOString()],
                 ['Unix 秒 (s)', String(Math.floor(ms / 1000))],
@@ -1172,24 +2204,71 @@
             const card = e.target.closest('[data-copy-raw]');
             if (card) copyText(card.dataset.copyRaw);
         });
-        tsInput?.addEventListener('input', parseTimestamp);
-        $('tsNowBtn')?.addEventListener('click', () => { tsInput.value = String(Date.now()); parseTimestamp(); });
+        tsInput?.addEventListener('input', () => { setDraft('ts_in', tsInput.value); parseTimestamp(); });
+        tsTzSelect?.addEventListener('change', () => { setDraft('ts_tz', tsTzSelect.value); parseTimestamp(); });
+        $('tsNowBtn')?.addEventListener('click', () => { tsInput.value = String(Date.now()); setDraft('ts_in', tsInput.value); parseTimestamp(); });
         $('tsMidnightBtn')?.addEventListener('click', () => {
             const d = new Date();
             d.setHours(0, 0, 0, 0);
             tsInput.value = String(d.getTime());
+            setDraft('ts_in', tsInput.value);
             parseTimestamp();
         });
-        if (tsInput) { tsInput.value = String(Date.now()); parseTimestamp(); }
 
         // Cron
         const cronInput = $('cronInput');
         const cronBadge = $('cronKindBadge');
         const cronSummary = $('cronSummary');
         const cronNextList = $('cronNextList');
+        const cronFieldsBar = $('cronFieldsBar');
+
+        function renderCronFields(expr) {
+            if (!cronFieldsBar) return;
+            const parts = expr.trim().split(/\s+/).filter(Boolean);
+            if (parts.length !== 5 && parts.length !== 6) {
+                cronFieldsBar.innerHTML = '';
+                return;
+            }
+            const defs = parts.length === 6
+                ? [
+                    { name: '秒', range: '0-59', min: 0, max: 59 },
+                    { name: '分', range: '0-59', min: 0, max: 59 },
+                    { name: '时', range: '0-23', min: 0, max: 23 },
+                    { name: '日', range: '1-31', min: 1, max: 31 },
+                    { name: '月', range: '1-12', min: 1, max: 12, map: MON_MAP },
+                    { name: '周', range: '0-7', min: 0, max: 6, map: DOW_MAP, dow: true },
+                ]
+                : [
+                    { name: '分', range: '0-59', min: 0, max: 59 },
+                    { name: '时', range: '0-23', min: 0, max: 23 },
+                    { name: '日', range: '1-31', min: 1, max: 31 },
+                    { name: '月', range: '1-12', min: 1, max: 12, map: MON_MAP },
+                    { name: '周', range: '0-7', min: 0, max: 6, map: DOW_MAP, dow: true },
+                ];
+
+            cronFieldsBar.innerHTML = defs.map((def, idx) => {
+                const raw = parts[idx];
+                let ok = true;
+                let desc = describeCronSlot(raw, def.name);
+                try {
+                    parseCronField(raw, def.min, def.max, def.map || null, Boolean(def.dow));
+                } catch (e) {
+                    ok = false;
+                    desc = e.message;
+                }
+                return `
+                    <div class="cron-field-pill${ok ? '' : ' is-err'}">
+                        <div class="cron-field-top"><span>${def.name}</span><span>${def.range}</span></div>
+                        <div class="cron-field-val">${esc(raw)}</div>
+                        <div class="cron-field-desc" title="${esc(desc)}">${esc(desc)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
 
         function runCron() {
             const expr = (cronInput?.value || '').trim();
+            renderCronFields(expr);
             if (!expr) {
                 cronSummary.textContent = '请输入 5 位或 6 位 Cron 表达式';
                 cronSummary.className = 'cron-summary';
@@ -1205,6 +2284,7 @@
                 cronNextList.innerHTML = results.map((d, i) => `
                     <div class="cron-next-item">
                         <span><span class="cron-next-idx">#${i + 1}</span>${esc(formatLocalDateTime(d.getTime()))}</span>
+                        <span class="cron-next-rel">${esc(formatRelative(d.getTime()))}</span>
                     </div>
                 `).join('');
             } catch (err) {
@@ -1216,14 +2296,27 @@
             }
         }
 
-        cronInput?.addEventListener('input', runCron);
+        primaryOutputGetters.time = () => liveSec?.textContent || '';
+
+        cronInput?.addEventListener('input', () => { setDraft('cron_in', cronInput.value); runCron(); });
         $('cronPresets')?.addEventListener('click', (e) => {
             const chip = e.target.closest('[data-cron]');
             if (!chip) return;
             cronInput.value = chip.dataset.cron;
+            setDraft('cron_in', cronInput.value);
             runCron();
         });
-        runCron();
+
+        function restoreDefault() {
+            if (tsTzSelect) tsTzSelect.value = 'local';
+            if (tsInput) { tsInput.value = String(Date.now()); parseTimestamp(); }
+            if (cronInput) { cronInput.value = '0 0 3 * * *'; runCron(); }
+        }
+        toolResetters.push(restoreDefault);
+
+        if (tsTzSelect) tsTzSelect.value = getDraft('ts_tz', 'local');
+        if (tsInput) { tsInput.value = getDraft('ts_in', String(Date.now())); parseTimestamp(); }
+        if (cronInput) { cronInput.value = getDraft('cron_in', '0 0 3 * * *'); runCron(); }
     }
 
     /* =====================================================================
@@ -1371,12 +2464,51 @@
     function initCryptoTool() {
         const hashInput = $('hashInput');
         const hmacInput = $('hmacKeyInput');
+        const compareInput = $('hashCompareInput');
+        const compareBadge = $('hashCompareBadge');
         const upperCheck = $('hashUpperCheck');
         const hashList = $('hashList');
         const fileInput = $('hashFileInput');
         const fileBanner = $('hashFileBanner');
+        const dropPane = $('hashDropPane');
         let activeFileBuf = null;
         let activeFileName = '';
+        let lastHashRows = [];
+
+        function renderHashRows(rows) {
+            lastHashRows = rows;
+            const target = (compareInput?.value || '').trim().toLowerCase();
+            let matchedLabel = '';
+            const copyIcon = window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg('copy') : '';
+
+            hashList.innerHTML = rows.map((r) => {
+                const isMatch = Boolean(target) && r.value.toLowerCase() === target;
+                if (isMatch) matchedLabel = r.label;
+                return `
+                    <div class="hash-row${isMatch ? ' is-match' : ''}">
+                        <div class="hash-row-head">
+                            <span>${esc(r.label)}${isMatch ? ' · 已匹配' : ''}</span>
+                            <button type="button" class="wb-copy-btn" data-copy-raw="${esc(r.value)}">${copyIcon}<span>复制</span></button>
+                        </div>
+                        <div class="hash-val">${esc(r.value)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            if (compareBadge) {
+                if (!target) {
+                    compareBadge.hidden = true;
+                } else if (matchedLabel) {
+                    compareBadge.hidden = false;
+                    compareBadge.textContent = `匹配 ${matchedLabel}`;
+                    compareBadge.className = 'wb-badge is-ok';
+                } else {
+                    compareBadge.hidden = false;
+                    compareBadge.textContent = '未匹配';
+                    compareBadge.className = 'wb-badge is-err';
+                }
+            }
+        }
 
         async function computeHashes() {
             const algos = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
@@ -1410,16 +2542,26 @@
                 }));
                 rows.push(...shaRows);
             }
+            renderHashRows(rows);
+        }
 
-            hashList.innerHTML = rows.map((r) => `
-                <div class="hash-row">
-                    <div class="hash-row-head">
-                        <span>${esc(r.label)}</span>
-                        <button type="button" class="wb-copy-btn" data-copy-raw="${esc(r.value)}">复制</button>
-                    </div>
-                    <div class="hash-val">${esc(r.value)}</div>
-                </div>
-            `).join('');
+        async function loadFileForHash(f) {
+            if (!f) return;
+            activeFileBuf = await f.arrayBuffer();
+            const sizeText = f.size >= 1024 * 1024 ? `${(f.size / (1024 * 1024)).toFixed(2)} MB` : `${(f.size / 1024).toFixed(1)} KB`;
+            activeFileName = `${f.name} (${sizeText})`;
+            if (fileBanner) {
+                fileBanner.hidden = false;
+                fileBanner.innerHTML = `<span>正在校验文件：<strong>${esc(activeFileName)}</strong></span><button type="button" class="wb-btn wb-btn-xs" id="clearFileHashBtn">切回文本</button>`;
+                $('clearFileHashBtn')?.addEventListener('click', () => {
+                    activeFileBuf = null;
+                    if (fileInput) fileInput.value = '';
+                    fileBanner.hidden = true;
+                    computeHashes();
+                });
+            }
+            computeHashes();
+            showToast(`已计算文件 ${f.name} 的全部摘要`);
         }
 
         hashList?.addEventListener('click', (e) => {
@@ -1433,32 +2575,32 @@
                 activeFileName = '';
                 if (fileBanner) fileBanner.hidden = true;
             }
+            setDraft('hash_in', hashInput.value);
             computeHashes();
         });
-        hmacInput?.addEventListener('input', computeHashes);
-        upperCheck?.addEventListener('change', computeHashes);
+        hmacInput?.addEventListener('input', () => { setDraft('hash_hmac', hmacInput.value); computeHashes(); });
+        compareInput?.addEventListener('input', () => { setDraft('hash_cmp', compareInput.value); renderHashRows(lastHashRows); });
+        upperCheck?.addEventListener('change', () => { setDraft('hash_upper', upperCheck.checked); computeHashes(); });
 
-        fileInput?.addEventListener('change', async () => {
-            const f = fileInput.files && fileInput.files[0];
-            if (!f) return;
-            activeFileBuf = await f.arrayBuffer();
-            activeFileName = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
-            if (fileBanner) {
-                fileBanner.hidden = false;
-                fileBanner.innerHTML = `<span>正在校验文件：<strong>${esc(activeFileName)}</strong></span><button type="button" class="wb-btn wb-btn-xs" id="clearFileHashBtn">切回文本</button>`;
-                $('clearFileHashBtn')?.addEventListener('click', () => {
-                    activeFileBuf = null;
-                    fileInput.value = '';
-                    fileBanner.hidden = true;
-                    computeHashes();
+        fileInput?.addEventListener('change', () => loadFileForHash(fileInput.files && fileInput.files[0]));
+
+        if (dropPane) {
+            ['dragenter', 'dragover'].forEach((ev) => {
+                dropPane.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    dropPane.classList.add('is-dragover');
                 });
-            }
-            computeHashes();
-        });
-
-        if (hashInput) {
-            hashInput.value = 'gensokyo-workbench';
-            computeHashes();
+            });
+            ['dragleave', 'drop'].forEach((ev) => {
+                dropPane.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    dropPane.classList.remove('is-dragover');
+                });
+            });
+            dropPane.addEventListener('drop', (e) => {
+                const f = e.dataTransfer?.files?.[0];
+                if (f) loadFileForHash(f);
+            });
         }
 
         // 随机生成器
@@ -1511,11 +2653,45 @@
             genOut.textContent = items.join('\n');
         }
 
+        primaryOutputGetters.crypto = () => {
+            const sha256 = lastHashRows.find((r) => r.label.includes('SHA-256'));
+            return sha256 ? sha256.value : (genOut?.textContent || '');
+        };
+
         [genType, genCount, genLen, $('csUpper'), $('csLower'), $('csNum'), $('csSym')].forEach((el) => {
-            el?.addEventListener('change', runGen);
+            el?.addEventListener('change', () => {
+                setDraft('gen_type', genType?.value);
+                setDraft('gen_count', genCount?.value);
+                setDraft('gen_len', genLen?.value);
+                runGen();
+            });
             el?.addEventListener('input', runGen);
         });
         $('genRefreshBtn')?.addEventListener('click', runGen);
+
+        function restoreDefault() {
+            activeFileBuf = null;
+            if (fileBanner) fileBanner.hidden = true;
+            if (hashInput) hashInput.value = 'gensokyo-workbench';
+            if (hmacInput) hmacInput.value = '';
+            if (compareInput) compareInput.value = '';
+            if (upperCheck) upperCheck.checked = false;
+            if (genType) genType.value = 'uuid';
+            if (genCount) genCount.value = '6';
+            if (genLen) genLen.value = '24';
+            computeHashes();
+            runGen();
+        }
+        toolResetters.push(restoreDefault);
+
+        if (hashInput) hashInput.value = getDraft('hash_in', 'gensokyo-workbench');
+        if (hmacInput) hmacInput.value = getDraft('hash_hmac', '');
+        if (compareInput) compareInput.value = getDraft('hash_cmp', '');
+        if (upperCheck) upperCheck.checked = Boolean(getDraft('hash_upper', false));
+        if (genType) genType.value = getDraft('gen_type', 'uuid');
+        if (genCount) genCount.value = getDraft('gen_count', '6');
+        if (genLen) genLen.value = getDraft('gen_len', '24');
+        computeHashes();
         runGen();
     }
 
@@ -1683,6 +2859,24 @@
         return 'Fail';
     }
 
+    function rgbToOklch(r, g, b) {
+        const toLin = (c) => {
+            c /= 255;
+            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        };
+        const lr = toLin(r), lg = toLin(g), lb = toLin(b);
+        const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+        const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+        const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+        const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+        const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+        const bk = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+        const C = Math.sqrt(a * a + bk * bk);
+        let H = (Math.atan2(bk, a) * 180) / Math.PI;
+        if (H < 0) H += 360;
+        return `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${C < 0.0005 ? 0 : H.toFixed(1)})`;
+    }
+
     function initColorTool() {
         const nativePicker = $('colorNativePicker');
         const textInput = $('colorTextInput');
@@ -1691,9 +2885,30 @@
         const formatsBox = $('colorFormats');
         const rampBox = $('colorRamp');
         const wcagBadge = $('colorWcagBadge');
+        const bgPicker = $('colorBgPicker');
+        const bgDot = $('colorBgDot');
+        const customSample = $('colorCustomSample');
+        const customBadge = $('colorCustomRatioBadge');
         if (!nativePicker || !textInput) return;
 
-        function renderColor(rgb, syncText = false) {
+        let currentRgb = [244, 91, 118];
+
+        function renderCustomContrast() {
+            if (!bgPicker || !customSample || !customBadge) return;
+            const bgHex = bgPicker.value || '#111218';
+            const bgRgb = parseColorInput(bgHex) || [17, 18, 24];
+            const fgHex = rgbToHex(...currentRgb);
+            if (bgDot) bgDot.style.background = bgHex;
+            customSample.style.background = bgHex;
+            customSample.style.color = fgHex;
+            const ratio = contrastRatio(currentRgb, bgRgb);
+            const grade = wcagGrade(ratio);
+            customBadge.textContent = `${ratio.toFixed(2)}:1 · ${grade}`;
+            customBadge.className = ratio >= 4.5 ? 'wb-badge is-ok' : (ratio >= 3 ? 'wb-badge is-warn' : 'wb-badge is-err');
+        }
+
+        function renderColor(rgb, syncText = false, save = true) {
+            currentRgb = rgb;
             const [r, g, b] = rgb;
             const hex = rgbToHex(r, g, b);
             const [h, s, l] = rgbToHsl(r, g, b);
@@ -1701,6 +2916,7 @@
             nativePicker.value = hex;
             swatchFill.style.background = hex;
             if (syncText) textInput.value = hex;
+            if (save) setDraft('color_hex', hex);
 
             const darkRatio = contrastRatio(rgb, [9, 9, 13]);
             const lightRatio = contrastRatio(rgb, [246, 246, 244]);
@@ -1719,11 +2935,15 @@
                 </div>
             `;
 
+            renderCustomContrast();
+
             const hexUpper = hex.slice(1).toUpperCase();
+            const copyIcon = window.GENSOKYO_ICONS ? window.GENSOKYO_ICONS.svg('copy') : '';
             const fmtRows = [
                 ['HEX', hex],
                 ['RGB', `rgb(${r}, ${g}, ${b})`],
                 ['HSL', `hsl(${h}, ${s}%, ${l}%)`],
+                ['OKLCH', rgbToOklch(r, g, b)],
                 ['Compose', `Color(0xFF${hexUpper})`],
                 ['ANSI 24b', `\\x1b[38;2;${r};${g};${b}m`],
             ];
@@ -1731,7 +2951,7 @@
                 <div class="color-fmt-row">
                     <span class="color-fmt-k">${k}</span>
                     <span class="color-fmt-v">${esc(v)}</span>
-                    <button type="button" class="wb-copy-btn" data-copy-raw="${esc(v)}">复制</button>
+                    <button type="button" class="wb-copy-btn" data-copy-raw="${esc(v)}">${copyIcon}<span>复制</span></button>
                 </div>
             `).join('');
 
@@ -1752,6 +2972,10 @@
             const rgb = parseColorInput(textInput.value);
             if (rgb) renderColor(rgb, false);
         });
+        bgPicker?.addEventListener('input', () => {
+            setDraft('color_bg', bgPicker.value);
+            renderCustomContrast();
+        });
         formatsBox?.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-copy-raw]');
             if (btn) copyText(btn.dataset.copyRaw, btn);
@@ -1762,6 +2986,13 @@
             copyText(chip.dataset.copyRaw);
             const rgb = parseColorInput(chip.dataset.copyRaw);
             if (rgb) renderColor(rgb, true);
+        });
+
+        $('colorRandomBtn')?.addEventListener('click', () => {
+            const h = Math.floor(Math.random() * 360);
+            const s = 68 + Math.floor(Math.random() * 24);
+            const l = 50 + Math.floor(Math.random() * 18);
+            renderColor(hslToRgb(h, s, l), true);
         });
 
         $('colorFromAccentBtn')?.addEventListener('click', () => {
@@ -1775,7 +3006,7 @@
         const previewBox = $('ricePreview');
         const exportSel = $('riceExportFormat');
         const exportOut = $('riceExportOut');
-        let activeRice = 'nocturne';
+        let activeRice = getDraft('color_rice', 'nocturne');
 
         function buildRiceExport(t, fmt) {
             if (fmt === 'kitty') {
@@ -1876,13 +3107,16 @@
             exportOut.textContent = buildRiceExport(t, exportSel.value);
         }
 
+        primaryOutputGetters.color = () => rgbToHex(...currentRgb);
+
         chipsBox?.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-rice]');
             if (!btn) return;
             activeRice = btn.dataset.rice;
+            setDraft('color_rice', activeRice);
             renderRice();
         });
-        exportSel?.addEventListener('change', renderRice);
+        exportSel?.addEventListener('change', () => { setDraft('color_fmt', exportSel.value); renderRice(); });
         previewBox?.addEventListener('click', (e) => {
             const sw = e.target.closest('[data-inspect-hex]');
             if (!sw) return;
@@ -1891,7 +3125,19 @@
             copyText(sw.dataset.inspectHex);
         });
 
-        renderColor([244, 91, 118], true);
+        function restoreDefault() {
+            if (bgPicker) bgPicker.value = '#111218';
+            activeRice = 'nocturne';
+            if (exportSel) exportSel.value = 'kitty';
+            renderColor([244, 91, 118], true, false);
+            renderRice();
+        }
+        toolResetters.push(restoreDefault);
+
+        if (bgPicker) bgPicker.value = getDraft('color_bg', '#111218');
+        if (exportSel) exportSel.value = getDraft('color_fmt', 'kitty');
+        const savedRgb = parseColorInput(getDraft('color_hex', '#f45b76')) || [244, 91, 118];
+        renderColor(savedRgb, true, false);
         renderRice();
     }
 
@@ -1943,13 +3189,37 @@
         const upperCheck = $('baseUpperCheck');
         const badge = $('baseStatusBadge');
         const infoGrid = $('baseInfoGrid');
+        const bitsGrid = $('baseBitsGrid');
+        const bitWidthSeg = $('baseBitWidthSeg');
         if (!decEl) return;
 
         let currentVal = 255n;
+        let bitWidth = Number(getDraft('base_bitw', 16)) || 16;
 
         function fmt(val, radix) {
             const s = val.toString(radix);
             return upperCheck?.checked ? s.toUpperCase() : s;
+        }
+
+        function renderBits(val) {
+            if (!bitsGrid) return;
+            const safeVal = val === undefined ? 0n : val;
+            const masked = BigInt.asUintN(bitWidth, safeVal);
+            const groups = [];
+            for (let high = bitWidth - 1; high >= 0; high -= 4) {
+                const btns = [];
+                for (let b = high; b >= Math.max(0, high - 3); b--) {
+                    const isOne = ((masked >> BigInt(b)) & 1n) === 1n;
+                    btns.push(`
+                        <button type="button" class="bit-btn${isOne ? ' is-one' : ''}" data-flip-bit="${b}" title="Bit ${b} (2^${b} = ${1n << BigInt(b)})">
+                            <span class="bit-val">${isOne ? '1' : '0'}</span>
+                            <span class="bit-idx">${b}</span>
+                        </button>
+                    `);
+                }
+                groups.push(`<div class="bit-group">${btns.join('')}</div>`);
+            }
+            bitsGrid.innerHTML = groups.join('');
         }
 
         function renderInfo(val) {
@@ -1993,7 +3263,7 @@
             `).join('');
         }
 
-        function syncAll(val, skipEl = null) {
+        function syncAll(val, skipEl = null, save = true) {
             currentVal = val;
             const customRadix = Math.max(2, Math.min(36, parseInt(radixEl?.value, 10) || 36));
             if (val === undefined) {
@@ -2001,6 +3271,8 @@
                     if (el && el !== skipEl) el.value = '';
                 });
                 if (badge) { badge.textContent = '空'; badge.className = 'wb-badge'; }
+                if (save) setDraft('base_val', '');
+                renderBits(undefined);
                 renderInfo(undefined);
                 return;
             }
@@ -2010,6 +3282,8 @@
             if (octEl !== skipEl) octEl.value = fmt(val, 8);
             if (customEl !== skipEl) customEl.value = fmt(val, customRadix);
             if (badge) { badge.textContent = '有效整数'; badge.className = 'wb-badge is-ok'; }
+            if (save) setDraft('base_val', val.toString());
+            renderBits(val);
             renderInfo(val);
         }
 
@@ -2023,16 +3297,44 @@
             syncAll(parsed, el);
         }
 
+        primaryOutputGetters.base = () => hexEl?.value ? `0x${hexEl.value}` : (decEl?.value || '');
+
+        bitsGrid?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-flip-bit]');
+            if (!btn) return;
+            const bit = BigInt(btn.dataset.flipBit);
+            const baseVal = currentVal === undefined ? 0n : currentVal;
+            const nextVal = baseVal >= 0n
+                ? (baseVal ^ (1n << bit))
+                : BigInt.asIntN(bitWidth, BigInt.asUintN(bitWidth, baseVal) ^ (1n << bit));
+            syncAll(nextVal, null);
+        });
+
+        bitWidthSeg?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-bit-width]');
+            if (!btn) return;
+            bitWidth = Number(btn.dataset.bitWidth) || 16;
+            bitWidthSeg.querySelectorAll('.wb-seg-btn').forEach((b) => {
+                const on = b === btn;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            setDraft('base_bitw', bitWidth);
+            renderBits(currentVal);
+        });
+
         decEl.addEventListener('input', () => onBaseInput(decEl, () => 10));
         hexEl.addEventListener('input', () => onBaseInput(hexEl, () => 16));
         binEl.addEventListener('input', () => onBaseInput(binEl, () => 2));
         octEl.addEventListener('input', () => onBaseInput(octEl, () => 8));
         customEl?.addEventListener('input', () => onBaseInput(customEl, () => Math.max(2, Math.min(36, parseInt(radixEl?.value, 10) || 36))));
         radixEl?.addEventListener('input', () => {
-            if (currentVal !== undefined) syncAll(currentVal, null);
+            setDraft('base_radix', radixEl.value);
+            if (currentVal !== undefined) syncAll(currentVal, null, false);
         });
         upperCheck?.addEventListener('change', () => {
-            if (currentVal !== undefined) syncAll(currentVal, null);
+            setDraft('base_upper', upperCheck.checked);
+            if (currentVal !== undefined) syncAll(currentVal, null, false);
         });
         $('baseClearBtn')?.addEventListener('click', () => syncAll(undefined, null));
 
@@ -2047,13 +3349,11 @@
             if (card) copyText(card.dataset.copyRaw);
         });
 
-        syncAll(255n, null);
-
         // 存储单位换算
         const sizeValEl = $('sizeValInput');
         const sizeUnitEl = $('sizeUnitSelect');
         const sizeGrid = $('sizeResultGrid');
-        let sizeBase = 1024;
+        let sizeBase = Number(getDraft('size_base', 1024)) || 1024;
 
         function fmtSize(n) {
             if (!Number.isFinite(n)) return '—';
@@ -2102,13 +3402,52 @@
                 b.classList.toggle('is-active', on);
                 b.setAttribute('aria-selected', String(on));
             });
+            setDraft('size_base', sizeBase);
             renderSize();
         });
-        sizeValEl?.addEventListener('input', renderSize);
-        sizeUnitEl?.addEventListener('change', renderSize);
+        sizeValEl?.addEventListener('input', () => { setDraft('size_val', sizeValEl.value); renderSize(); });
+        sizeUnitEl?.addEventListener('change', () => { setDraft('size_unit', sizeUnitEl.value); renderSize(); });
         sizeGrid?.addEventListener('click', (e) => {
             const card = e.target.closest('[data-copy-raw]');
             if (card) copyText(card.dataset.copyRaw);
+        });
+
+        function restoreDefault() {
+            bitWidth = 16;
+            bitWidthSeg?.querySelectorAll('.wb-seg-btn').forEach((b) => {
+                const on = Number(b.dataset.bitWidth) === 16;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            if (radixEl) radixEl.value = '36';
+            if (upperCheck) upperCheck.checked = true;
+            syncAll(255n, null, false);
+            if (sizeValEl) sizeValEl.value = '1';
+            if (sizeUnitEl) sizeUnitEl.value = '3';
+            sizeBase = 1024;
+            renderSize();
+        }
+        toolResetters.push(restoreDefault);
+
+        // 恢复草稿
+        bitWidthSeg?.querySelectorAll('.wb-seg-btn').forEach((b) => {
+            const on = Number(b.dataset.bitWidth) === bitWidth;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', String(on));
+        });
+        if (radixEl) radixEl.value = getDraft('base_radix', '36');
+        if (upperCheck) upperCheck.checked = Boolean(getDraft('base_upper', true));
+        const savedBase = getDraft('base_val', '255');
+        if (savedBase === '') syncAll(undefined, null, false);
+        else {
+            try { syncAll(BigInt(savedBase), null, false); } catch (_) { syncAll(255n, null, false); }
+        }
+        if (sizeValEl) sizeValEl.value = getDraft('size_val', '1');
+        if (sizeUnitEl) sizeUnitEl.value = getDraft('size_unit', '3');
+        $('sizeStandardSeg')?.querySelectorAll('.wb-seg-btn').forEach((b) => {
+            const on = Number(b.dataset.sizeBase) === sizeBase;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', String(on));
         });
         renderSize();
     }
@@ -2186,7 +3525,26 @@
         const countBadge = $('httpCountBadge');
         if (!grid) return;
 
-        let activeCat = 'all';
+        let activeCat = getDraft('http_cat', 'all');
+
+        function highlightTerm(text, q) {
+            const raw = String(text || '');
+            if (!q) return esc(raw);
+            const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const rx = new RegExp(`(${escapedQ})`, 'gi');
+            return raw.split(rx).map((part, idx) => (idx % 2 === 1 ? `<mark class="http-hl">${esc(part)}</mark>` : esc(part))).join('');
+        }
+
+        function setCat(cat, save = true) {
+            activeCat = cat || 'all';
+            chips?.querySelectorAll('[data-http-cat]').forEach((b) => {
+                const on = b.dataset.httpCat === activeCat;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            if (save) setDraft('http_cat', activeCat);
+            render();
+        }
 
         function render() {
             const q = (searchEl?.value || '').trim().toLowerCase();
@@ -2216,15 +3574,15 @@
                 <div class="http-card">
                     <div class="http-card-head">
                         <div class="http-card-title">
-                            <button type="button" class="http-code cat-${it.cat}" data-copy-raw="${it.code}" title="点击复制状态码">${it.code}</button>
-                            <span class="http-name">${esc(it.name)}</span>
+                            <button type="button" class="http-code cat-${it.cat}" data-copy-raw="${it.code}" title="点击复制状态码 ${it.code}">${highlightTerm(it.code, q)}</button>
+                            <button type="button" class="http-name" data-copy-raw="${esc(`${it.code} ${it.name}`)}" title="点击复制 ${esc(`${it.code} ${it.name}`)}">${highlightTerm(it.name, q)}</button>
                         </div>
                     </div>
-                    <div class="http-desc">${esc(it.zh)}</div>
-                    <div class="http-tip">${esc(it.tip)}</div>
+                    <div class="http-desc">${highlightTerm(it.zh, q)}</div>
+                    <div class="http-tip">${highlightTerm(it.tip, q)}</div>
                     <div class="http-card-foot">
                         ${it.spring
-                            ? `<button type="button" class="http-spring-btn" data-copy-raw="HttpStatus.${it.spring}" title="点击复制 Spring 常量">HttpStatus.${esc(it.spring)}</button>`
+                            ? `<button type="button" class="http-spring-btn" data-copy-raw="HttpStatus.${it.spring}" title="点击复制 Spring 常量">HttpStatus.${highlightTerm(it.spring, q)}</button>`
                             : `<span class="http-tag-nonstd">${esc(it.vendor || 'Non-standard')} · 非标准扩展</span>`
                         }
                     </div>
@@ -2232,29 +3590,44 @@
             `).join('');
         }
 
-        searchEl?.addEventListener('input', render);
+        jumpToHttpSearch = (query) => {
+            if (searchEl) {
+                searchEl.value = query;
+                setDraft('http_q', query);
+            }
+            setCat('all', false);
+            searchEl?.focus();
+        };
+
+        primaryOutputGetters.http = () => {
+            const first = grid.querySelector('.http-spring-btn, .http-code');
+            return first ? first.dataset.copyRaw : '';
+        };
+
+        searchEl?.addEventListener('input', () => { setDraft('http_q', searchEl.value); render(); });
         clearBtn?.addEventListener('click', () => {
             if (searchEl) searchEl.value = '';
+            setDraft('http_q', '');
             render();
             searchEl?.focus();
         });
         chips?.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-http-cat]');
-            if (!btn) return;
-            activeCat = btn.dataset.httpCat;
-            chips.querySelectorAll('[data-http-cat]').forEach((b) => {
-                const on = b === btn;
-                b.classList.toggle('is-active', on);
-                b.setAttribute('aria-selected', String(on));
-            });
-            render();
+            if (btn) setCat(btn.dataset.httpCat);
         });
         grid.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-copy-raw]');
             if (btn) copyText(btn.dataset.copyRaw);
         });
 
-        render();
+        function restoreDefault() {
+            if (searchEl) searchEl.value = '';
+            setCat('all', false);
+        }
+        toolResetters.push(restoreDefault);
+
+        if (searchEl) searchEl.value = getDraft('http_q', '');
+        setCat(activeCat, false);
     }
 
     /* =====================================================================
@@ -2310,7 +3683,12 @@
         const statsBar = $('textStatsBar');
         const inputMeta = $('textInputMeta');
         const outLabel = $('textOutLabel');
+        const undoBtn = $('textUndoBtn');
         if (!input || !output) return;
+
+        const undoStack = [];
+        let lastOp = getDraft('text_op', 'camel');
+        let lastOpLabel = getDraft('text_op_lbl', 'camelCase');
 
         function updateStats() {
             const s = input.value;
@@ -2340,9 +3718,16 @@
             }
         }
 
-        function applyOp(op, label) {
+        function applyOp(op, label, save = true) {
+            lastOp = op;
+            lastOpLabel = label;
+            if (save) {
+                setDraft('text_op', op);
+                setDraft('text_op_lbl', label);
+            }
             const raw = input.value;
             const lines = raw.split(/\r?\n/);
+            const nonEmpty = lines.map((l) => l.trim()).filter(Boolean);
             let res = raw;
             switch (op) {
                 case 'upper': res = raw.toUpperCase(); break;
@@ -2356,21 +3741,43 @@
                     res = lines.map((l) => transformLineNaming(l, op)).join('\n');
                     break;
                 case 'trimLines': res = lines.map((l) => l.trim()).join('\n'); break;
+                case 'collapseWs': res = lines.map((l) => l.replace(/[ \t]{2,}/g, ' ').trim()).join('\n'); break;
                 case 'removeEmpty': res = lines.filter((l) => l.trim().length > 0).join('\n'); break;
                 case 'dedupe': res = [...new Set(lines)].join('\n'); break;
                 case 'sortAsc': res = [...lines].sort((a, b) => a.localeCompare(b, 'zh-CN')).join('\n'); break;
                 case 'sortDesc': res = [...lines].sort((a, b) => b.localeCompare(a, 'zh-CN')).join('\n'); break;
                 case 'reverseLines': res = [...lines].reverse().join('\n'); break;
-                case 'joinLine': res = lines.map((l) => l.trim()).filter(Boolean).join(' '); break;
+                case 'joinLine': res = nonEmpty.join(' '); break;
                 case 'toHalf': res = toHalfWidth(raw); break;
+                case 'sqlIn':
+                    res = `(${nonEmpty.map((x) => `'${x.replace(/'/g, "''")}'`).join(', ')})`;
+                    break;
+                case 'jsonArr':
+                    res = JSON.stringify(nonEmpty, null, 2);
+                    break;
+                case 'commaJoin':
+                    res = nonEmpty.join(', ');
+                    break;
+                case 'addLineNo': {
+                    const width = String(lines.length).length;
+                    res = lines.map((l, idx) => `${String(idx + 1).padStart(width, ' ')}. ${l}`).join('\n');
+                    break;
+                }
                 default: break;
             }
             output.textContent = res;
             if (outLabel) outLabel.textContent = `OUTPUT · ${label}`;
         }
 
-        input.addEventListener('input', updateStats);
-        [$('textCaseBtns'), $('textLineBtns')].forEach((group) => {
+        primaryOutputGetters.text = () => output.textContent || '';
+
+        input.addEventListener('input', () => {
+            setDraft('text_in', input.value);
+            updateStats();
+            if (lastOp) applyOp(lastOp, lastOpLabel, false);
+        });
+
+        [$('textCaseBtns'), $('textLineBtns'), $('textDevBtns')].forEach((group) => {
             group?.addEventListener('click', (e) => {
                 const btn = e.target.closest('[data-text-op]');
                 if (!btn) return;
@@ -2380,12 +3787,27 @@
 
         $('textApplyBackBtn')?.addEventListener('click', () => {
             if (!output.textContent) return;
+            undoStack.push(input.value);
+            if (undoStack.length > 15) undoStack.shift();
+            if (undoBtn) undoBtn.hidden = false;
             input.value = output.textContent;
+            setDraft('text_in', input.value);
             updateStats();
             showToast('已回填到左侧原文');
         });
+        undoBtn?.addEventListener('click', () => {
+            if (!undoStack.length) return;
+            input.value = undoStack.pop();
+            undoBtn.hidden = undoStack.length === 0;
+            setDraft('text_in', input.value);
+            updateStats();
+            if (lastOp) applyOp(lastOp, lastOpLabel, false);
+            showToast('已撤销上次回填');
+        });
+
         $('textSampleBtn')?.addEventListener('click', () => {
             input.value = TEXT_SAMPLE;
+            setDraft('text_in', TEXT_SAMPLE);
             updateStats();
             applyOp('camel', 'camelCase');
         });
@@ -2393,23 +3815,37 @@
             input.value = '';
             output.textContent = '';
             if (outLabel) outLabel.textContent = 'OUTPUT · 处理结果';
+            setDraft('text_in', '');
             updateStats();
         });
 
-        input.value = TEXT_SAMPLE;
+        function restoreDefault() {
+            undoStack.length = 0;
+            if (undoBtn) undoBtn.hidden = true;
+            input.value = TEXT_SAMPLE;
+            updateStats();
+            applyOp('camel', 'camelCase', false);
+        }
+        toolResetters.push(restoreDefault);
+
+        input.value = getDraft('text_in', TEXT_SAMPLE);
         updateStats();
-        applyOp('camel', 'camelCase');
+        applyOp(lastOp, lastOpLabel, false);
     }
 
     /* =====================================================================
-       10. 文本对比 (Line Diff)
+       10. 文本对比 (Line & Inline Diff · 并排 / 统一 / 字符级高亮 / 仅看差异)
        ===================================================================== */
-    function computeLineDiff(aLines, bLines, ignoreWs = false) {
+    function computeLineDiff(aLines, bLines, opts = {}) {
         const n = aLines.length;
         const m = bLines.length;
         if (n * m > 4000000) return null;
 
-        const norm = ignoreWs ? (s) => s.trim() : (s) => s;
+        const norm = (s) => {
+            let out = opts.ignoreWs ? s.trim() : s;
+            if (opts.ignoreCase) out = out.toLowerCase();
+            return out;
+        };
         const aNorm = aLines.map(norm);
         const bNorm = bLines.map(norm);
 
@@ -2433,7 +3869,7 @@
         let i = 0, j = 0;
         while (i < n && j < m) {
             if (aNorm[i] === bNorm[j]) {
-                ops.push({ type: 'ctx', oldNo: i + 1, newNo: j + 1, text: bLines[j] });
+                ops.push({ type: 'ctx', oldNo: i + 1, newNo: j + 1, oldText: aLines[i], newText: bLines[j], text: bLines[j] });
                 i++; j++;
             } else if (dp[(i + 1) * cols + j] >= dp[i * cols + j + 1]) {
                 ops.push({ type: 'del', oldNo: i + 1, newNo: '', text: aLines[i] });
@@ -2446,6 +3882,114 @@
         while (i < n) { ops.push({ type: 'del', oldNo: i + 1, newNo: '', text: aLines[i] }); i++; }
         while (j < m) { ops.push({ type: 'add', oldNo: '', newNo: j + 1, text: bLines[j] }); j++; }
         return ops;
+    }
+
+    // 行内词元/字符级 LCS 高亮（配对修改行时精确标出变化片段）
+    function tokenizeInline(str) {
+        return str.match(/[A-Za-z0-9_]+|\s+|[\u4e00-\u9fa5]|[^\sA-Za-z0-9_\u4e00-\u9fa5]/g) || [];
+    }
+
+    function computeInlineHighlight(oldStr, newStr) {
+        const a = tokenizeInline(oldStr);
+        const b = tokenizeInline(newStr);
+        if (a.length * b.length > 40000) {
+            return { oldHtml: esc(oldStr), newHtml: esc(newStr) };
+        }
+        const n = a.length, m = b.length, cols = m + 1;
+        const dp = new Int32Array((n + 1) * cols);
+        for (let i = n - 1; i >= 0; i--) {
+            const ro = i * cols, no = (i + 1) * cols;
+            for (let j = m - 1; j >= 0; j--) {
+                dp[ro + j] = a[i] === b[j] ? dp[no + j + 1] + 1 : Math.max(dp[no + j], dp[ro + j + 1]);
+            }
+        }
+        let oldHtml = '';
+        let newHtml = '';
+        let i = 0, j = 0;
+        while (i < n && j < m) {
+            if (a[i] === b[j]) {
+                const t = esc(a[i]);
+                oldHtml += t;
+                newHtml += t;
+                i++; j++;
+            } else if (dp[(i + 1) * cols + j] >= dp[i * cols + j + 1]) {
+                oldHtml += `<span class="diff-char-del">${esc(a[i])}</span>`;
+                i++;
+            } else {
+                newHtml += `<span class="diff-char-add">${esc(b[j])}</span>`;
+                j++;
+            }
+        }
+        while (i < n) { oldHtml += `<span class="diff-char-del">${esc(a[i])}</span>`; i++; }
+        while (j < m) { newHtml += `<span class="diff-char-add">${esc(b[j])}</span>`; j++; }
+        return { oldHtml, newHtml };
+    }
+
+    // 将连续 del/add 块配对为行内对比行，支持统一视图与并排视图共享
+    function buildDiffRows(ops) {
+        const rows = [];
+        let idx = 0;
+        let modCount = 0;
+        while (idx < ops.length) {
+            if (ops[idx].type === 'ctx') {
+                rows.push({ kind: 'ctx', left: ops[idx], right: ops[idx] });
+                idx++;
+                continue;
+            }
+            const dels = [];
+            const adds = [];
+            while (idx < ops.length && ops[idx].type !== 'ctx') {
+                if (ops[idx].type === 'del') dels.push(ops[idx]);
+                else adds.push(ops[idx]);
+                idx++;
+            }
+            const pairLen = Math.min(dels.length, adds.length);
+            modCount += pairLen;
+            for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+                const d = dels[k] || null;
+                const a = adds[k] || null;
+                if (d && a) {
+                    const hl = computeInlineHighlight(d.text, a.text);
+                    rows.push({
+                        kind: 'mod',
+                        left: { ...d, html: hl.oldHtml },
+                        right: { ...a, html: hl.newHtml },
+                    });
+                } else if (d) {
+                    rows.push({ kind: 'del', left: { ...d, html: esc(d.text) }, right: null });
+                } else if (a) {
+                    rows.push({ kind: 'add', left: null, right: { ...a, html: esc(a.text) } });
+                }
+            }
+        }
+        return { rows, modCount };
+    }
+
+    function applyContextFold(rows, onlyChanges, ctxRadius = 2) {
+        if (!onlyChanges) return rows;
+        const keep = new Uint8Array(rows.length);
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i].kind !== 'ctx') {
+                const lo = Math.max(0, i - ctxRadius);
+                const hi = Math.min(rows.length - 1, i + ctxRadius);
+                for (let k = lo; k <= hi; k++) keep[k] = 1;
+            }
+        }
+        const out = [];
+        let skipped = 0;
+        for (let i = 0; i < rows.length; i++) {
+            if (keep[i]) {
+                if (skipped > 0) {
+                    out.push({ kind: 'fold', count: skipped });
+                    skipped = 0;
+                }
+                out.push(rows[i]);
+            } else {
+                skipped++;
+            }
+        }
+        if (skipped > 0) out.push({ kind: 'fold', count: skipped });
+        return out;
     }
 
     const DIFF_SAMPLE_OLD = [
@@ -2479,13 +4023,31 @@
         const newEl = $('diffNewInput');
         const outEl = $('diffOutput');
         const ignoreWsEl = $('diffIgnoreWs');
+        const ignoreCaseEl = $('diffIgnoreCase');
+        const onlyChangesEl = $('diffOnlyChanges');
         const addStat = $('diffAddStat');
         const delStat = $('diffDelStat');
+        const modStat = $('diffModStat');
         const oldMeta = $('diffOldLines');
         const newMeta = $('diffNewLines');
+        const resultLabel = $('diffResultLabel');
         if (!oldEl || !newEl || !outEl) return;
 
+        let viewMode = getDraft('diff_view', 'split');
         let lastUnifiedText = '';
+
+        function setViewMode(mode, save = true) {
+            viewMode = mode === 'unified' ? 'unified' : 'split';
+            document.querySelectorAll('#diffViewSeg .wb-seg-btn').forEach((b) => {
+                const on = b.dataset.diffView === viewMode;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-selected', String(on));
+            });
+            if (resultLabel) resultLabel.textContent = viewMode === 'split' ? 'DIFF 结果 · 并排视图' : 'DIFF 结果 · 统一视图';
+            if (save) setDraft('diff_view', viewMode);
+            render();
+        }
+        jumpToSubMode.diff = (sub) => setViewMode(sub);
 
         function render() {
             const aLines = oldEl.value === '' ? [] : oldEl.value.split(/\r?\n/);
@@ -2496,75 +4058,155 @@
             if (!aLines.length && !bLines.length) {
                 if (addStat) addStat.textContent = '+0';
                 if (delStat) delStat.textContent = '-0';
+                if (modStat) modStat.textContent = '~0';
                 lastUnifiedText = '';
                 outEl.innerHTML = '<div class="wb-empty">在上方粘贴两段文本即可实时对比差异</div>';
                 return;
             }
 
-            const ops = computeLineDiff(aLines, bLines, Boolean(ignoreWsEl?.checked));
+            const ops = computeLineDiff(aLines, bLines, {
+                ignoreWs: Boolean(ignoreWsEl?.checked),
+                ignoreCase: Boolean(ignoreCaseEl?.checked),
+            });
             if (ops === null) {
                 outEl.innerHTML = '<div class="wb-empty">文本行数过大（超过 2000×2000 矩阵上限），请分段对比</div>';
                 return;
             }
 
             let adds = 0, dels = 0;
-            const unified = [];
-            const html = ops.map((op) => {
+            const unified = ['--- original', '+++ modified'];
+            ops.forEach((op) => {
                 let sign = ' ';
                 if (op.type === 'add') { adds++; sign = '+'; }
                 else if (op.type === 'del') { dels++; sign = '-'; }
-                unified.push(`${sign} ${op.text}`);
-                return `<div class="diff-line is-${op.type}"><span class="diff-ln">${op.oldNo}</span><span class="diff-ln">${op.newNo}</span><span class="diff-sign">${sign}</span><span class="diff-code">${esc(op.text)}</span></div>`;
-            }).join('');
+                unified.push(`${sign}${op.text}`);
+            });
 
+            const { rows: rawRows, modCount } = buildDiffRows(ops);
             if (addStat) addStat.textContent = `+${adds}`;
             if (delStat) delStat.textContent = `-${dels}`;
+            if (modStat) modStat.textContent = `~${modCount} 修改`;
             lastUnifiedText = unified.join('\n');
 
-            if (adds === 0 && dels === 0) {
-                outEl.innerHTML = `<div class="wb-empty" style="color:#34d399">两段文本完全一致（共 ${aLines.length} 行）</div>` + html;
+            const banner = (adds === 0 && dels === 0)
+                ? `<div class="wb-empty" style="color:#34d399">两段文本完全一致（共 ${aLines.length} 行）</div>`
+                : '';
+
+            const displayRows = applyContextFold(rawRows, Boolean(onlyChangesEl?.checked));
+
+            if (viewMode === 'split') {
+                const head = '<div class="diff-split-head"><span>ORIGINAL · 旧版本</span><span>MODIFIED · 新版本</span></div>';
+                const body = displayRows.map((r) => {
+                    if (r.kind === 'fold') {
+                        return `<div class="diff-fold-row">··· 省略 ${r.count} 行相同内容 ···</div>`;
+                    }
+                    if (r.kind === 'ctx') {
+                        const txt = esc(r.left.oldText ?? r.left.text);
+                        return `<div class="diff-split-row"><div class="diff-split-cell"><span class="diff-ln">${r.left.oldNo}</span><span class="diff-sign"> </span><span class="diff-code">${txt}</span></div><div class="diff-split-cell"><span class="diff-ln">${r.right.newNo}</span><span class="diff-sign"> </span><span class="diff-code">${esc(r.right.text)}</span></div></div>`;
+                    }
+                    const lCell = r.left
+                        ? `<div class="diff-split-cell is-del"><span class="diff-ln">${r.left.oldNo}</span><span class="diff-sign">-</span><span class="diff-code">${r.left.html}</span></div>`
+                        : `<div class="diff-split-cell is-empty"><span class="diff-ln"></span><span class="diff-sign"></span><span class="diff-code"></span></div>`;
+                    const rCell = r.right
+                        ? `<div class="diff-split-cell is-add"><span class="diff-ln">${r.right.newNo}</span><span class="diff-sign">+</span><span class="diff-code">${r.right.html}</span></div>`
+                        : `<div class="diff-split-cell is-empty"><span class="diff-ln"></span><span class="diff-sign"></span><span class="diff-code"></span></div>`;
+                    return `<div class="diff-split-row">${lCell}${rCell}</div>`;
+                }).join('');
+                outEl.innerHTML = banner + head + body;
             } else {
-                outEl.innerHTML = html;
+                const body = displayRows.map((r) => {
+                    if (r.kind === 'fold') {
+                        return `<div class="diff-fold-row">··· 省略 ${r.count} 行相同内容 ···</div>`;
+                    }
+                    if (r.kind === 'ctx') {
+                        return `<div class="diff-line is-ctx"><span class="diff-ln">${r.left.oldNo}</span><span class="diff-ln">${r.right.newNo}</span><span class="diff-sign"> </span><span class="diff-code">${esc(r.right.text)}</span></div>`;
+                    }
+                    let chunk = '';
+                    if (r.left) {
+                        chunk += `<div class="diff-line is-del"><span class="diff-ln">${r.left.oldNo}</span><span class="diff-ln"></span><span class="diff-sign">-</span><span class="diff-code">${r.left.html}</span></div>`;
+                    }
+                    if (r.right) {
+                        chunk += `<div class="diff-line is-add"><span class="diff-ln"></span><span class="diff-ln">${r.right.newNo}</span><span class="diff-sign">+</span><span class="diff-code">${r.right.html}</span></div>`;
+                    }
+                    return chunk;
+                }).join('');
+                outEl.innerHTML = banner + body;
             }
         }
 
-        oldEl.addEventListener('input', render);
-        newEl.addEventListener('input', render);
-        ignoreWsEl?.addEventListener('change', render);
+        primaryOutputGetters.diff = () => lastUnifiedText;
+
+        $('diffViewSeg')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-diff-view]');
+            if (btn) setViewMode(btn.dataset.diffView);
+        });
+
+        oldEl.addEventListener('input', () => { setDraft('diff_old', oldEl.value); render(); });
+        newEl.addEventListener('input', () => { setDraft('diff_new', newEl.value); render(); });
+        ignoreWsEl?.addEventListener('change', () => { setDraft('diff_ws', ignoreWsEl.checked); render(); });
+        ignoreCaseEl?.addEventListener('change', () => { setDraft('diff_case', ignoreCaseEl.checked); render(); });
+        onlyChangesEl?.addEventListener('change', () => { setDraft('diff_only', onlyChangesEl.checked); render(); });
+
         $('diffSwapBtn')?.addEventListener('click', () => {
             const tmp = oldEl.value;
             oldEl.value = newEl.value;
             newEl.value = tmp;
+            setDraft('diff_old', oldEl.value);
+            setDraft('diff_new', newEl.value);
             render();
         });
         $('diffSampleBtn')?.addEventListener('click', () => {
             oldEl.value = DIFF_SAMPLE_OLD;
             newEl.value = DIFF_SAMPLE_NEW;
+            setDraft('diff_old', DIFF_SAMPLE_OLD);
+            setDraft('diff_new', DIFF_SAMPLE_NEW);
             render();
         });
         $('diffClearBtn')?.addEventListener('click', () => {
             oldEl.value = '';
             newEl.value = '';
+            setDraft('diff_old', '');
+            setDraft('diff_new', '');
             render();
         });
         $('diffCopyBtn')?.addEventListener('click', (e) => {
             copyText(lastUnifiedText, e.currentTarget);
         });
 
-        oldEl.value = DIFF_SAMPLE_OLD;
-        newEl.value = DIFF_SAMPLE_NEW;
-        render();
+        function restoreDefault() {
+            oldEl.value = DIFF_SAMPLE_OLD;
+            newEl.value = DIFF_SAMPLE_NEW;
+            if (ignoreWsEl) ignoreWsEl.checked = false;
+            if (ignoreCaseEl) ignoreCaseEl.checked = false;
+            if (onlyChangesEl) onlyChangesEl.checked = false;
+            setViewMode('split', false);
+        }
+        toolResetters.push(restoreDefault);
+
+        oldEl.value = getDraft('diff_old', DIFF_SAMPLE_OLD);
+        newEl.value = getDraft('diff_new', DIFF_SAMPLE_NEW);
+        if (ignoreWsEl) ignoreWsEl.checked = Boolean(getDraft('diff_ws', false));
+        if (ignoreCaseEl) ignoreCaseEl.checked = Boolean(getDraft('diff_case', false));
+        if (onlyChangesEl) onlyChangesEl.checked = Boolean(getDraft('diff_only', false));
+        setViewMode(viewMode, false);
     }
 
     /* =====================================================================
        启动入口
        ===================================================================== */
     function init() {
-        // 左侧导航切换
+        // 左侧导航切换与置顶按钮
         $('toolTabList')?.addEventListener('click', (e) => {
+            const pinBtn = e.target.closest('[data-pin-tool]');
+            if (pinBtn) {
+                e.stopPropagation();
+                togglePinTool(pinBtn.dataset.pinTool);
+                return;
+            }
             const btn = e.target.closest('[data-tool]');
             if (btn) switchTool(btn.dataset.tool);
         });
+        syncPinnedRail();
 
         // 通用复制按钮委托
         document.addEventListener('click', (e) => {
@@ -2576,18 +4218,7 @@
             copyText(text, btn);
         });
 
-        // URL Hash 深度链接
-        const hashId = (window.location.hash || '').replace(/^#/, '');
-        if (hashId && TOOLS_META.some((t) => t.id === hashId)) {
-            switchTool(hashId, false);
-        }
-        window.addEventListener('hashchange', () => {
-            const id = (window.location.hash || '').replace(/^#/, '');
-            if (id && TOOLS_META.some((t) => t.id === id) && id !== activeTool) {
-                switchTool(id, false);
-            }
-        });
-
+        initWorkbenchChrome();
         initCommandPalette();
         initJsonTool();
         initCodecTool();
@@ -2599,6 +4230,26 @@
         initHttpTool();
         initTextTool();
         initDiffTool();
+
+        // URL Hash 深度链接（无 Hash 时恢复上次打开的工具）
+        const hashId = (window.location.hash || '').replace(/^#/, '');
+        let initialTool = 'json';
+        if (hashId && TOOLS_META.some((t) => t.id === hashId)) {
+            initialTool = hashId;
+        } else {
+            try {
+                const last = localStorage.getItem(LAST_TOOL_KEY);
+                if (last && TOOLS_META.some((t) => t.id === last)) initialTool = last;
+            } catch (_) {}
+        }
+        switchTool(initialTool, false);
+
+        window.addEventListener('hashchange', () => {
+            const id = (window.location.hash || '').replace(/^#/, '');
+            if (id && TOOLS_META.some((t) => t.id === id) && id !== activeTool) {
+                switchTool(id, false);
+            }
+        });
     }
 
     document.addEventListener('DOMContentLoaded', init);

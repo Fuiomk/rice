@@ -281,6 +281,42 @@
 <symbol id="gi-diff" viewBox="0 0 24 24">
     <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="3.5" y="3.5" width="17" height="17" rx="3"/>
     <path d="M12 6.5v7M8.5 10h7M8.5 17.5h7"/>
+</symbol>
+
+<symbol id="gi-star" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity="0.16" stroke="none" d="M12 3.4l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.42 6.9 19.1l.97-5.68L3.75 9.4l5.7-.83z"/>
+    <path d="M12 3.4l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.42 6.9 19.1l.97-5.68L3.75 9.4l5.7-.83z"/>
+</symbol>
+
+<symbol id="gi-keyboard" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="2.8" y="5.5" width="18.4" height="13" rx="2.6"/>
+    <rect x="2.8" y="5.5" width="18.4" height="13" rx="2.6"/>
+    <path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01M7.5 13h.01M11 13h.01M14.5 13h.01M17.5 13h.01M8 15.8h8"/>
+</symbol>
+
+<symbol id="gi-shield" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-opacity="0.16" stroke="none" d="M12 3.2l7.2 3v5.4c0 4.6-3.1 8.2-7.2 9.4-4.1-1.2-7.2-4.8-7.2-9.4V6.2z"/>
+    <path d="M12 3.2l7.2 3v5.4c0 4.6-3.1 8.2-7.2 9.4-4.1-1.2-7.2-4.8-7.2-9.4V6.2z"/>
+    <path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>
+</symbol>
+
+<symbol id="gi-columns" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.14" stroke="none" x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+    <path d="M12 4.5v15"/>
+</symbol>
+
+<symbol id="gi-tree" viewBox="0 0 24 24">
+    <rect fill="currentColor" fill-opacity="0.16" stroke="none" x="3.5" y="4" width="6.5" height="4.5" rx="1.2"/>
+    <rect x="3.5" y="4" width="6.5" height="4.5" rx="1.2"/>
+    <rect x="13" y="10" width="7.5" height="4" rx="1.2"/>
+    <rect x="13" y="16.5" width="7.5" height="4" rx="1.2"/>
+    <path d="M6.8 8.5V18.5H13M6.8 12H13"/>
+</symbol>
+
+<symbol id="gi-reset" viewBox="0 0 24 24">
+    <path d="M4.2 12a7.8 7.8 0 1 0 2.3-5.5L4 9"/>
+    <path d="M4 4.5V9h4.5"/>
 </symbol>`;
 
     function ensureStyles() {
