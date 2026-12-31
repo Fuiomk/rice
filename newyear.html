@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-scene="remilia">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#090910">
+    <title>幻想乡跨年倒计时</title>
+    <meta name="description" content="幻想乡年度限时跨年特设 — 3D 翻页倒计时、fireworks-js 物理烟花、48° 斜切转场、飘屏心愿弹幕、黑胶 BGM 岛与博丽御神签，每年零点自动递增年份。">
+    <link rel="icon" href="./img/reimu-avatar.webp" type="image/webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Magic UI Border-Beam 旋转角度自定义属性 */
+        @property --beam-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        :root {
+            --bg: #080910;
+            --glass: rgba(14, 16, 26, 0.58);
+            --glass-strong: rgba(16, 18, 30, 0.84);
+            --border: rgba(255, 255, 255, 0.14);
+            --border-hi: rgba(255, 255, 255, 0.28);
+            --ink: #f8fafc;
+            --muted: rgba(226, 232, 240, 0.68);
+            --accent: #ff6b8b;
+            --accent-2: #fbbf24;
+            --accent-rgb: 255, 107, 139;
+            --sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        html[data-scene="remilia"]  { --accent: #ff6b8b; --accent-2: #fcd34d; --accent-rgb: 255, 107, 139; }
+        html[data-scene="yuyuko"]   { --accent: #d8b4fe; --accent-2: #f9a8d4; --accent-rgb: 216, 180, 254; }
+        html[data-scene="shrine"]   { --accent: #38bdf8; --accent-2: #5eead4; --accent-rgb: 56, 189, 248; }
+        html[data-scene="festival"] { --accent: #fbbf24; --accent-2: #fb7185; --accent-rgb: 251, 191, 36; }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--sans);
+            font-size: 14px;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        a { color: inherit; text-decoration: none; }
+        button, input, select { font: inherit; color: inherit; }
+        button { background: none; border: 0; cursor: pointer; }
+        img { display: block; max-width: 100%; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        [hidden] { display: none !important; }
+
+        /* ================================================================
+           1. 全屏 4K 原画背景 + fireworks-js 容器 + 实时飘屏心愿弹幕层
+           ================================================================ */
+        .bg-layer {
+            position: fixed;
+            inset: -24px;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-layer img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 26%;
+            transform: scale(1.03);
+            will-change: transform;
+        }
+        .bg-layer::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 66% 56% at 50% 48%, rgba(8, 9, 16, 0.28) 0%, rgba(8, 9, 16, 0.14) 52%, rgba(8, 9, 16, 0.72) 100%),
+                linear-gradient(to bottom, rgba(8, 9, 16, 0.52) 0%, transparent 22%, transparent 74%, rgba(8, 9, 16, 0.78) 100%);
+            pointer-events: none;
+        }
+
+        /* fireworks-js 物理烟花层（点哪放哪） */
+        #fireworksStage {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            cursor: crosshair;
+        }
+        #fireworksStage canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+        }
+
+        /* 飘屏跨年心愿弹幕层（Bilibili 风格） */
+        .danmaku-layer {
+            position: fixed;
+            inset: 76px 0 110px;
+            z-index: 3;
+            pointer-events: none;
+            overflow: hidden;
+            transition: opacity 280ms var(--ease);
+        }
+        body.is-danmaku-off .danmaku-layer,
+        body.is-clean .danmaku-layer { opacity: 0; }
+
+        .dm-item {
+            position: absolute;
+            left: 100%;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px 5px 6px;
+            border-radius: 999px;
+            background: rgba(12, 14, 24, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #fff;
+            font-size: 0.84rem;
+            font-weight: 500;
+            white-space: nowrap;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+            will-change: transform;
+        }
+        .dm-item.is-mine {
+            border-color: rgba(var(--accent-rgb), 0.85);
+            background: rgba(var(--accent-rgb), 0.24);
+            box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.35);
+        }
+        .dm-item img {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center 20%;
+        }
+
+        /* 48° 斜切百叶窗转场层（灵感源自 bocchi-template） */
+        .shutter-stage {
+            position: fixed;
+            inset: -20vh -25vw;
+            z-index: 90;
+            display: flex;
+            pointer-events: none;
+            transform: rotate(-18deg) skewX(-24deg);
+        }
+        .shutter-blade {
+            flex: 1;
+            height: 100%;
+            background: linear-gradient(180deg, #0b0c15 0%, #151728 50%, #0b0c15 100%);
+            border-right: 1px solid rgba(var(--accent-rgb), 0.38);
+            transform: scaleY(0);
+            transform-origin: top center;
+        }
+        .shutter-blade:nth-child(even) { transform-origin: bottom center; }
+
+        /* ================================================================
+           2. 顶部双浮岛 HUD（左：旋转黑胶 BGM 岛 / 右：4K 场景切换与控制）
+           ================================================================ */
+        .hud-top {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            padding: max(16px, env(safe-area-inset-top)) max(66px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            pointer-events: none;
+        }
+        .hud-top > * { pointer-events: auto; }
+
+        .hud-left-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 14px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--ink);
+            transition: border-color 180ms var(--ease), transform 180ms var(--spring);
+        }
+        .back-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+        /* Lucide 统一线条图标规范 */
+        .ic {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            stroke-width: 1.85;
+        }
+        .modal-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .modal-title .ic { width: 18px; height: 18px; color: var(--accent); }
+        #sfxToggle[aria-pressed="true"] .ic-muted,
+        #sfxToggle[aria-pressed="false"] .ic-sound { display: none; }
+
+        /* View Transitions API 圆形扩散切场景 / 切纯享倒数 (astro-koharu) */
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation: none;
+            mix-blend-mode: normal;
+        }
+        ::view-transition-old(root) { z-index: 1; }
+        ::view-transition-new(root) { z-index: 9999; }
+
+        /* 1. ui-moments Bell Toggle 物理摆动铃铛 */
+        .bell-swing {
+            transform-origin: 50% 15%;
+            animation: bellPendulum 620ms var(--ease);
+        }
+        @keyframes bellPendulum {
+            0%   { transform: rotate(0deg); }
+            18%  { transform: rotate(-22deg); }
+            38%  { transform: rotate(18deg); }
+            58%  { transform: rotate(-12deg); }
+            78%  { transform: rotate(6deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* 2. ui-moments Pull Cord 神社物理拉绳（垂挂最右侧独立轨道，绝不压顶栏按钮） */
+        .shrine-cord {
+            position: fixed;
+            top: 0;
+            right: 16px;
+            z-index: 38;
+            width: 34px;
+            height: 158px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: grab;
+            touch-action: none;
+            opacity: 0.88;
+            transition: opacity 220ms ease, top 280ms var(--ease);
+        }
+        .shrine-cord:active { cursor: grabbing; }
+        body.is-clean .shrine-cord { opacity: 0.5; }
+        body.is-clean .shrine-cord:hover { opacity: 1; }
+        .cord-svg {
+            width: 34px;
+            height: 100%;
+            overflow: visible;
+            filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+        }
+        .cord-tip {
+            position: absolute;
+            top: 136px;
+            right: 36px;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: rgba(14, 16, 28, 0.82);
+            border: 1px solid var(--border);
+            font-size: 0.7rem;
+            color: var(--muted);
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(6px);
+            transition: opacity 180ms ease, transform 180ms var(--ease);
+        }
+        .shrine-cord:hover .cord-tip { opacity: 1; transform: translateX(0); }
+
+        /* 3. ui-moments Hold to Confirm 长按充能彩排按钮 */
+        .dock-item.is-hold {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+        .hold-fill {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.34);
+            transform-origin: left center;
+            transform: scaleX(0);
+            z-index: -1;
+            pointer-events: none;
+        }
+        .dock-item.is-hold.is-nudge { animation: holdNudge 320ms var(--ease); }
+        @keyframes holdNudge {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* 4. ui-moments Tide Progress 流动波浪 2026 进度条 */
+        .yp-track {
+            flex: 1;
+            height: 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+            position: relative;
+        }
+        .yp-fill {
+            position: relative;
+            height: 100%;
+            width: 95%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.72);
+            overflow: hidden;
+            transition: width 250ms linear;
+        }
+        .yp-fill::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                -55deg,
+                rgba(255, 255, 255, 0.36) 0 8px,
+                transparent 8px 18px
+            );
+            background-size: 36px 100%;
+            animation: tideFlow 1.4s linear infinite;
+        }
+        @keyframes tideFlow {
+            from { background-position: 0 0; }
+            to   { background-position: 36px 0; }
+        }
+
+        /* 5. ACG-Home 打字机闪烁光标 */
+        .typed-caret {
+            display: inline-block;
+            width: 2px;
+            height: 0.95em;
+            margin-left: 3px;
+            vertical-align: -0.14em;
+            background: var(--accent);
+            animation: blinkColon 0.85s steps(2, start) infinite;
+        }
+
+        /* 6. ui-moments 3D Flip Coin 博丽五円赛钱硬币 */
+        .coin-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin: 6px 0 14px;
+            perspective: 600px;
+        }
+        .sai-coin {
+            position: relative;
+            width: 68px;
+            height: 68px;
+            transform-style: preserve-3d;
+        }
+        .coin-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 0.92rem;
+            letter-spacing: 0.08em;
+            backface-visibility: hidden;
+            background: radial-gradient(circle at 32% 30%, #fef08a 0%, #eab308 58%, #a16207 100%);
+            color: #451a03;
+            border: 3px solid #fde047;
+            box-shadow: inset 0 0 0 5px rgba(120, 53, 15, 0.28), 0 8px 20px rgba(0, 0, 0, 0.45);
+        }
+        .coin-face.is-back {
+            transform: rotateY(180deg);
+            background: radial-gradient(circle at 32% 30%, #fda4af 0%, #e11d48 62%, #881337 100%);
+            color: #fff7ed;
+            border-color: #fde047;
+        }
+        .coin-hole {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(16, 18, 30, 0.88);
+            border: 1.5px solid rgba(254, 240, 138, 0.65);
+        }
+        .coin-face span { position: relative; z-index: 1; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+        .coin-face.is-back span { text-shadow: none; }
+
+        /* 7. ui-moments Paper Plane Send 纸飞机发送按钮 */
+        .plane-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            overflow: hidden;
+        }
+        .plane-btn .ic-plane {
+            width: 16px;
+            height: 16px;
+            transition: transform 200ms var(--ease);
+        }
+        .plane-btn:hover .ic-plane { transform: translate(2px, -2px) rotate(-6deg); }
+
+        /* 悬浮黑胶 BGM 音乐岛（Dynamic Island 风格） */
+        .music-island {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            height: 44px;
+            padding: 5px 14px 5px 6px;
+            border-radius: 999px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+        }
+        .music-island.is-playing {
+            border-color: rgba(var(--accent-rgb), 0.55);
+            box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.22);
+        }
+        .vinyl {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.24);
+            animation: spinDisc 9s linear infinite;
+            animation-play-state: paused;
+            flex-shrink: 0;
+        }
+        .music-island.is-playing .vinyl { animation-play-state: running; }
+        .vinyl img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+        .vinyl::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #0b0c15;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            transform: translate(-50%, -50%);
+        }
+        @keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .music-meta {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+            text-align: left;
+        }
+        .music-title { font-size: 0.78rem; font-weight: 700; color: #fff; white-space: nowrap; }
+        .music-sub { font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+
+        .eq-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 14px;
+            margin-left: 2px;
+        }
+        .eq-bars i {
+            display: block;
+            width: 2.5px;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--accent);
+            transition: height 180ms ease;
+        }
+        .music-island.is-playing .eq-bars i:nth-child(1) { animation: eq 0.65s ease-in-out infinite alternate; }
+        .music-island.is-playing .eq-bars i:nth-child(2) { animation: eq 0.48s 0.12s ease-in-out infinite alternate; }
+        .music-island.is-playing .eq-bars i:nth-child(3) { animation: eq 0.72s 0.24s ease-in-out infinite alternate; }
+        .music-island.is-playing .eq-bars i:nth-child(4) { animation: eq 0.56s 0.08s ease-in-out infinite alternate; }
+        @keyframes eq { from { height: 3px; } to { height: 14px; } }
+
+        /* 右上角：4K 场景切换 + 控制开关 */
+        .hud-right-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .scene-pill-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px;
+            border-radius: 14px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .scene-thumb {
+            position: relative;
+            width: 48px;
+            height: 32px;
+            border-radius: 9px;
+            overflow: hidden;
+            opacity: 0.58;
+            border: 1.5px solid transparent;
+            transition: opacity 180ms var(--ease), transform 200ms var(--spring), border-color 180ms var(--ease);
+        }
+        .scene-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+        .scene-thumb:hover { opacity: 0.92; transform: translateY(-2px); }
+        .scene-thumb[aria-pressed="true"] {
+            opacity: 1;
+            border-color: var(--accent);
+            box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.45);
+        }
+
+        .hud-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 14px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+            white-space: nowrap;
+            transition: color 180ms var(--ease), border-color 180ms var(--ease), transform 180ms var(--spring);
+        }
+        .hud-btn:hover { color: #fff; border-color: var(--border-hi); transform: translateY(-2px); }
+        .hud-btn[aria-pressed="true"] { color: #fff; border-color: rgba(var(--accent-rgb), 0.65); }
+
+        /* ================================================================
+           3. 正中央：Magic UI 流光边框 + 3D 机械翻页时钟 (隐藏 UI 时稳居正中)
+           ================================================================ */
+        .center-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 74px 16px 104px;
+            pointer-events: none;
+            transition: padding 320ms var(--ease);
+        }
+        body.is-clean .center-stage { padding: 24px 16px; }
+
+        /* 倾斜切角 ACG 标语条（bocchi-template 风格） */
+        .acg-ribbon {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding: 6px 18px;
+            background: rgba(14, 16, 28, 0.72);
+            border: 1px solid rgba(var(--accent-rgb), 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transform: skewX(-12deg);
+            box-shadow: 4px 4px 0 rgba(var(--accent-rgb), 0.35);
+        }
+        .acg-ribbon > * { transform: skewX(12deg); }
+        .ribbon-tag {
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+        }
+        .ribbon-text {
+            font-size: 0.84rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: #fff;
+        }
+        .ribbon-back {
+            pointer-events: auto;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--accent-2);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            margin-left: 6px;
+        }
+
+        /* Magic UI Border-Beam 外框 */
+        .clock-shell {
+            position: relative;
+            padding: 2px;
+            border-radius: 26px;
+            background: conic-gradient(
+                from var(--beam-angle),
+                rgba(255, 255, 255, 0.12) 0deg,
+                rgba(255, 255, 255, 0.12) 250deg,
+                var(--accent) 305deg,
+                var(--accent-2) 340deg,
+                rgba(255, 255, 255, 0.12) 360deg
+            );
+            animation: beamRotate 5.5s linear infinite;
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 60px rgba(var(--accent-rgb), 0.18);
+            transition: transform 360ms var(--ease);
+        }
+        body.is-clean .clock-shell { transform: scale(1.06); }
+        @keyframes beamRotate { to { --beam-angle: 360deg; } }
+
+        .clock-inner {
+            position: relative;
+            padding: clamp(18px, 3vw, 28px) clamp(20px, 3.8vw, 36px) clamp(16px, 2.4vw, 22px);
+            border-radius: 24px;
+            background: rgba(11, 13, 22, 0.74);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* 6 枚 3D 机械翻页卡片 (Split-Flap Flip Clock) */
+        .flip-row {
+            display: flex;
+            align-items: center;
+            gap: clamp(6px, 1.4vw, 14px);
+        }
+        .flip-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .flip-pair {
+            display: flex;
+            gap: clamp(4px, 0.8vw, 8px);
+        }
+        .flip-unit-lbl {
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            color: var(--muted);
+        }
+        .flip-colon {
+            font-family: var(--mono);
+            font-size: clamp(2rem, 5.5vw, 4.4rem);
+            font-weight: 800;
+            color: var(--accent);
+            transform: translateY(-12px);
+            text-shadow: 0 0 22px rgba(var(--accent-rgb), 0.75);
+            animation: blinkColon 1s steps(2, start) infinite;
+        }
+        @keyframes blinkColon { 50% { opacity: 0.32; } }
+
+        .flip-card {
+            position: relative;
+            width: clamp(44px, 8.2vw, 84px);
+            height: clamp(64px, 11.4vw, 118px);
+            border-radius: 13px;
+            background: linear-gradient(180deg, #1b1f33 0%, #121524 49.5%, #0d0f1b 50.5%, #16192b 100%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 26px rgba(0, 0, 0, 0.45);
+            display: grid;
+            place-items: center;
+            perspective: 420px;
+            overflow: hidden;
+        }
+        /* 中央物理翻页铰链折痕 */
+        .flip-card::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 2px;
+            background: rgba(0, 0, 0, 0.65);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+            z-index: 3;
+        }
+        .flip-digit {
+            font-family: var(--mono);
+            font-size: clamp(2.2rem, 6.2vw, 5.1rem);
+            font-weight: 800;
+            line-height: 1;
+            color: #ffffff;
+            text-shadow: 0 2px 16px rgba(var(--accent-rgb), 0.35);
+            font-variant-numeric: tabular-nums;
+            z-index: 2;
+        }
+        /* 翻页动态扫光与 3D 下翻动画 */
+        .flip-card.is-flipping .flip-digit {
+            animation: flipDrop 340ms var(--ease);
+        }
+        @keyframes flipDrop {
+            0%   { transform: rotateX(-78deg) scaleY(0.85); opacity: 0.35; filter: brightness(1.6); }
+            60%  { transform: rotateX(10deg) scaleY(1.02); opacity: 1; }
+            100% { transform: rotateX(0deg) scaleY(1); opacity: 1; filter: brightness(1); }
+        }
+
+        /* 2027 零点庆祝横幅（替换翻页） */
+        .celebrate-block {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+        }
+        .clock-inner.is-celebrating .flip-row { display: none; }
+        .clock-inner.is-celebrating .celebrate-block { display: flex; }
+        .celebrate-year {
+            font-family: var(--mono);
+            font-size: clamp(3.4rem, 9vw, 6.6rem);
+            font-weight: 800;
+            line-height: 0.96;
+            letter-spacing: 0.06em;
+            background: linear-gradient(90deg, #fff 0%, var(--accent-2) 45%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 0 28px rgba(var(--accent-rgb), 0.5));
+        }
+        .celebrate-sub {
+            font-size: clamp(1rem, 2.2vw, 1.3rem);
+            font-weight: 700;
+            letter-spacing: 0.35em;
+            padding-left: 0.35em;
+            color: #fff;
+        }
+
+        /* 倒计时底部的 2026 实时进度条 */
+        .year-progress {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            color: var(--muted);
+        }
+        .yp-pct { color: var(--accent-2); font-weight: 700; }
+
+        /* 10 秒巨型倒数脉冲 */
+        .climax-pop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: grid;
+            place-items: center;
+            pointer-events: none;
+            font-family: var(--mono);
+            font-weight: 800;
+            font-size: clamp(7rem, 26vw, 19rem);
+            color: #fff;
+            text-shadow: 0 0 60px rgba(var(--accent-rgb), 0.9), 0 0 120px rgba(251, 191, 36, 0.55);
+            opacity: 0;
+        }
+
+        /* ================================================================
+           4. 底部 macOS / Arc 风格悬浮玻璃灵动坞（悬停放大）
+           ================================================================ */
+        .dock-wrap {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            padding: 0 14px;
+            pointer-events: none;
+        }
+        .glass-dock {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 10px;
+            border-radius: 20px;
+            background: var(--glass-strong);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            max-width: 100%;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .glass-dock::-webkit-scrollbar { display: none; }
+
+        .dock-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 40px;
+            padding: 0 14px;
+            border-radius: 13px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--ink);
+            white-space: nowrap;
+            transition: transform 220ms var(--spring), background-color 180ms var(--ease), box-shadow 180ms var(--ease);
+        }
+        .dock-item:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-4px) scale(1.05);
+        }
+        .dock-item:active { transform: translateY(-1px) scale(0.98); }
+        .dock-item.is-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #0b0c14;
+            box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.4);
+        }
+        .dock-item.is-primary:hover { filter: brightness(1.08); }
+        .dock-div {
+            width: 1px;
+            height: 22px;
+            background: var(--border);
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+
+        /* 纯享倒数模式退出角标 */
+        .clean-restore {
+            position: fixed;
+            right: max(20px, env(safe-area-inset-right));
+            bottom: max(20px, env(safe-area-inset-bottom));
+            z-index: 30;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(14, 16, 28, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(10px);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #fff;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px);
+            transition: opacity 240ms var(--ease), transform 240ms var(--ease), border-color 180ms var(--ease);
+        }
+        body.is-clean .clean-restore {
+            opacity: 0.48;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        body.is-clean .clean-restore:hover { opacity: 1; border-color: var(--accent); }
+
+        /* ================================================================
+           5. 玻璃模态抽屉（发心愿弹幕 / 博丽御神签 / 全员 3D 烫金贺图）
+           ================================================================ */
+        .modal-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: grid;
+            place-items: center;
+            padding: 18px;
+        }
+        .modal-layer[hidden] { display: none; }
+        .modal-bg {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 7, 14, 0.68);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .modal-card {
+            position: relative;
+            z-index: 1;
+            width: min(500px, 100%);
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 22px;
+            border-radius: 22px;
+            background: rgba(16, 18, 30, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--accent-rgb), 0.22);
+        }
+        .modal-card.is-wide { width: min(920px, 100%); }
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .modal-title { font-size: 1.08rem; font-weight: 800; letter-spacing: 0.04em; }
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--muted);
+            font-size: 1.15rem;
+            transition: background-color 160ms ease, color 160ms ease;
+        }
+        .modal-close:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+        /* 弹幕发射表单 */
+        .dm-form { display: flex; flex-direction: column; gap: 14px; }
+        .dm-input {
+            width: 100%;
+            height: 46px;
+            padding: 0 16px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1.5px solid var(--border);
+            color: #fff;
+            font-size: 0.94rem;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .dm-input:focus { border-color: var(--accent); background: rgba(255, 255, 255, 0.1); }
+        .dm-char-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .dm-char-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px 4px 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid transparent;
+            font-size: 0.78rem;
+            color: var(--muted);
+            transition: border-color 160ms ease, color 160ms ease;
+        }
+        .dm-char-btn img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
+        .dm-char-btn[aria-pressed="true"] { border-color: var(--accent); color: #fff; background: rgba(var(--accent-rgb), 0.2); }
+        .dm-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+        .dm-preset {
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            font-size: 0.76rem;
+            color: var(--muted);
+            transition: border-color 160ms ease, color 160ms ease;
+        }
+        .dm-preset:hover { border-color: var(--accent); color: #fff; }
+        .modal-primary-btn {
+            width: 100%;
+            height: 44px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #0a0b12;
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: 0.06em;
+            transition: filter 160ms ease, transform 160ms var(--spring);
+        }
+        .modal-primary-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+        /* 御神签抽屉 */
+        .omi-cover {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            aspect-ratio: 16 / 10;
+            margin-bottom: 14px;
+        }
+        .omi-cover img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+        .omi-slip {
+            position: relative;
+            padding: 20px;
+            border-radius: 14px;
+            background: #fbf7ef;
+            color: #1b1519;
+            border: 2px solid #c21f2c;
+            margin-bottom: 14px;
+        }
+        .omi-slip-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed rgba(27, 21, 25, 0.2);
+            margin-bottom: 12px;
+        }
+        .omi-rank { font-size: 1.9rem; font-weight: 900; color: #c21f2c; line-height: 1; }
+        .omi-who { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; }
+        .omi-who img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: center 20%; }
+        .omi-quote { font-size: 0.92rem; line-height: 1.7; color: #2b2126; margin-bottom: 12px; }
+        .omi-luck { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 0.8rem; padding-top: 10px; border-top: 1px dashed rgba(27, 21, 25, 0.2); }
+        .omi-luck div { display: flex; justify-content: space-between; }
+        .omi-luck b { color: #c21f2c; }
+        .omi-btn-row { display: flex; gap: 10px; }
+        .omi-btn-row button { flex: 1; }
+        .modal-ghost-btn {
+            height: 44px;
+            border-radius: 13px;
+            border: 1px solid var(--border-hi);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.86rem;
+        }
+        .modal-ghost-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+        /* 全员 3D 烫金贺图抽屉 */
+        .holo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+            perspective: 900px;
+            margin-bottom: 14px;
+        }
+        .holo-card {
+            position: relative;
+            aspect-ratio: 3 / 4.3;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1.5px solid var(--border);
+            background: #141624;
+            transform-style: preserve-3d;
+            transition: transform 200ms var(--ease), border-color 180ms ease;
+            --mx: 50%;
+            --my: 50%;
+        }
+        .holo-card[aria-pressed="true"],
+        .holo-card:hover { border-color: var(--accent); }
+        .holo-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+        .holo-sheen {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            mix-blend-mode: color-dodge;
+            background: radial-gradient(circle 140px at var(--mx) var(--my), rgba(255, 240, 195, 0.58), rgba(255, 130, 180, 0.22) 45%, transparent 100%);
+            transition: opacity 200ms ease;
+        }
+        .holo-card:hover .holo-sheen { opacity: 1; }
+        .holo-name {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 24px 10px 10px;
+            background: linear-gradient(to top, rgba(8, 9, 16, 0.92), transparent);
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #fff;
+            text-align: left;
+        }
+        .holo-quote-bar {
+            padding: 12px 16px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: #fff;
+        }
+
+        .toast {
+            position: fixed;
+            top: 74px;
+            left: 50%;
+            transform: translate(-50%, -8px);
+            z-index: 65;
+            padding: 8px 18px;
+            border-radius: 999px;
+            background: var(--glass-strong);
+            border: 1px solid rgba(var(--accent-rgb), 0.6);
+            backdrop-filter: blur(12px);
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #fff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease, transform 200ms var(--ease);
+            white-space: nowrap;
+        }
+        .toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+        @media (max-width: 920px) {
+            .music-meta { display: none; }
+            .music-island { padding-right: 12px; }
+            .hud-btn span { display: none; }
+            .hud-btn { padding: 0 12px; }
+        }
+        @media (max-width: 680px) {
+            .hud-top { flex-wrap: wrap; row-gap: 8px; padding-left: 12px; padding-right: 12px; }
+            .hud-right-group { width: 100%; justify-content: space-between; }
+            .shrine-cord { top: 118px; right: 10px; height: 118px; }
+            body.is-clean .shrine-cord { top: 0; }
+            .scene-thumb { width: 38px; height: 26px; }
+            .holo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .dock-item { height: 36px; padding: 0 11px; font-size: 0.76rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 48° 斜切百叶窗转场层 -->
+<div class="shutter-stage" id="shutterStage" aria-hidden="true">
+    <div class="shutter-blade"></div>
+    <div class="shutter-blade"></div>
+    <div class="shutter-blade"></div>
+    <div class="shutter-blade"></div>
+    <div class="shutter-blade"></div>
+</div>
+
+<!-- 全屏 4K 东方原画 + fireworks-js 物理烟花 + 飘屏弹幕 -->
+<div class="bg-layer">
+    <img id="bgArt" src="./img/ny-remilia-fireworks.jpg" alt="蕾米莉亚湖畔手持仙女棒赏烟花">
+</div>
+<div id="fireworksStage" aria-label="点击夜空施放烟花"></div>
+<div class="danmaku-layer" id="danmakuLayer" aria-hidden="true"></div>
+
+<div class="climax-pop" id="climaxPop" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 顶部双浮岛 HUD -->
+<header class="hud-top" id="hudTop">
+    <div class="hud-left-group">
+        <a class="back-chip" href="./index.html" title="返回幻想乡主站"><i class="ic" data-lucide="arrow-left"></i>主站</a>
+
+        <button type="button" class="music-island" id="musicIsland" aria-pressed="false" title="播放 / 暂停跨年夜 BGM (Sleepy Cat)">
+            <span class="vinyl"><img id="vinylCover" src="./img/intro-avatar.webp" alt=""></span>
+            <span class="music-meta">
+                <span class="music-title">Sleepy Cat · <span class="js-ny-year">2028</span></span>
+                <span class="music-sub" id="musicState">点击播放跨年 BGM</span>
+            </span>
+            <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </button>
+    </div>
+
+    <div class="hud-right-group">
+        <div class="scene-pill-bar" id="sceneBar" role="group" aria-label="4K 场景切换（48° 转场）">
+            <button type="button" class="scene-thumb" data-scene="remilia" aria-pressed="true" title="蕾米莉亚 · 湖畔烟花">
+                <img src="./img/ny-remilia-fireworks.jpg" alt="蕾米烟花">
+            </button>
+            <button type="button" class="scene-thumb" data-scene="yuyuko" aria-pressed="false" title="幽幽子 · 满月夜樱">
+                <img src="./img/ny-yuyuko-moon.jpg" alt="幽幽子满月">
+            </button>
+            <button type="button" class="scene-thumb" data-scene="shrine" aria-pressed="false" title="灵梦 · 星夜鸟居">
+                <img src="./img/ny-reimu-shrine.jpg" alt="灵梦星夜">
+            </button>
+            <button type="button" class="scene-thumb" data-scene="festival" aria-pressed="false" title="灵梦萃香 · 灯笼祭典">
+                <img src="./img/ny-reimu-festival.jpg" alt="灯笼祭典">
+            </button>
+        </div>
+
+        <button type="button" class="hud-btn" id="danmakuToggle" aria-pressed="true" title="开关飘屏心愿弹幕">
+            <i class="ic" data-lucide="message-square-text"></i><span>弹幕</span>
+        </button>
+        <button type="button" class="hud-btn" id="sfxToggle" aria-pressed="true" title="开关烟花与 UI 音效 (M)">
+            <i class="ic ic-sound" data-lucide="bell"></i><i class="ic ic-muted" data-lucide="bell-off"></i><span>音效</span>
+        </button>
+        <button type="button" class="hud-btn" id="cleanToggle" title="只留中央 3D 翻页倒计时与夜空烟花 (H)">
+            <i class="ic" data-lucide="maximize-2"></i><span>纯享倒数</span>
+        </button>
+    </div>
+</header>
+
+<!-- ui-moments 灵感：神社红金物理拉绳（下拉松手切换纯享倒数） -->
+<div class="shrine-cord" id="shrineCord" role="button" tabindex="0" aria-label="下拉神社拉绳切换纯享倒数模式" title="向下拉动切换纯享倒数">
+    <svg class="cord-svg" viewBox="0 0 34 158" aria-hidden="true">
+        <line id="cordLine" x1="17" y1="0" x2="17" y2="112" stroke="url(#cordGrad)" stroke-width="2.6" stroke-linecap="round"/>
+        <defs>
+            <linearGradient id="cordGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e11d48"/>
+                <stop offset="100%" stop-color="#fcd34d"/>
+            </linearGradient>
+        </defs>
+        <g id="cordKnob" transform="translate(17, 118)">
+            <circle r="10" fill="#171928" stroke="#fcd34d" stroke-width="2"/>
+            <circle r="4" fill="#ff6b8b"/>
+            <path d="M-3 10 L-6 26 M0 10 L0 28 M3 10 L6 26" stroke="#fcd34d" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+    </svg>
+    <span class="cord-tip">下拉切纯享</span>
+</div>
+
+<!-- 正中央：3D 机械翻页倒计时 + Magic UI 流光边框 -->
+<main class="center-stage">
+    <div class="acg-ribbon" id="acgRibbon">
+        <span class="ribbon-tag"><span class="js-ny-prev">2027</span> ▸ <span class="js-ny-year">2028</span></span>
+        <span class="ribbon-text"><span id="ribbonText">幻想乡跨年倒计时</span><span class="typed-caret" aria-hidden="true"></span></span>
+    </div>
+
+    <div class="clock-shell">
+        <div class="clock-inner" id="clockInner">
+            <div class="flip-row" role="timer" aria-live="off">
+                <div class="flip-group">
+                    <div class="flip-pair">
+                        <div class="flip-card" data-slot="h0"><span class="flip-digit">0</span></div>
+                        <div class="flip-card" data-slot="h1"><span class="flip-digit">0</span></div>
+                    </div>
+                    <span class="flip-unit-lbl" id="unitLbl0">HOURS</span>
+                </div>
+                <span class="flip-colon">:</span>
+                <div class="flip-group">
+                    <div class="flip-pair">
+                        <div class="flip-card" data-slot="m0"><span class="flip-digit">0</span></div>
+                        <div class="flip-card" data-slot="m1"><span class="flip-digit">0</span></div>
+                    </div>
+                    <span class="flip-unit-lbl" id="unitLbl1">MINUTES</span>
+                </div>
+                <span class="flip-colon">:</span>
+                <div class="flip-group">
+                    <div class="flip-pair">
+                        <div class="flip-card" data-slot="s0"><span class="flip-digit">0</span></div>
+                        <div class="flip-card" data-slot="s1"><span class="flip-digit">0</span></div>
+                    </div>
+                    <span class="flip-unit-lbl" id="unitLbl2">SECONDS</span>
+                </div>
+            </div>
+
+            <div class="celebrate-block">
+                <div class="celebrate-year js-ny-year" id="celebrateYear">2028</div>
+                <div class="celebrate-sub">新年快乐 · 幻想乡常伴</div>
+            </div>
+
+            <div class="year-progress">
+                <span class="js-ny-prev">2027</span>
+                <div class="yp-track"><div class="yp-fill" id="ypFill"></div></div>
+                <span class="yp-pct" id="ypPct">99.98%</span>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 底部悬浮玻璃灵动坞 -->
+<div class="dock-wrap" id="dockWrap">
+    <nav class="glass-dock" aria-label="跨年互动工具坞">
+        <button type="button" class="dock-item is-primary is-hold" id="rehearseBtn" title="长按 0.5 秒蓄力触发最后 10 秒零点彩排">
+            <span class="hold-fill" id="holdFill" aria-hidden="true"></span>
+            <i class="ic" data-lucide="timer"></i><span id="rehearseLabel">长按彩排零点</span>
+        </button>
+        <button type="button" class="dock-item" id="confettiBtn"><i class="ic" data-lucide="party-popper"></i>放双侧礼炮</button>
+        <span class="dock-div" aria-hidden="true"></span>
+        <button type="button" class="dock-item" id="openDanmakuBtn"><i class="ic" data-lucide="send"></i>发心愿弹幕</button>
+        <button type="button" class="dock-item" id="openOmikujiBtn"><i class="ic" data-lucide="scroll-text"></i>博丽御神签</button>
+        <button type="button" class="dock-item" id="openHoloBtn"><i class="ic" data-lucide="layers"></i>全员 3D 贺卡</button>
+    </nav>
+</div>
+
+<button type="button" class="clean-restore" id="cleanRestore" title="恢复工具栏 (H / Esc)"><i class="ic" data-lucide="minimize-2" style="vertical-align:-2px; margin-right:6px;"></i>显示界面 (H)</button>
+
+<!-- 抽屉 1：发跨年心愿弹幕 -->
+<div class="modal-layer" id="danmakuModal" hidden>
+    <div class="modal-bg" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+        <div class="modal-head">
+            <h2 class="modal-title" id="dmTitle"><i class="ic" data-lucide="message-square-plus"></i>发射 <span class="js-ny-year">2028</span> 心愿弹幕</h2>
+            <button type="button" class="modal-close" data-close aria-label="关闭"><i class="ic" data-lucide="x"></i></button>
+        </div>
+        <form class="dm-form" id="dmForm">
+            <input type="text" class="dm-input" id="dmInput" maxlength="24" placeholder="输入你的新年愿望，立刻飘过夜空…" autocomplete="off" required>
+            <div class="dm-char-row" id="dmCharRow">
+                <button type="button" class="dm-char-btn" data-char="reimu" aria-pressed="true"><img src="./img/reimu-avatar.webp" alt="">灵梦</button>
+                <button type="button" class="dm-char-btn" data-char="marisa" aria-pressed="false"><img src="./img/marisa-avatar.webp" alt="">魔理沙</button>
+                <button type="button" class="dm-char-btn" data-char="cirno" aria-pressed="false"><img src="./img/cirno-avatar.webp" alt="">琪露诺</button>
+                <button type="button" class="dm-char-btn" data-char="flandre" aria-pressed="false"><img src="./img/intro-avatar.webp" alt="">芙兰</button>
+                <button type="button" class="dm-char-btn" data-char="yuyuko" aria-pressed="false"><img src="./img/yuyuko-avatar.webp" alt="">幽幽子</button>
+            </div>
+            <div class="dm-presets" id="dmPresets">
+                <button type="button" class="dm-preset">新一年代码零 Bug！</button>
+                <button type="button" class="dm-preset">205 顿顿吃好饭</button>
+                <button type="button" class="dm-preset">十连双金不歪</button>
+                <button type="button" class="dm-preset">逢考必过全高分</button>
+                <button type="button" class="dm-preset">新年快乐！！</button>
+            </div>
+            <button type="submit" class="modal-primary-btn plane-btn" id="dmSubmitBtn"><i class="ic ic-plane" id="planeIcon" data-lucide="send"></i><span>发射到夜空</span></button>
+        </form>
+    </div>
+</div>
+
+<!-- 抽屉 2：博丽神社 2027 御神签 -->
+<div class="modal-layer" id="omikujiModal" hidden>
+    <div class="modal-bg" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="omiTitle">
+        <div class="modal-head">
+            <h2 class="modal-title" id="omiTitle"><i class="ic" data-lucide="scroll-text"></i>博丽神社 · <span class="js-ny-year">2028</span> 御神签</h2>
+            <button type="button" class="modal-close" data-close aria-label="关闭"><i class="ic" data-lucide="x"></i></button>
+        </div>
+
+        <div id="omiIntro">
+            <div class="omi-cover" id="omiCover">
+                <img src="./img/ny-reimu-redpacket.jpg" alt="灵梦接新年红包贺图" loading="lazy">
+            </div>
+            <div class="coin-stage">
+                <div class="sai-coin" id="saiCoin" aria-hidden="true">
+                    <div class="coin-face"><div class="coin-hole"></div><span>五円</span></div>
+                    <div class="coin-face is-back"><div class="coin-hole"></div><span>博丽</span></div>
+                </div>
+                <p style="font-size:0.84rem; color:var(--muted); text-align:center;">往赛钱箱抛一枚五円硬币，求一支 <span class="js-ny-year">2028</span> 博丽神社御神签。</p>
+            </div>
+        </div>
+
+        <article class="omi-slip" id="omiSlip" hidden>
+            <div class="omi-slip-head">
+                <div>
+                    <div class="omi-rank" id="omiRank">大吉</div>
+                    <div style="font-size:0.74rem; color:#6b5750; margin-top:4px;" id="omiNo">二〇二七 · 第一番</div>
+                </div>
+                <div class="omi-who">
+                    <span id="omiWho">博丽灵梦</span>
+                    <img id="omiImg" src="./img/reimu-avatar.webp" alt="">
+                </div>
+            </div>
+            <p class="omi-quote" id="omiQuote"></p>
+            <div class="omi-luck" id="omiLuck"></div>
+            <div style="margin-top:10px; font-size:0.76rem; color:#6b5750; display:flex; justify-content:space-between;">
+                <span id="omiYi"></span><span id="omiJi"></span>
+            </div>
+        </article>
+
+        <div class="omi-btn-row">
+            <button type="button" class="modal-primary-btn" id="drawOmiBtn">抛赛钱求新年签</button>
+            <button type="button" class="modal-ghost-btn" id="saveOmiBtn" hidden>保存 PNG</button>
+        </div>
+    </div>
+</div>
+
+<!-- 抽屉 3：全员 3D 烫金流光贺卡 -->
+<div class="modal-layer" id="holoModal" hidden>
+    <div class="modal-bg" data-close></div>
+    <div class="modal-card is-wide" role="dialog" aria-modal="true" aria-labelledby="holoTitle">
+        <div class="modal-head">
+            <h2 class="modal-title" id="holoTitle"><i class="ic" data-lucide="layers"></i>幻想乡全员 · <span class="js-ny-year">2028</span> 3D 烫金贺卡</h2>
+            <button type="button" class="modal-close" data-close aria-label="关闭"><i class="ic" data-lucide="x"></i></button>
+        </div>
+
+        <div class="holo-grid" id="holoGrid">
+            <button type="button" class="holo-card" data-char="flandre" aria-pressed="true"><img src="./img/intro.webp" alt="芙兰朵露"><span class="holo-sheen"></span><span class="holo-name">芙兰朵露</span></button>
+            <button type="button" class="holo-card" data-char="reimu" aria-pressed="false"><img src="./img/reimu.webp" alt="博丽灵梦"><span class="holo-sheen"></span><span class="holo-name">博丽灵梦</span></button>
+            <button type="button" class="holo-card" data-char="marisa" aria-pressed="false"><img src="./img/marisa.webp" alt="雾雨魔理沙"><span class="holo-sheen"></span><span class="holo-name">雾雨魔理沙</span></button>
+            <button type="button" class="holo-card" data-char="cirno" aria-pressed="false"><img src="./img/cirno.webp" alt="琪露诺"><span class="holo-sheen"></span><span class="holo-name">琪露诺</span></button>
+            <button type="button" class="holo-card" data-char="yuyuko" aria-pressed="false"><img src="./img/yuyuko.webp" alt="西行寺幽幽子"><span class="holo-sheen"></span><span class="holo-name">西行寺幽幽子</span></button>
+        </div>
+
+        <div class="holo-quote-bar" id="holoQuoteBar"></div>
+    </div>
+</div>
+
+<!-- 本地化的开源视觉与图标引擎 -->
+<script src="./assets/vendor/lucide.min.js"></script>
+<script src="./assets/vendor/gsap.min.js"></script>
+<script src="./assets/vendor/fireworks.umd.js"></script>
+<script src="./assets/vendor/confetti.min.js"></script>
+<script src="./src/newyear.js"></script>
+</body>
+</html>

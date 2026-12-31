@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-theme-mode="dark" data-accent="yuyuko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" id="themeColorMeta" content="#06070d">
+    <title>幻想乡 · QueStyle 音律空间</title>
+    <meta name="description" content="参考 QueMusic 着色器架构打造的 WebGL 3D 音律空间 & 流体逐字歌词播放器 — 支持本地 MP3/FLAC/M4A/WAV 解析与自动联网获取高清封面和 LRC 同步歌词。">
+    <link rel="icon" href="./img/intro-avatar.webp" type="image/webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #3b82f6;
+            --accent-rgb: 59, 130, 246;
+            --bar-bg: rgba(236, 240, 248, 0.86);
+            --bar-border: rgba(255, 255, 255, 0.68);
+            --bar-ink: #171923;
+            --bar-muted: #565f73;
+            --drawer-bg: rgba(14, 16, 26, 0.86);
+            --drawer-border: rgba(255, 255, 255, 0.14);
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+            /* QueMusic 同款歌词弹簧贝塞尔曲线 */
+            --lyric-spring: cubic-bezier(0.24, 0.06, 0.00, 1.03);
+            --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        body.bar-dark {
+            --bar-bg: rgba(16, 19, 30, 0.82);
+            --bar-border: rgba(255, 255, 255, 0.13);
+            --bar-ink: #f4f6fc;
+            --bar-muted: rgba(226, 232, 248, 0.62);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        [hidden] { display: none !important; }
+        a { color: inherit; text-decoration: none; }
+        button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+        img { display: block; max-width: 100%; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #06070d;
+            color: #ffffff;
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        .ic { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.85; }
+        .ic-sm { width: 15px; height: 15px; }
+        .ic-lg { width: 21px; height: 21px; }
+
+        /* ================================================================
+           1. 全屏 WebGL 着色器主画布（同时承载 3D 六大预设 & 封面流体着色器）
+           ================================================================ */
+        .stage-root {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            overflow: hidden;
+            background: #05060b;
+        }
+        #glCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+        #glCanvas:active { cursor: grabbing; }
+        body[data-mode="fluid"] #glCanvas { cursor: default; }
+
+        /* ================================================================
+           2. QueMusic 极简悬浮顶栏图标（左上 3 钮 + 居中模式切换 + 右上 3 钮）
+           ================================================================ */
+        .top-chrome {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: max(14px, env(safe-area-inset-top)) 18px 10px;
+            pointer-events: none;
+            transition: opacity 260ms ease, transform 260ms var(--ease);
+        }
+        .top-chrome > * { pointer-events: auto; }
+        body.is-pure .top-chrome { opacity: 0; transform: translateY(-16px); pointer-events: none; }
+
+        .chrome-group { display: inline-flex; align-items: center; gap: 6px; }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.86);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--bounce), border-color 160ms ease;
+        }
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+        }
+        .icon-btn.is-active {
+            background: rgba(var(--accent-rgb), 0.34);
+            border-color: rgba(var(--accent-rgb), 0.72);
+            color: #ffffff;
+        }
+
+        .mode-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 4px;
+            border-radius: 999px;
+            background: rgba(10, 12, 22, 0.42);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .mode-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 30px;
+            padding: 0 14px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.72);
+            transition: background-color 180ms ease, color 180ms ease;
+        }
+        .mode-tab:hover { color: #ffffff; }
+        .mode-tab.is-active { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+
+        /* ================================================================
+           3. 模式 A：3D 舞台居中景深双语歌词板（随镜头拖拽微透视，可开关）
+           ================================================================ */
+        .stage-lyrics-overlay {
+            position: fixed;
+            left: 50%;
+            top: 47%;
+            transform: translate(-50%, -50%);
+            z-index: 12;
+            width: min(720px, 86vw);
+            height: 360px;
+            pointer-events: none;
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 80%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 20%, #000 80%, transparent 100%);
+            transition: opacity 360ms var(--ease);
+            overflow: hidden;
+            perspective: 900px;
+        }
+        body[data-mode="fluid"] .stage-lyrics-overlay,
+        body.lyrics-off .stage-lyrics-overlay {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .stage-lyrics-track {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 22px;
+            padding: 150px 14px;
+            transition: transform 460ms var(--lyric-spring);
+            will-change: transform;
+        }
+        .sl-line {
+            cursor: pointer;
+            pointer-events: auto;
+            transition: opacity 360ms ease, transform 360ms var(--ease), filter 360ms ease;
+            opacity: 0.34;
+            filter: blur(1.0px);
+            transform: scale(0.92);
+            text-shadow: 0 3px 18px rgba(0, 0, 0, 0.85), 0 0 28px rgba(var(--accent-rgb), 0.25);
+        }
+        .sl-line.is-near { opacity: 0.68; filter: blur(0.25px); transform: scale(0.98); }
+        .sl-line.is-active {
+            opacity: 1;
+            filter: blur(0);
+            transform: scale(1.12);
+            text-shadow: 0 3px 20px rgba(0, 0, 0, 0.78), 0 0 26px rgba(var(--accent-rgb), 0.55);
+        }
+        .sl-main {
+            font-size: clamp(1.05rem, 1.9vw, 1.42rem);
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: #ffffff;
+            line-height: 1.35;
+        }
+        .sl-sub {
+            margin-top: 4px;
+            font-size: clamp(0.75rem, 1.05vw, 0.88rem);
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.76);
+        }
+
+        /* ================================================================
+           3B. 环绕Hz 模式居中发光黑胶核心 + 实时 Hz 读数环（零挡频谱）
+           ================================================================ */
+        .hz-center-hub {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0.84);
+            z-index: 11;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 360ms var(--ease), transform 360ms var(--ease);
+        }
+        body[data-mode="3d"][data-preset="6"]:not(.hide-hz-disc) .hz-center-hub {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .hz-disc-btn {
+            position: relative;
+            width: clamp(146px, 24vmin, 224px);
+            height: clamp(146px, 24vmin, 224px);
+            border-radius: 50%;
+            padding: 4px;
+            background: conic-gradient(from 0deg, var(--accent), #38bdf8, #f472b6, var(--accent));
+            box-shadow: 0 0 46px rgba(var(--accent-rgb), 0.5), inset 0 0 18px rgba(255, 255, 255, 0.25);
+            pointer-events: auto;
+            cursor: pointer;
+            will-change: transform;
+        }
+        .hz-disc-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid rgba(6, 8, 16, 0.85);
+            background: #0d101c;
+            animation: spinHzDisc 20s linear infinite;
+            animation-play-state: paused;
+        }
+        body.is-playing .hz-disc-inner { animation-play-state: running; }
+        @keyframes spinHzDisc { to { transform: rotate(360deg); } }
+        .hz-disc-inner img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+
+        .hz-readout {
+            position: fixed;
+            left: 50%;
+            top: 72px;
+            transform: translateX(-50%);
+            z-index: 15;
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            padding: 5px 16px;
+            border-radius: 999px;
+            background: rgba(10, 12, 22, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(14px);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            color: rgba(255, 255, 255, 0.86);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 280ms ease;
+        }
+        body[data-mode="3d"][data-preset="6"]:not(.hide-hz-hud) .hz-readout { opacity: 1; }
+        body.is-pure .hz-readout { opacity: 0; }
+        .hz-readout b { color: #ffffff; font-weight: 700; }
+        .hz-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* 环绕Hz 模式下把悬浮歌词放到下方避免盖住中心唱片 */
+        body[data-mode="3d"][data-preset="6"] .stage-lyrics-overlay {
+            top: auto;
+            bottom: 84px;
+            transform: translateX(-50%);
+            height: 112px;
+        }
+        body[data-mode="3d"][data-preset="6"] .stage-lyrics-track { padding: 34px 14px; }
+
+        /* ================================================================
+           4. 模式 B：QueMusic 流体着色器封面 + 逐字扫光失焦歌词（还原图 2 & lyric2.jpg）
+           ================================================================ */
+        .fluid-view {
+            position: fixed;
+            inset: 0 0 68px 0;
+            z-index: 14;
+            display: grid;
+            grid-template-columns: minmax(280px, 0.90fr) minmax(340px, 1.30fr);
+            align-items: center;
+            gap: clamp(36px, 6.5vw, 100px);
+            padding: 64px clamp(28px, 7.5vw, 120px) 20px;
+            opacity: 0;
+            transform: scale(0.985);
+            pointer-events: none;
+            transition: opacity 420ms var(--ease), transform 420ms var(--ease);
+        }
+        body[data-mode="fluid"] .fluid-view {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        .fluid-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            max-width: 376px;
+            justify-self: end;
+            width: 100%;
+        }
+        .cover-card {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.44), 0 6px 20px rgba(0, 0, 0, 0.26);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            cursor: pointer;
+            transition: transform 280ms var(--ease);
+            will-change: transform;
+        }
+        .cover-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+
+        .fluid-title {
+            margin-top: 26px;
+            font-size: clamp(1.5rem, 2.4vw, 2.0rem);
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.26);
+            line-height: 1.25;
+            word-break: break-word;
+        }
+        .fluid-artist {
+            margin-top: 7px;
+            font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.72);
+        }
+        .fluid-meta-row {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .f-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            font-size: 0.73rem;
+            color: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(10px);
+        }
+        .f-pill-btn { cursor: pointer; transition: background-color 160ms ease, transform 160ms var(--bounce); }
+        .f-pill-btn:hover { background: rgba(255, 255, 255, 0.24); transform: translateY(-1px); }
+
+        .fluid-lyrics-viewport {
+            position: relative;
+            height: min(74vh, 650px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+        }
+        .fluid-lyrics-viewport::-webkit-scrollbar { display: none; }
+        .fluid-lyrics-track {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            padding: 250px 10px 260px 6px;
+        }
+        .fl-line {
+            cursor: pointer;
+            transform-origin: left center;
+            transition: opacity 420ms ease, filter 420ms ease, transform 420ms var(--ease);
+            opacity: 0.26;
+            filter: blur(2.6px);
+            transform: scale(0.955);
+        }
+        .fl-line:hover { opacity: 0.88; filter: blur(0px); }
+        .fl-line.is-near { opacity: 0.50; filter: blur(1.2px); transform: scale(0.985); }
+        .fl-line.is-active {
+            opacity: 1;
+            filter: blur(0);
+            transform: scale(1.03);
+        }
+        /* 手动滚动浏览歌词时自动解除模糊，方便看清任意行 */
+        body.is-lyric-scrolling .fl-line {
+            opacity: 0.68;
+            filter: blur(0px);
+        }
+        body.is-lyric-scrolling .fl-line.is-active {
+            opacity: 1;
+        }
+        .fl-main {
+            font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+            font-weight: 800;
+            line-height: 1.32;
+            color: rgba(255, 255, 255, 0.88);
+            text-shadow: 0 4px 26px rgba(0, 0, 0, 0.18);
+        }
+        /* QueMusic 同款卡拉 OK 逐字平滑扫光填充（--sweep: 0%..100%） */
+        .fl-line.is-active .fl-main {
+            background-image: linear-gradient(
+                90deg,
+                #ffffff 0%,
+                #ffffff var(--sweep, 100%),
+                rgba(255, 255, 255, 0.42) calc(var(--sweep, 100%) + 6%),
+                rgba(255, 255, 255, 0.42) 100%
+            );
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: none;
+            filter: drop-shadow(0 3px 16px rgba(0, 0, 0, 0.26));
+        }
+        .fl-sub {
+            margin-top: 6px;
+            font-size: clamp(0.96rem, 1.32vw, 1.14rem);
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.72);
+            line-height: 1.4;
+        }
+
+        /* ================================================================
+           5. 首次提示条 + 右下角 QueMusic 风格双悬浮按钮（3D DIY 面板 + 歌词开关）
+           ================================================================ */
+        .welcome-float {
+            position: fixed;
+            left: 50%;
+            bottom: 92px;
+            transform: translateX(-50%);
+            z-index: 22;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 10px 7px 16px;
+            border-radius: 999px;
+            background: rgba(14, 16, 28, 0.74);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48);
+            transition: opacity 300ms ease, transform 300ms var(--ease);
+        }
+        body.has-interacted .welcome-float {
+            opacity: 0;
+            transform: translateX(-50%) translateY(14px);
+            pointer-events: none;
+        }
+        .wf-text { font-size: 0.79rem; color: rgba(255, 255, 255, 0.86); white-space: nowrap; }
+        .wf-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            transition: transform 180ms var(--bounce), background-color 180ms ease;
+        }
+        .wf-btn-primary { background: var(--accent); color: #ffffff; }
+        .wf-btn-primary:hover { transform: translateY(-1px); }
+        .wf-btn-ghost { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+        .wf-btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
+
+        .stage-fab-pair {
+            position: fixed;
+            right: 20px;
+            bottom: 86px;
+            z-index: 25;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        body.is-pure .stage-fab-pair { opacity: 0.2; }
+        body.is-pure .stage-fab-pair:hover { opacity: 1; }
+        .fab-round {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.26);
+            color: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+            transition: transform 180ms var(--bounce), background-color 180ms ease;
+        }
+        .fab-round:hover { transform: scale(1.08); background: rgba(255, 255, 255, 0.28); }
+        .fab-round.is-active { background: rgba(255, 255, 255, 0.88); color: #171923; }
+
+        /* ================================================================
+           6. QueMusic 同款贴底通栏播控条 + 顶缘极细进度条
+           ================================================================ */
+        .player-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 68px;
+            z-index: 40;
+            background: var(--bar-bg);
+            border-top: 1px solid var(--bar-border);
+            backdrop-filter: blur(28px) saturate(1.45);
+            -webkit-backdrop-filter: blur(28px) saturate(1.45);
+            color: var(--bar-ink);
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1.15fr);
+            align-items: center;
+            padding: 0 20px;
+            gap: 12px;
+            transition: transform 300ms var(--ease), opacity 300ms ease;
+        }
+        body.is-pure .player-bar { transform: translateY(100%); opacity: 0; pointer-events: none; }
+
+        .top-progress {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -5px;
+            height: 11px;
+            cursor: pointer;
+            touch-action: none;
+            z-index: 5;
+        }
+        .top-progress-track {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 4px;
+            height: 3px;
+            background: rgba(0, 0, 0, 0.10);
+            transition: height 140ms ease, top 140ms ease;
+        }
+        body.bar-dark .top-progress-track { background: rgba(255, 255, 255, 0.12); }
+        .top-progress:hover .top-progress-track,
+        .top-progress.is-dragging .top-progress-track { height: 5px; top: 3px; }
+        .top-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.72);
+            position: relative;
+        }
+        .top-progress-knob {
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2.5px solid var(--accent);
+            transform: translateY(-50%) scale(0);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+            transition: transform 150ms var(--bounce);
+        }
+        .top-progress:hover .top-progress-knob,
+        .top-progress.is-dragging .top-progress-knob { transform: translateY(-50%) scale(1); }
+
+        .bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .bar-cover {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            object-fit: cover;
+            object-position: center 20%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .bar-meta { min-width: 0; max-width: 220px; }
+        .bar-title { font-size: 0.88rem; font-weight: 700; color: var(--bar-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-artist { font-size: 0.75rem; color: var(--bar-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+        .bar-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bar-muted);
+            transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--bounce);
+        }
+        .bar-btn:hover { background: rgba(0, 0, 0, 0.07); color: var(--bar-ink); }
+        body.bar-dark .bar-btn:hover { background: rgba(255, 255, 255, 0.1); }
+        .bar-btn.is-active { color: var(--accent); }
+
+        .bar-center { display: inline-flex; align-items: center; gap: 10px; }
+        .bar-play {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(var(--accent-rgb), 0.44);
+            transition: transform 180ms var(--bounce), box-shadow 180ms ease;
+        }
+        .bar-play:hover { transform: scale(1.07); box-shadow: 0 10px 26px rgba(var(--accent-rgb), 0.56); }
+        .bar-play:active { transform: scale(0.94); }
+
+        .bar-right { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+        .bar-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.76rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--bar-muted);
+            margin-right: 4px;
+            white-space: nowrap;
+        }
+        .vol-wrap { display: inline-flex; align-items: center; gap: 6px; }
+        .vol-range { width: 74px; accent-color: var(--accent); cursor: pointer; height: 4px; }
+
+        /* ================================================================
+           7. 滑出式侧边抽屉（播放队列 / 联网搜图搜词 / QueMusic 3D DIY & EQ 面板）
+           ================================================================ */
+        .side-drawer {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            bottom: 84px;
+            width: min(390px, calc(100vw - 32px));
+            z-index: 50;
+            border-radius: 22px;
+            background: var(--drawer-bg);
+            border: 1px solid var(--drawer-border);
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.56);
+            display: flex;
+            flex-direction: column;
+            padding: 18px;
+            gap: 13px;
+            transform: translateX(calc(100% + 28px));
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 300ms var(--ease), opacity 220ms ease;
+            overflow-y: auto;
+        }
+        .side-drawer.is-open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+
+        .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .drawer-title { display: inline-flex; align-items: center; gap: 8px; font-size: 0.96rem; font-weight: 800; color: #ffffff; }
+        .drawer-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(var(--accent-rgb), 0.24);
+            color: #ffffff;
+        }
+
+        .import-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+        .d-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 11px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+        .d-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.28); }
+        .d-btn-primary { background: var(--accent); border-color: transparent; }
+
+        .pl-scroll { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px; }
+        .pl-scroll::-webkit-scrollbar { width: 4px; }
+        .pl-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
+
+        .pl-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 13px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+        .pl-row:hover { background: rgba(255, 255, 255, 0.08); }
+        .pl-row.is-active { background: rgba(var(--accent-rgb), 0.24); border-color: rgba(var(--accent-rgb), 0.5); }
+        .pl-cover { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; object-position: center 20%; flex-shrink: 0; }
+        .pl-info { flex: 1; min-width: 0; }
+        .pl-name { font-size: 0.82rem; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pl-sub { font-size: 0.72rem; color: rgba(255, 255, 255, 0.58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pl-dur { font-family: 'JetBrains Mono', monospace; font-size: 0.71rem; color: rgba(255, 255, 255, 0.55); }
+        .pl-del { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.48); }
+        .pl-del:hover { background: rgba(244, 63, 94, 0.22); color: #fb7185; }
+
+        .studio-section { display: flex; flex-direction: column; gap: 8px; }
+        .studio-label { display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem; color: rgba(255, 255, 255, 0.74); font-weight: 600; }
+        .studio-label span:last-child { font-family: 'JetBrains Mono', monospace; color: #ffffff; }
+        .chip-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        .chip-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+        .s-chip {
+            height: 32px;
+            border-radius: 10px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.78);
+            transition: all 150ms ease;
+        }
+        .s-chip:hover { color: #ffffff; background: rgba(255, 255, 255, 0.16); }
+        .s-chip.is-active { background: rgba(var(--accent-rgb), 0.34); border-color: rgba(var(--accent-rgb), 0.8); color: #ffffff; }
+        .s-slider { width: 100%; accent-color: var(--accent); cursor: pointer; }
+        .hint-line { font-size: 0.72rem; color: rgba(255, 255, 255, 0.52); }
+
+        .search-bar { display: flex; gap: 6px; }
+        .search-input {
+            flex: 1;
+            height: 34px;
+            border-radius: 10px;
+            padding: 0 11px;
+            background: rgba(0, 0, 0, 0.38);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            font-size: 0.78rem;
+            user-select: text;
+        }
+        .search-results { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+        .sr-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 9px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+        .sr-card:hover { background: rgba(var(--accent-rgb), 0.24); border-color: rgba(var(--accent-rgb), 0.55); }
+        .sr-img { width: 38px; height: 38px; border-radius: 7px; object-fit: cover; flex-shrink: 0; background: rgba(255,255,255,0.08); }
+        .sr-meta { flex: 1; min-width: 0; }
+        .sr-t { font-size: 0.79rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sr-s { font-size: 0.7rem; color: rgba(255,255,255,0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sr-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.12); color: #e2e8f0; flex-shrink: 0; }
+
+        .lrc-area {
+            width: 100%;
+            min-height: 76px;
+            resize: vertical;
+            border-radius: 12px;
+            padding: 9px 11px;
+            background: rgba(0, 0, 0, 0.36);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.73rem;
+            line-height: 1.45;
+            user-select: text;
+        }
+
+        .exit-pure-btn {
+            position: fixed;
+            top: 16px;
+            right: 18px;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            height: 34px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: rgba(16, 18, 30, 0.66);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(14px);
+            color: #ffffff;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+        body.is-pure .exit-pure-btn { display: inline-flex; }
+
+        .drop-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: rgba(6, 7, 14, 0.74);
+            backdrop-filter: blur(18px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 180ms ease;
+        }
+        .drop-overlay.is-visible { opacity: 1; pointer-events: auto; }
+        .drop-box {
+            padding: 36px 48px;
+            border-radius: 26px;
+            background: rgba(20, 22, 38, 0.9);
+            border: 2px dashed var(--accent);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        .drop-box h2 { font-size: 1.25rem; font-weight: 800; }
+        .drop-box p { font-size: 0.84rem; color: rgba(255, 255, 255, 0.72); }
+
+        .viz-toast {
+            position: fixed;
+            top: 66px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-8px);
+            z-index: 95;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(16, 18, 30, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(16px);
+            color: #ffffff;
+            font-size: 0.8rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease, transform 200ms var(--ease);
+        }
+        .viz-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 900px) {
+            .fluid-view { grid-template-columns: 1fr; padding: 66px 22px 18px; gap: 18px; align-content: center; }
+            .fluid-left { justify-self: center; align-items: center; text-align: center; max-width: 240px; }
+            .fluid-title { margin-top: 14px; font-size: 1.25rem; }
+            .fluid-meta-row { justify-content: center; }
+            .fluid-lyrics-viewport { height: 36vh; }
+            .fluid-lyrics-track { align-items: center; text-align: center; padding: 90px 8px; gap: 18px; }
+            .fl-line { transform-origin: center center; }
+            .fl-main { font-size: 1.22rem; }
+            .fl-sub { font-size: 0.86rem; }
+        }
+        @media (max-width: 680px) {
+            .mode-pill { display: none; }
+            .bar-time, .vol-range { display: none; }
+            .player-bar { padding: 0 12px; gap: 8px; }
+            .welcome-float { width: calc(100vw - 24px); justify-content: space-between; }
+            .wf-text { display: none; }
+        }
+    </style>
+</head>
+<body data-mode="3d" data-preset="6">
+
+<!-- 1. 全屏 WebGL2/WebGL 着色器主画布 -->
+<div class="stage-root">
+    <canvas id="glCanvas"></canvas>
+</div>
+
+<!-- 2. 极简悬浮顶栏（对齐 QueMusic 边缘留白） -->
+<header class="top-chrome">
+    <div class="chrome-group">
+        <a class="icon-btn" href="./index.html" title="返回幻想乡主站" aria-label="返回主站">
+            <i class="ic" data-lucide="chevron-down"></i>
+        </a>
+        <button type="button" class="icon-btn" id="topSwitchModeBtn" title="切换 3D 音律 / 流体歌词模式" aria-label="切换模式">
+            <i class="ic" data-lucide="paintbrush"></i>
+        </button>
+        <button type="button" class="icon-btn" id="topSearchBtn" title="联网搜索封面与同步歌词 / 编辑 LRC" aria-label="搜封面歌词">
+            <i class="ic" data-lucide="square-pen"></i>
+        </button>
+    </div>
+
+    <div class="mode-pill" id="modeTabs" role="tablist" aria-label="快捷可视化模式">
+        <button type="button" class="mode-tab" data-quick="cubes" role="tab" aria-selected="false">
+            <i class="ic ic-sm" data-lucide="boxes"></i>方块场
+        </button>
+        <button type="button" class="mode-tab is-active" data-quick="electric-hz" role="tab" aria-selected="true">
+            <i class="ic ic-sm" data-lucide="zap"></i>电弧 Hz
+        </button>
+        <button type="button" class="mode-tab" data-quick="fluid" role="tab" aria-selected="false">
+            <i class="ic ic-sm" data-lucide="disc-3"></i>流体歌词
+        </button>
+    </div>
+
+    <div class="chrome-group">
+        <button type="button" class="icon-btn" id="topPickAudioBtn" title="导入本地音频 / LRC / 封面图" aria-label="导入音频">
+            <i class="ic" data-lucide="folder-plus"></i>
+        </button>
+        <button type="button" class="icon-btn" id="studioBtn" title="3D 预设与声学调校" aria-label="设置">
+            <i class="ic" data-lucide="settings"></i>
+        </button>
+        <button type="button" class="icon-btn" id="pureBtn" title="纯净沉浸模式 (H)" aria-label="纯净模式">
+            <i class="ic" data-lucide="maximize-2"></i>
+        </button>
+    </div>
+</header>
+
+<button type="button" class="exit-pure-btn" id="exitPureBtn">
+    <i class="ic ic-sm" data-lucide="minimize-2"></i>退出纯净 (H)
+</button>
+
+<!-- 3. 模式 A：3D 舞台居中景深双语歌词 -->
+<div class="stage-lyrics-overlay" id="stageLyricsOverlay" aria-label="3D 悬浮同步歌词">
+    <div class="stage-lyrics-track" id="stageLyricsTrack"></div>
+</div>
+
+<!-- 3B. 环绕 Hz 模式中心旋转唱片 + 实时频域读数条 -->
+<div class="hz-readout" id="hzReadout" aria-label="实时频率遥测">
+    <span class="hz-dot" id="hzDot"></span>
+    <span>主频 <b id="hzPeakVal">0 Hz</b></span>
+    <span>响度 <b id="hzDbVal">-∞ dB</b></span>
+    <span>低/中/高 <b id="hzBandsVal">0 / 0 / 0</b></span>
+</div>
+
+<div class="hz-center-hub">
+    <div class="hz-disc-btn" id="hzDiscBtn" role="button" tabindex="0" aria-label="点击唱片播放或暂停">
+        <div class="hz-disc-inner">
+            <img id="hzCoverImg" src="./img/ny-remilia-fireworks.jpg" alt="当前曲目封面">
+        </div>
+    </div>
+</div>
+
+<!-- 4. 模式 B：QueMusic 流体着色器封面 + 逐字扫光失焦歌词 -->
+<section class="fluid-view" id="fluidView" aria-label="流体封面与逐字歌词">
+    <div class="fluid-left">
+        <div class="cover-card" id="fluidCoverCard" title="点击播放 / 暂停">
+            <img id="fluidCoverImg" src="./img/ny-remilia-fireworks.jpg" alt="专辑封面">
+        </div>
+        <h1 class="fluid-title" id="fluidTitle">Sleepy Cat · 午夜内置音轨</h1>
+        <div class="fluid-artist" id="fluidArtist">Mixkit Chill · 幻想乡音律空间</div>
+        <div class="fluid-meta-row">
+            <span class="f-pill" id="badgeFormat">MP3</span>
+            <span class="f-pill" id="badgeMetaSource">内置曲目</span>
+            <button type="button" class="f-pill f-pill-btn" id="fluidMatchBtn">
+                <i class="ic ic-sm" data-lucide="sparkles"></i>联网搜图搜词
+            </button>
+        </div>
+    </div>
+
+    <div class="fluid-lyrics-viewport" id="fluidLyricsViewport">
+        <div class="fluid-lyrics-track" id="fluidLyricsTrack"></div>
+    </div>
+</section>
+
+<!-- 5. 首次导入引导浮条 -->
+<div class="welcome-float" id="welcomeFloat">
+    <span class="wf-text">拖入本地音乐（MP3/FLAC/M4A/WAV）· 拖动可旋转 3D 视角 · 滚轮缩放 · 双击回正</span>
+    <button type="button" class="wf-btn wf-btn-primary" id="wfPickBtn">
+        <i class="ic ic-sm" data-lucide="file-audio"></i>打开本地音乐
+    </button>
+    <button type="button" class="wf-btn wf-btn-ghost" id="wfPlayBtn">
+        <i class="ic ic-sm" data-lucide="play"></i>先试听
+    </button>
+</div>
+
+<!-- 6. 右下角 QueMusic 风格双悬浮圆钮（3D 预设调校 + 悬浮歌词开关） -->
+<div class="stage-fab-pair">
+    <button type="button" class="fab-round" id="fabDiyBtn" title="打开 3D 背景预设与参数面板">
+        <i class="ic" data-lucide="aperture"></i>
+    </button>
+    <button type="button" class="fab-round is-active" id="fabToggleLyrics" title="显示 / 隐藏 3D 悬浮歌词 (L)">
+        <i class="ic" data-lucide="message-square-text"></i>
+    </button>
+</div>
+
+<!-- 7. QueMusic 同款贴底通栏播控条 -->
+<footer class="player-bar" id="playerBar">
+    <div class="top-progress" id="progressBar" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="top-progress-track">
+            <div class="top-progress-fill" id="progressFill">
+                <span class="top-progress-knob"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bar-left">
+        <img class="bar-cover" id="barCoverImg" src="./img/ny-remilia-fireworks.jpg" alt="封面" title="点击切换流体歌词 / 3D 场景">
+        <div class="bar-meta">
+            <div class="bar-title" id="barTitle">Sleepy Cat · 午夜内置音轨</div>
+            <div class="bar-artist" id="barArtist">Mixkit Chill · 幻想乡音律空间</div>
+        </div>
+        <button type="button" class="bar-btn" id="likeBtn" title="收藏本曲">
+            <i class="ic" data-lucide="heart"></i>
+        </button>
+        <button type="button" class="bar-btn" id="barMatchBtn" title="联网匹配封面与同步歌词">
+            <i class="ic" data-lucide="cloud-download"></i>
+        </button>
+    </div>
+
+    <div class="bar-center">
+        <button type="button" class="bar-btn" id="loopBtn" title="列表循环">
+            <i class="ic" data-lucide="repeat"></i>
+        </button>
+        <button type="button" class="bar-btn" id="prevBtn" title="上一曲">
+            <i class="ic" data-lucide="skip-back"></i>
+        </button>
+        <button type="button" class="bar-play" id="playBtn" title="播放 / 暂停 (Space)" aria-label="播放或暂停">
+            <i class="ic ic-lg" data-lucide="play"></i>
+        </button>
+        <button type="button" class="bar-btn" id="nextBtn" title="下一曲">
+            <i class="ic" data-lucide="skip-forward"></i>
+        </button>
+        <button type="button" class="bar-btn" id="eqToggleBtn" title="声学均衡器 & 3D 调校">
+            <i class="ic" data-lucide="sliders-vertical"></i>
+        </button>
+    </div>
+
+    <div class="bar-right">
+        <span class="bar-time" id="barTime">00:00 / 00:00</span>
+        <button type="button" class="bar-btn" id="barToneBtn" title="切换底栏冰霜浅色 / 深夜磨砂">
+            <i class="ic" data-lucide="sun-moon"></i>
+        </button>
+        <div class="vol-wrap">
+            <button type="button" class="bar-btn" id="muteBtn" title="静音 (M)">
+                <i class="ic" data-lucide="volume-2"></i>
+            </button>
+            <input type="range" class="vol-range" id="volSlider" min="0" max="1" step="0.01" value="0.82" aria-label="音量">
+        </div>
+        <button type="button" class="bar-btn" id="queueBtn" title="本地播放列表">
+            <i class="ic" data-lucide="list-music"></i>
+        </button>
+    </div>
+</footer>
+
+<!-- 8A. 播放列表抽屉 -->
+<aside class="side-drawer" id="queueDrawer" aria-label="本地播放列表">
+    <div class="drawer-head">
+        <div class="drawer-title">
+            <i class="ic" data-lucide="list-music"></i>本地音轨队列
+            <span class="drawer-sub" id="queueCount">1 首</span>
+        </div>
+        <button type="button" class="icon-btn" id="closeQueueBtn" aria-label="关闭队列">
+            <i class="ic ic-sm" data-lucide="x"></i>
+        </button>
+    </div>
+
+    <div class="import-row">
+        <button type="button" class="d-btn d-btn-primary" id="pickFilesBtn">
+            <i class="ic ic-sm" data-lucide="file-audio"></i>选文件
+        </button>
+        <button type="button" class="d-btn" id="pickFolderBtn">
+            <i class="ic ic-sm" data-lucide="folder-open"></i>选目录
+        </button>
+        <button type="button" class="d-btn" id="pickCoverBtn">
+            <i class="ic ic-sm" data-lucide="image"></i>换封面
+        </button>
+    </div>
+
+    <div class="pl-scroll" id="playlistList" role="list"></div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.73rem;color:rgba(255,255,255,0.52);padding-top:6px;border-top:1px solid rgba(255,255,255,0.1);">
+        <span>优先读本地内嵌与同名 .lrc / 封面</span>
+        <button type="button" id="clearQueueBtn" style="color:#fb7185;font-weight:700;">清空</button>
+    </div>
+</aside>
+
+<!-- 8B. 联网搜封面 & 同步歌词抽屉 -->
+<aside class="side-drawer" id="searchDrawer" aria-label="联网匹配封面与歌词">
+    <div class="drawer-head">
+        <div class="drawer-title">
+            <i class="ic" data-lucide="sparkles"></i>封面与同步歌词匹配
+        </div>
+        <button type="button" class="icon-btn" id="closeSearchBtn" aria-label="关闭搜索">
+            <i class="ic ic-sm" data-lucide="x"></i>
+        </button>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label">
+            <span>缺封面/缺歌词时自动联网补全</span>
+            <button type="button" class="s-chip is-active" id="autoOnlineToggle" style="height:24px;padding:0 10px;">已开启</button>
+        </div>
+        <div class="search-bar">
+            <input type="text" class="search-input" id="searchQueryInput" placeholder="输入 歌名 歌手（如 God knows 平野綾）">
+            <button type="button" class="d-btn d-btn-primary" id="runOnlineSearchBtn" style="flex-shrink:0;">
+                <i class="ic ic-sm" data-lucide="search"></i>搜索
+            </button>
+        </div>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>高清封面候选（iTunes / 网易云）</span><span id="coverResultCount">0</span></div>
+        <div class="search-results" id="coverResults"></div>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>LRC 同步歌词候选（LRCLIB）</span><span id="lrcResultCount">0</span></div>
+        <div class="search-results" id="lrcResults"></div>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label">
+            <span>本地导入 / 粘贴 LRC</span>
+            <button type="button" id="pickLrcBtn" style="color:#60a5fa;font-weight:700;font-size:0.73rem;">打开本地 .lrc</button>
+        </div>
+        <textarea class="lrc-area" id="lrcTextarea" placeholder="[00:05.00] あなたは許してくれない&#10;[00:05.00] 你也从未允许"></textarea>
+        <button type="button" class="d-btn d-btn-primary" id="applyLrcBtn">
+            <i class="ic ic-sm" data-lucide="check"></i>应用粘贴的歌词
+        </button>
+    </div>
+</aside>
+
+<!-- 8C. QueMusic 风格 3D 预设与声学调校面板 -->
+<aside class="side-drawer" id="studioDrawer" aria-label="3D 预设与声学调校">
+    <div class="drawer-head">
+        <div class="drawer-title">
+            <i class="ic" data-lucide="aperture"></i>QueStyle 3D 与声学调校
+        </div>
+        <button type="button" class="icon-btn" id="closeStudioBtn" aria-label="关闭设置">
+            <i class="ic ic-sm" data-lucide="x"></i>
+        </button>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>WebGL 音律场景预设（1-7 快捷键）</span><span id="presetName">电弧 Hz</span></div>
+        <div class="chip-grid-4" id="presetChips">
+            <button type="button" class="s-chip" data-preset="0">方块场</button>
+            <button type="button" class="s-chip" data-preset="1">平面星空</button>
+            <button type="button" class="s-chip" data-preset="2">星尘</button>
+            <button type="button" class="s-chip" data-preset="3">光隧</button>
+            <button type="button" class="s-chip" data-preset="4">星环</button>
+            <button type="button" class="s-chip" data-preset="5">舞台</button>
+            <button type="button" class="s-chip is-active" data-preset="6" style="grid-column: span 2;">电弧 Hz</button>
+        </div>
+        <div class="hint-line">方块/星空/舞台支持拖动旋转 · 滚轮缩放 · 双击回正</div>
+    </div>
+
+    <div class="studio-section" id="hzSettingsGroup" style="padding:11px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.09);gap:10px;">
+        <div class="studio-label">
+            <span>电弧 Hz 专属参数</span>
+            <span id="hzStyleName">均衡电弧</span>
+        </div>
+        <div class="chip-grid-3" id="hzStyleChips">
+            <button type="button" class="s-chip is-active" data-hzstyle="balanced">均衡电弧</button>
+            <button type="button" class="s-chip" data-hzstyle="pure-ring">纯环绕 Hz</button>
+            <button type="button" class="s-chip" data-hzstyle="storm">狂暴高压电</button>
+        </div>
+        <div class="studio-label"><span>环绕频谱柱密度</span><span id="hzBarsVal">96 柱</span></div>
+        <input type="range" class="s-slider" id="hzBarsSlider" min="48" max="144" step="12" value="96">
+
+        <div class="studio-label"><span>环绕 Hz 柱强度</span><span id="hzRingVal">1.00</span></div>
+        <input type="range" class="s-slider" id="hzRingSlider" min="0" max="1.6" step="0.05" value="1.00">
+
+        <div class="studio-label"><span>环形电晕电流</span><span id="ringArcVal">1.00</span></div>
+        <input type="range" class="s-slider" id="ringArcSlider" min="0" max="1.8" step="0.05" value="1.00">
+
+        <div class="studio-label"><span>横贯高压闪电弧</span><span id="boltAmtVal">0.75</span></div>
+        <input type="range" class="s-slider" id="boltAmtSlider" min="0" max="1.8" step="0.05" value="0.75">
+
+        <div class="studio-label"><span>电流锯齿狂暴度</span><span id="arcChaosVal">1.00</span></div>
+        <input type="range" class="s-slider" id="arcChaosSlider" min="0.4" max="2.2" step="0.05" value="1.00">
+
+        <div class="studio-label"><span>底部 Hz 地平线反射</span><span id="floorSpecVal">0.45</span></div>
+        <input type="range" class="s-slider" id="floorSpecSlider" min="0" max="1.5" step="0.05" value="0.45">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px;">
+            <button type="button" class="s-chip is-active" id="toggleHzDiscBtn">中心唱片：开</button>
+            <button type="button" class="s-chip is-active" id="toggleHzHudBtn">顶部 Hz 读数：开</button>
+        </div>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>实时均衡器 (Biquad EQ)</span><span id="eqDesc">0 / 0 / 0 dB</span></div>
+        <div class="chip-grid-4" id="eqChips">
+            <button type="button" class="s-chip is-active" data-eq="flat">原声</button>
+            <button type="button" class="s-chip" data-eq="bass">重低音</button>
+            <button type="button" class="s-chip" data-eq="vocal">清澈人声</button>
+            <button type="button" class="s-chip" data-eq="airy">夜樱空气</button>
+        </div>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>着色器主色调</span><span id="palDesc">封面自动取色</span></div>
+        <div class="chip-grid-4" id="palChips">
+            <button type="button" class="s-chip is-active" data-pal="cover">封面取色</button>
+            <button type="button" class="s-chip" data-pal="sakura">樱粉霓虹</button>
+            <button type="button" class="s-chip" data-pal="koharu">晴空冰蓝</button>
+            <button type="button" class="s-chip" data-pal="emerald">翠绿赛博</button>
+        </div>
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>背景亮度</span><span id="brightVal">1.05x</span></div>
+        <input type="range" class="s-slider" id="brightSlider" min="0.4" max="2.0" step="0.05" value="1.05">
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>音频反应倍率</span><span id="audioVal">1.20x</span></div>
+        <input type="range" class="s-slider" id="audioSlider" min="0.2" max="2.2" step="0.05" value="1.20">
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>方块场 / 舞台尺度</span><span id="fieldVal">1.00x</span></div>
+        <input type="range" class="s-slider" id="fieldSlider" min="0.6" max="1.6" step="0.05" value="1.00">
+    </div>
+
+    <div class="studio-section">
+        <div class="studio-label"><span>相机距离</span><span id="camDistVal">10.4</span></div>
+        <input type="range" class="s-slider" id="camDistSlider" min="5.5" max="14.0" step="0.2" value="10.4">
+    </div>
+</aside>
+
+<!-- 隐藏文件选择器 -->
+<input type="file" id="fileInput" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.aac,.opus,.webm,.lrc,.jpg,.jpeg,.png,.webp" multiple hidden>
+<input type="file" id="folderInput" webkitdirectory multiple hidden>
+<input type="file" id="lrcInput" accept=".lrc,.txt" hidden>
+<input type="file" id="coverInput" accept="image/*" hidden>
+
+<!-- 全屏拖拽导入遮罩 -->
+<div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-box">
+        <i class="ic ic-lg" data-lucide="upload-cloud" style="width:44px;height:44px;color:var(--accent);"></i>
+        <h2>松手导入本地音轨 / LRC / 封面</h2>
+        <p>本地优先读取内嵌与同名封面/歌词，缺失时自动联网补全高清专辑图与同步歌词</p>
+    </div>
+</div>
+
+<div class="viz-toast" id="vizToast" role="status" aria-live="polite"></div>
+
+<script src="./assets/vendor/three.min.js"></script>
+<script src="./assets/vendor/lucide.min.js"></script>
+<script src="./src/visualizer.js?v=2027quemusic"></script>
+</body>
+</html>

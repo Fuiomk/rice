@@ -84,6 +84,8 @@ API_URL: 'https://你的worker域名/',
 |---|---|
 | `index.html` | 幻想乡夜樱门户（站点首页） |
 | `game.html` | 幻想乡 · 弹幕演舞 STG 小游戏 |
+| `newyear.html` / `src/newyear.js` | 年度跨年花火特设（平时自动隐藏，每年跨年自动现身并于 0 点年份 +1） |
+| `visualizer.html` / `src/visualizer.js` | 3D 音律空间（Three.js 立体方块矩阵、流体封面歌词、本地音频与 LRC 解析） |
 | `src/config.js` | 前端共用配置（后端地址、名单、菜单） |
 | `src/gensokyo.css` / `src/gensokyo.js` | 幻想乡和风二次元共用样式与粒子效果 |
 | `src/main.html` | 同学用的点饭页，单文件 |

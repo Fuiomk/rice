@@ -120,6 +120,10 @@ html[data-theme="dark"] {
 /* =====================================================================
    全站通用表面（由 body.k-surface 显式启用，不污染 game.html 深色画布）
    ===================================================================== */
+html:not(.is-ny-season) [data-ny-seasonal] {
+    display: none !important;
+}
+
 body.k-surface {
     background-color: var(--k-bg);
     color: var(--k-ink);
@@ -848,3 +852,101 @@ html[data-theme="dark"] .k-header--over-hero:not(.is-scrolled) .k-nav {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* =====================================================================
+   2027 全站动效升级（参考 astro-koharu & ACG-Home + 幻想乡四角色差异化）
+   ===================================================================== */
+
+/* View Transitions API 圆形扩散切主题 / 切角色 */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; }
+
+/* 顶部阅读进度光丝 */
+.k-read-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2.5px;
+    z-index: 60;
+    pointer-events: none;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fcd34d));
+    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.55);
+    transition: transform 80ms linear;
+}
+
+/* .k-nav 滑动指示胶囊 */
+.k-nav {
+    position: relative;
+}
+.k-nav-pill {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    height: calc(100% - 6px);
+    border-radius: 999px;
+    background: var(--k-surface);
+    border: 1px solid var(--accent-border);
+    box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.14);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 320ms var(--k-ease), width 320ms var(--k-ease), opacity 180ms ease;
+}
+.k-nav.has-pill .k-nav-link {
+    position: relative;
+    z-index: 1;
+}
+.k-nav.has-pill .k-nav-link.is-active {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+/* 交互卡片鼠标聚光灯微光 */
+.k-card--interactive {
+    --mx: 50%;
+    --my: 50%;
+}
+.k-card--interactive::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(280px circle at var(--mx) var(--my), rgba(var(--accent-rgb), 0.12), transparent 70%);
+    transition: opacity 240ms ease;
+}
+.k-card--interactive:hover::after {
+    opacity: 1;
+}
+
+/* 点击粒子迸发画布（灵梦花瓣 / 琪露诺冰晶 / 魔理沙星辰 / 幽幽子灵蝶） */
+.gensokyo-burst {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9998;
+}
+
+/* ACG-Home 风格打字机闪烁光标 */
+.k-typed-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 3px;
+    vertical-align: -0.14em;
+    background: var(--accent);
+    animation: k-caret 0.9s steps(2, start) infinite;
+}
+@keyframes k-caret { 50% { opacity: 0; } }

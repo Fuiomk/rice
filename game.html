@@ -6,249 +6,364 @@
 <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
 <title>幻想乡 · 弹幕演舞</title>
 <link rel="icon" href="./img/reimu-avatar.webp" type="image/webp">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./src/gensokyo.css?v=74868b481a63">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;600;700;900&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/gensokyo.css?v=2027stg">
 <style>
+@property --beam-deg{syntax:'<angle>';initial-value:0deg;inherits:false}
 :root{
-  --pink:#ff8fbd;--cyan:#8deaff;--gold:#ffe29a;--bg:#05050b;
-  --accent:#ff8fbd;--accent-rgb:255,145,189;
+  --pink:#fb7185;--cyan:#38bdf8;--gold:#fcd34d;--bg:#070812;
+  --accent:#fb7185;--accent-rgb:251,113,133;
+  --glass:rgba(15,18,34,.76);--glass-2:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.11);--line-strong:rgba(255,255,255,.18);
+  --ease:cubic-bezier(.22,1,.36,1);--bounce:cubic-bezier(.34,1.56,.64,1);
 }
-[data-accent="reimu"]  { --accent:#ff8fbd;--accent-rgb:255,145,189; }
-[data-accent="cirno"]  { --accent:#8deaff;--accent-rgb:141,234,255; }
-[data-accent="marisa"] { --accent:#ffe29a;--accent-rgb:255,226,154; }
-[data-accent="yuyuko"] { --accent:#d9a2ff;--accent-rgb:217,162,255; }
+[data-accent="reimu"]  { --accent:#fb7185;--accent-rgb:251,113,133; }
+[data-accent="cirno"]  { --accent:#38bdf8;--accent-rgb:56,189,248; }
+[data-accent="marisa"] { --accent:#fbbf24;--accent-rgb:251,191,36; }
+[data-accent="yuyuko"] { --accent:#a78bfa;--accent-rgb:167,139,250; }
 
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#eee;font-family:"Segoe UI","Noto Sans SC",sans-serif}
-button{font:inherit;color:inherit}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f4f6fc;font-family:"Noto Sans SC",-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0}
 a{color:inherit;text-decoration:none}
+.ic{width:14px;height:14px;flex-shrink:0;stroke-width:2}
 
 .gensokyo-petals{z-index:2}
 
-#app{
-  position:fixed;inset:0;z-index:1;
-  background:radial-gradient(circle at 50% 15%,#25142c 0,#0b0711 45%,#030308 100%);
+/* 氛围虚化东方原画背景（保留弹幕画布绝对高对比度，同时告别死黑边框） */
+#app{position:fixed;inset:0;z-index:1;overflow:hidden;background:#070812}
+.arcade-bg{
+  position:absolute;inset:-28px;z-index:0;pointer-events:none;
 }
+.arcade-bg img{
+  width:100%;height:100%;object-fit:cover;object-position:center 28%;
+  filter:blur(26px) saturate(1.35) brightness(.44);
+  transform:scale(1.06);
+}
+.arcade-bg::after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 64% 58% at 40% 45%,rgba(var(--accent-rgb),.18) 0%,transparent 65%),
+    radial-gradient(circle at 82% 20%,rgba(96,165,250,.12) 0%,transparent 52%),
+    linear-gradient(180deg,rgba(7,8,18,.48) 0%,rgba(7,8,18,.86) 100%);
+}
+
 #game{
-  position:absolute;inset:0;
-  display:grid;grid-template-columns:minmax(0,1fr) 310px;
+  position:relative;z-index:2;width:100%;height:100%;
+  display:grid;grid-template-columns:minmax(0,1fr) 332px;
 }
 #stageWrap{
   position:relative;min-width:0;min-height:0;
   display:flex;align-items:center;justify-content:center;
-  padding:10px;
+  padding:14px 18px;
 }
-#stageBox{
+
+/* 街机弹幕舞台流光边框（Magic UI Border Beam） */
+.stage-beam{
   position:relative;
-  height:100%;max-height:100vh;max-width:100%;
+  height:100%;max-height:calc(100dvh - 28px);max-width:100%;
   aspect-ratio:7 / 9;
-  border-radius:14px;
-  overflow:hidden;
-  border:1px solid rgba(var(--accent-rgb),.32);
-  box-shadow:0 0 44px rgba(var(--accent-rgb),.14),0 20px 60px rgba(0,0,0,.75);
+  padding:2px;border-radius:20px;
+  background:conic-gradient(from var(--beam-deg),rgba(var(--accent-rgb),.16) 0deg,rgba(var(--accent-rgb),.16) 225deg,var(--accent) 300deg,#60a5fa 338deg,rgba(var(--accent-rgb),.16) 360deg);
+  animation:spinBeam 8s linear infinite;
+  box-shadow:0 24px 70px rgba(0,0,0,.72),0 0 48px rgba(var(--accent-rgb),.18);
+}
+@keyframes spinBeam{to{--beam-deg:360deg}}
+
+#stageBox{
+  position:relative;width:100%;height:100%;
+  border-radius:18px;overflow:hidden;
   background:#05050b;
 }
-#cv{
-  display:block;width:100%;height:100%;
-  touch-action:none;
-}
+#cv{display:block;width:100%;height:100%;touch-action:none}
 
 #hud{
   position:absolute;left:12px;right:12px;top:10px;z-index:4;
   display:flex;justify-content:space-between;align-items:center;gap:8px;
-  pointer-events:none;font-size:12px;font-weight:600;
-  text-shadow:0 2px 6px #000,0 0 10px #000;
+  pointer-events:none;font-size:12px;font-weight:700;
+  font-family:"JetBrains Mono","Noto Sans SC",monospace;
+  text-shadow:0 2px 8px #000,0 0 12px #000;
 }
-.hudCol{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.label{color:#a89fb2;font-size:10px;letter-spacing:1px}.value{color:#fff;font-variant-numeric:tabular-nums}
+.hudCol{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.label{color:rgba(255,255,255,.58);font-size:10px;letter-spacing:1px}
+.value{color:#fff;font-variant-numeric:tabular-nums}
 .pink{color:var(--pink)}.cyan{color:var(--cyan)}.gold{color:var(--gold)}
 
 #bossHud{
-  position:absolute;left:12%;right:12%;top:36px;z-index:4;
+  position:absolute;left:10%;right:10%;top:36px;z-index:4;
   pointer-events:none;text-align:center;
 }
 #bossName{
-  font-size:11px;letter-spacing:3px;color:#f7dcec;
-  text-shadow:0 1px 6px #000;min-height:15px;
-  font-family:"Noto Serif SC","Songti SC",serif;
+  font-size:12px;letter-spacing:3px;color:#fce7f3;
+  text-shadow:0 1px 8px #000;min-height:16px;
+  font-family:"Noto Serif SC",serif;font-weight:700;
 }
 #bossBar{
-  height:5px;margin-top:5px;border-radius:5px;
-  background:#ffffff16;overflow:hidden;box-shadow:0 0 12px #ff78ae22;
+  height:5px;margin-top:6px;border-radius:999px;
+  background:rgba(255,255,255,.14);overflow:hidden;box-shadow:0 0 14px rgba(var(--accent-rgb),.32);
 }
 #bossBar i{
   display:block;height:100%;width:0;
-  background:linear-gradient(90deg,#ff5b94,#d9a2ff,#ffdf9a);
+  background:linear-gradient(90deg,var(--accent),#c084fc,#fde047);
   transition:width .06s linear;
 }
-#spellTimer{font-size:10px;color:#d6cadc;margin-top:4px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+#spellTimer{font-family:"JetBrains Mono",monospace;font-size:10px;color:#e2e8f0;margin-top:4px;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000}
 
 #bossMarker{
-  position:absolute;bottom:4px;left:50%;transform:translateX(-50%);z-index:4;
+  position:absolute;bottom:6px;left:50%;transform:translateX(-50%);z-index:4;
   pointer-events:none;display:none;
-  font-size:10px;font-weight:700;letter-spacing:1px;color:var(--pink);
-  background:rgba(12,7,18,.8);border:1px solid rgba(255,145,189,.45);
-  border-radius:999px;padding:1px 8px;
-  text-shadow:0 1px 4px #000;
+  font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--accent);
+  background:rgba(10,12,24,.84);border:1px solid rgba(var(--accent-rgb),.55);
+  border-radius:999px;padding:2px 10px;
 }
 
 #mobileHud{display:none}
-@media(max-width:850px){
+@media(max-width:900px){
   #game{grid-template-columns:1fr}
   #side{display:none}
-  #stageWrap{padding:4px}
-  #stageBox{width:min(100%,calc(100dvh * 7 / 9));height:auto;max-height:100dvh}
+  #stageWrap{padding:6px}
+  .stage-beam{width:min(100%,calc(100dvh * 7 / 9));height:auto;max-height:calc(100dvh - 12px)}
   #mobileHud{
     position:absolute;left:10px;right:10px;bottom:14px;z-index:6;
     display:flex;justify-content:space-between;align-items:center;pointer-events:none;
   }
   .m-btn{
-    pointer-events:auto;
-    padding:8px 14px;border-radius:999px;
-    border:1px solid rgba(255,255,255,.22);
-    background:rgba(16,11,24,.82);backdrop-filter:blur(6px);
-    font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;
+    pointer-events:auto;padding:8px 15px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.24);
+    background:rgba(14,17,32,.84);backdrop-filter:blur(10px);
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;
   }
-  .m-bomb{border-color:rgba(255,226,154,.6);color:var(--gold)}
+  .m-bomb{border-color:rgba(252,211,77,.65);color:var(--gold)}
   .m-btn:active{transform:scale(.94)}
 }
 
+/* 右侧毛玻璃 Bento 遥测机柜侧栏 */
 #side{
   position:relative;z-index:3;
-  padding:20px 18px;
-  background:linear-gradient(180deg,#0b0810f2,#07060cf2);
-  border-left:1px solid #ffffff12;
-  box-shadow:-20px 0 70px #0006;
-  overflow:auto;
+  padding:18px 18px 20px;
+  background:var(--glass);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-left:1px solid var(--line);
+  box-shadow:-24px 0 64px rgba(0,0,0,.45);
+  overflow-y:auto;
+  display:flex;flex-direction:column;gap:12px;
 }
-#side h1{font-size:16px;letter-spacing:3px;margin:0 0 3px;font-family:"Noto Serif SC","Songti SC",serif}
-#side .sub{font-size:10px;color:#8f8792;letter-spacing:2px;margin-bottom:16px}
-.panel{border:1px solid #ffffff12;background:#ffffff05;border-radius:15px;padding:12px 13px;margin-bottom:10px}
-.panel h2{font-size:10px;letter-spacing:3px;color:#d9ccd9;margin:0 0 9px}
-.stat{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a9a1ac;padding:3.5px 0}.stat b{color:#fff;font-weight:600}
-.bar{height:5px;background:#ffffff0e;border-radius:5px;overflow:hidden;margin:3px 0 6px}.bar i{display:block;height:100%;width:0;background:var(--pink)}
-#powerBar i{background:linear-gradient(90deg,#ff8fbd,#ffe29a)}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.key{border:1px solid #ffffff14;background:#ffffff06;border-radius:8px;padding:6px;color:#bdb4c0;font-size:10px}.key b{color:#fff}
-.portal-links{display:flex;flex-wrap:wrap;gap:6px}
-.portal-chip{
-  display:inline-flex;align-items:center;gap:4px;
-  padding:5px 10px;border-radius:999px;
-  border:1px solid #ffffff18;background:#ffffff08;
-  color:#ddd4e4;font-size:11px;font-weight:600;cursor:pointer;
-  transition:border-color .2s,color .2s,background .2s;
-}
-.portal-chip:hover{border-color:rgba(var(--accent-rgb),.65);color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+#side h1{font-size:17px;letter-spacing:2px;margin:0;font-family:"Noto Serif SC",serif;font-weight:900}
+#side .sub{font-family:"JetBrains Mono",monospace;font-size:10px;color:rgba(255,255,255,.52);letter-spacing:1.2px;margin-top:2px}
 
+.char-mini{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.char-mini button{width:22px;height:22px;border-radius:50%;overflow:hidden;opacity:.55;cursor:pointer;transition:opacity .15s,transform .18s var(--bounce),box-shadow .15s}
+.char-mini button:hover{opacity:.95;transform:scale(1.1)}
+.char-mini button.is-active{opacity:1;box-shadow:0 0 0 1.5px #0b0d17,0 0 0 3px var(--accent)}
+.char-mini img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+
+.panel{
+  border:1px solid var(--line);
+  background:var(--glass-2);
+  border-radius:16px;
+  padding:13px 14px;
+}
+.panel h2{
+  display:flex;align-items:center;gap:6px;
+  font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;letter-spacing:2px;
+  color:rgba(255,255,255,.56);margin:0 0 10px;
+}
+.panel h2 .ic{color:var(--accent);width:13px;height:13px}
+
+.stat{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:rgba(255,255,255,.68);padding:3.5px 0}
+.stat b{font-family:"JetBrains Mono",monospace;color:#fff;font-weight:700}
+.bar{height:6px;background:rgba(255,255,255,.10);border-radius:999px;overflow:hidden;margin:4px 0 8px}
+.bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--accent),#fcd34d);box-shadow:0 0 10px rgba(var(--accent-rgb),.55)}
+
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.key{
+  border:1px solid var(--line);background:rgba(0,0,0,.24);
+  border-radius:11px;padding:7px 9px;color:rgba(255,255,255,.62);font-size:11px;line-height:1.45;
+}
+.key b{
+  display:inline-block;padding:1px 6px;margin-bottom:3px;border-radius:6px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);
+  font-family:"JetBrains Mono",monospace;font-size:10px;color:#fff;font-weight:700;
+}
+
+.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.portal-chip{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:32px;padding:0 10px;border-radius:11px;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);
+  color:rgba(255,255,255,.84);font-size:11px;font-weight:600;cursor:pointer;
+  transition:border-color .18s,color .18s,background .18s,transform .18s var(--bounce);
+}
+.portal-chip:hover{
+  border-color:rgba(var(--accent-rgb),.65);color:#fff;
+  background:rgba(var(--accent-rgb),.18);transform:translateY(-1px);
+}
+
+/* 居中开场 / 暂停 / 结算磨砂玻璃浮卡 */
 #startScreen,#pauseScreen,#resultScreen{
   position:absolute;inset:0;z-index:10;
   display:flex;align-items:center;justify-content:center;
-  padding:16px;
-  background:#020207bb;backdrop-filter:blur(7px);
+  padding:18px;
+  background:rgba(5,6,14,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 }
 #resultScreen,#pauseScreen{display:none}
+
 .overlayBox{
-  position:relative;overflow:hidden;width:min(440px,100%);
-  padding:22px 22px 20px;border:1px solid rgba(var(--accent-rgb),.36);
-  border-radius:22px;background:linear-gradient(180deg,rgba(18,12,28,.96),rgba(9,6,15,.96));
-  box-shadow:0 24px 80px #000,0 0 36px rgba(var(--accent-rgb),.16);
+  position:relative;overflow:hidden;width:min(448px,100%);
+  padding:22px 24px 20px;
+  border:1px solid rgba(var(--accent-rgb),.42);
+  border-radius:24px;
+  background:linear-gradient(180deg,rgba(19,22,40,.92),rgba(11,13,25,.95));
+  box-shadow:0 28px 80px rgba(0,0,0,.78),0 0 42px rgba(var(--accent-rgb),.18);
 }
 .overlay-banner{
-  margin:-22px -22px 16px;height:82px;
-  background:linear-gradient(to bottom,rgba(11,8,18,.2),rgba(11,8,18,.95)),url("./img/intro.webp") center 32%/cover no-repeat;
-  display:flex;align-items:flex-end;justify-content:space-between;padding:10px 18px;
-  border-bottom:1px solid #ffffff10;
+  position:relative;margin:-22px -24px 18px;height:122px;
+  background:url("./img/ny-remilia-fireworks.jpg") center 28%/cover no-repeat;
+  display:flex;align-items:flex-end;justify-content:space-between;padding:12px 20px;
+  border-bottom:1px solid var(--line);
 }
+.overlay-banner::before{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to bottom,rgba(11,13,25,.14) 0%,rgba(11,13,25,.88) 100%);
+}
+.overlay-banner>*{position:relative;z-index:1}
+
 .overlay-emblem{
-  width:44px;height:44px;border-radius:50%;
-  border:1.5px solid rgba(var(--accent-rgb),.75);
-  box-shadow:0 0 16px rgba(var(--accent-rgb),.35);
-  overflow:hidden;background:#140f1d;
+  width:54px;height:54px;padding:3px;border-radius:50%;
+  background:conic-gradient(from var(--beam-deg),var(--accent),#fcd34d,#38bdf8,var(--accent));
+  animation:spinBeam 6s linear infinite;
+  box-shadow:0 8px 24px rgba(var(--accent-rgb),.45);
 }
-.overlay-emblem img{width:100%;height:100%;object-fit:cover;display:block}
-.overlayBox h2{font-size:21px;letter-spacing:3px;margin:0 0 8px;font-family:"Noto Serif SC","Songti SC",serif}
-.overlayBox p{font-size:12px;color:#b4aab8;line-height:1.8;margin:0}
+.overlay-emblem img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 20%;border:2px solid #0d101f;display:block}
+.overlay-seal{
+  font-family:"Noto Serif SC",serif;font-size:11px;font-weight:700;letter-spacing:2px;
+  padding:4px 10px;border-radius:999px;
+  background:rgba(var(--accent-rgb),.28);border:1px solid rgba(255,255,255,.32);color:#fff;
+  backdrop-filter:blur(8px);
+}
+
+.overlayBox h2{font-size:22px;letter-spacing:2px;margin:0 0 8px;font-family:"Noto Serif SC",serif;font-weight:900}
+.overlayBox p{font-size:12.5px;color:rgba(255,255,255,.72);line-height:1.75;margin:0}
+
 .jp-divider{
-  display:flex;align-items:center;gap:10px;margin:14px 0 8px;
-  color:rgba(var(--accent-rgb),.75);font-size:10px;letter-spacing:3px;
+  display:flex;align-items:center;gap:10px;margin:16px 0 10px;
+  color:rgba(var(--accent-rgb),.85);font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;letter-spacing:2.5px;
 }
-.jp-divider::before,.jp-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.38),transparent)}
-.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 16px}
-.modeBtn{padding:10px 6px;border-radius:11px;border:1px solid #ffffff16;background:#ffffff07;color:#ddd;cursor:pointer;font-size:11px;font-weight:600}
-.modeBtn.active{border-color:#ff91bd88;background:#ff91bd1c;color:#fff}
-.btn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jp-divider::before,.jp-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.42),transparent)}
+
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.modeBtn{
+  height:38px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:rgba(255,255,255,.78);
+  cursor:pointer;font-size:12px;font-weight:700;
+  transition:all .18s var(--bounce);
+}
+.modeBtn:hover{background:rgba(255,255,255,.11);color:#fff}
+.modeBtn.active{
+  border-color:rgba(var(--accent-rgb),.78);
+  background:rgba(var(--accent-rgb),.22);
+  color:#fff;box-shadow:0 0 18px rgba(var(--accent-rgb),.28);
+}
+
+.btn-actions{display:flex;gap:10px;margin-top:14px}
 .primary{
-  border:1px solid #ff91bd77;background:#ff91bd22;color:#fff;
-  border-radius:999px;padding:10px 22px;cursor:pointer;font-weight:700;font-size:12px;
+  flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:42px;padding:0 22px;border-radius:999px;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),rgba(var(--accent-rgb),.78));
+  color:#fff;font-weight:800;font-size:13px;letter-spacing:1px;
+  box-shadow:0 10px 28px rgba(var(--accent-rgb),.42);
+  transition:transform .2s var(--bounce),box-shadow .18s ease;
 }
-.primary:hover{background:#ff91bd36;box-shadow:0 0 26px #ff91bd2a}
+.primary:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(var(--accent-rgb),.56)}
+.primary:active{transform:scale(.97)}
 .ghost-btn{
-  border:1px solid #ffffff20;background:#ffffff08;color:#d6cde0;
-  border-radius:999px;padding:10px 18px;cursor:pointer;font-weight:600;font-size:12px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:42px;padding:0 18px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line-strong);background:rgba(255,255,255,.07);
+  color:rgba(255,255,255,.86);font-weight:700;font-size:12.5px;
+  transition:border-color .16s,color .16s,background .16s;
 }
-.ghost-btn:hover{border-color:#ff91bd55;color:#fff}
+.ghost-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.14);color:#fff}
+
+.modal-portal{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
+}
+@media(max-width:480px){.modal-portal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.stage-beam,.overlay-emblem{animation:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
+  <div class="arcade-bg" aria-hidden="true">
+    <img src="./img/ny-reimu-shrine.jpg" alt="">
+  </div>
+
   <div id="game">
     <div id="stageWrap">
-      <div id="stageBox">
-        <canvas id="cv" width="700" height="900"></canvas>
-        <div id="hud">
-          <div class="hudCol"><span class="label">SCORE</span><span id="score" class="value">00000000</span><span class="label">HI</span><span id="hi" class="value">00000000</span></div>
-          <div class="hudCol"><span class="pink" id="lives">♥♥♥</span><span class="gold" id="bombs">☆☆☆</span><span class="cyan" id="graze">GRAZE 000</span></div>
-        </div>
-        <div id="bossHud"><div id="bossName"></div><div id="bossBar"><i></i></div><div id="spellTimer"></div></div>
-        <div id="bossMarker">▲ ENEMY</div>
-        <div id="mobileHud">
-          <button id="mobilePause" class="m-btn" type="button">PAUSE</button>
-          <button id="mobileBomb" class="m-btn m-bomb" type="button">BOMB ☆</button>
-        </div>
+      <div class="stage-beam">
+        <div id="stageBox">
+          <canvas id="cv" width="700" height="900"></canvas>
+          <div id="hud">
+            <div class="hudCol"><span class="label">SCORE</span><span id="score" class="value">00000000</span><span class="label">HI</span><span id="hi" class="value">00000000</span></div>
+            <div class="hudCol"><span class="pink" id="lives">♥♥♥</span><span class="gold" id="bombs">☆☆☆</span><span class="cyan" id="graze">GRAZE 000</span></div>
+          </div>
+          <div id="bossHud"><div id="bossName"></div><div id="bossBar"><i></i></div><div id="spellTimer"></div></div>
+          <div id="bossMarker">▲ ENEMY</div>
+          <div id="mobileHud">
+            <button id="mobilePause" class="m-btn" type="button">PAUSE</button>
+            <button id="mobileBomb" class="m-btn m-bomb" type="button">BOMB</button>
+          </div>
 
-        <div id="startScreen">
-          <div class="overlayBox jp-card-deco">
-            <div class="overlay-banner">
-              <div class="overlay-emblem"><img src="./img/reimu-avatar.webp" alt="博丽灵梦"></div>
-              <span class="jp-seal">弾幕演舞</span>
-            </div>
-            <h2>幻想乡 · 弹幕演舞</h2>
-            <p>支持 60fps 固定步长、阴阳玉火力升级、P/点道具吸收、擦弹、Bomb 消弹消激光与 Boss 符卡战。手机可直接触屏拖动移动并自动射击。</p>
-            <div class="jp-divider">❖ SELECT MODE ❖</div>
-            <div class="modes">
-              <button class="modeBtn active" data-mode="stage">道中 + Boss</button>
-              <button class="modeBtn" data-mode="free">自由耐久</button>
-              <button class="modeBtn" data-mode="boss">符卡战</button>
-            </div>
-            <div class="btn-actions">
-              <button class="primary" id="startBtn" type="button">开启演舞</button>
-            </div>
-            <div class="portal-links" style="margin-top:16px;padding-top:12px;border-top:1px solid #ffffff12">
-              <a class="portal-chip" href="./index.html">⛩ 主站</a>
-              <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
-              <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+          <div id="startScreen">
+            <div class="overlayBox">
+              <div class="overlay-banner">
+                <div class="overlay-emblem"><img src="./img/reimu-avatar.webp" alt="博丽灵梦"></div>
+                <span class="overlay-seal">弾幕演舞</span>
+              </div>
+              <h2>幻想乡 · 弹幕演舞</h2>
+              <p>60fps 固定步长 Canvas STG 引擎，支持阴阳玉火力升级、P/点道具自动吸收、擦弹计数、Bomb 消弹与红魔馆 Boss 符卡战。触屏拖动即可移动并自动射击。</p>
+              <div class="jp-divider">SELECT MODE</div>
+              <div class="modes">
+                <button class="modeBtn active" data-mode="stage" type="button">道中 + Boss</button>
+                <button class="modeBtn" data-mode="free" type="button">自由耐久</button>
+                <button class="modeBtn" data-mode="boss" type="button">符卡战</button>
+              </div>
+              <div class="btn-actions">
+                <button class="primary" id="startBtn" type="button"><i class="ic" data-lucide="play"></i>开启演舞</button>
+              </div>
+              <div class="modal-portal">
+                <a class="portal-chip" href="./index.html"><i class="ic" data-lucide="home"></i>主站</a>
+                <a class="portal-chip" href="./src/main.html"><i class="ic" data-lucide="utensils"></i>点饭</a>
+                <a class="portal-chip" href="./Web/intro.html"><i class="ic" data-lucide="terminal"></i>终端</a>
+                <a class="portal-chip" href="./newyear.html" data-ny-seasonal><i class="ic" data-lucide="sparkles"></i>花火</a>
+                <a class="portal-chip" href="./visualizer.html"><i class="ic" data-lucide="audio-lines"></i>音律</a>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div id="pauseScreen">
-          <div class="overlayBox jp-card-deco">
-            <h2>PAUSE · 结界暂歇</h2>
-            <p>按 ESC 或点击继续返回战局。</p>
-            <div class="btn-actions">
-              <button class="primary" id="resumeBtn" type="button">继续演舞</button>
-              <button class="ghost-btn" id="pauseMenuBtn" type="button">返回选单</button>
+          <div id="pauseScreen">
+            <div class="overlayBox">
+              <h2>结界暂歇 · PAUSE</h2>
+              <p>按 ESC 或点击下方按钮立即回到战局。</p>
+              <div class="btn-actions">
+                <button class="primary" id="resumeBtn" type="button"><i class="ic" data-lucide="play"></i>继续演舞</button>
+                <button class="ghost-btn" id="pauseMenuBtn" type="button"><i class="ic" data-lucide="rotate-ccw"></i>返回选单</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div id="resultScreen">
-          <div class="overlayBox jp-card-deco">
-            <h2 id="resultTitle">MISS</h2>
-            <p id="resultText"></p>
-            <div class="btn-actions">
-              <button class="primary" id="retryBtn" type="button">再来一次</button>
-              <button class="ghost-btn" id="resultMenuBtn" type="button">返回选单</button>
+          <div id="resultScreen">
+            <div class="overlayBox">
+              <h2 id="resultTitle">MISS</h2>
+              <p id="resultText"></p>
+              <div class="btn-actions">
+                <button class="primary" id="retryBtn" type="button"><i class="ic" data-lucide="rotate-ccw"></i>再来一次</button>
+                <button class="ghost-btn" id="resultMenuBtn" type="button"><i class="ic" data-lucide="home"></i>返回选单</button>
+              </div>
             </div>
           </div>
         </div>
@@ -256,50 +371,93 @@ a{color:inherit;text-decoration:none}
     </div>
 
     <aside id="side">
-      <h1>幻想乡 · 演舞</h1><div class="sub">GENSOKYO DANMAKU ENGINE</div>
-      <div class="panel">
-        <h2>PORTAL</h2>
-        <div class="portal-links">
-          <a class="portal-chip" href="./index.html">⛩ 主站</a>
-          <a class="portal-chip" href="./src/main.html">🍚 205点饭</a>
-          <a class="portal-chip" href="./Web/intro.html">💻 个人终端</a>
+      <div class="side-head">
+        <div>
+          <h1>幻想乡 · 演舞</h1>
+          <div class="sub">GENSOKYO DANMAKU</div>
+        </div>
+        <div class="char-mini" id="stgCharMini" role="group" aria-label="切换机柜主题色">
+          <button type="button" data-char="reimu" title="博丽灵梦"><img src="./img/reimu-avatar.webp" alt="灵梦"></button>
+          <button type="button" data-char="cirno" title="琪露诺"><img src="./img/cirno-avatar.webp" alt="琪露诺"></button>
+          <button type="button" data-char="marisa" title="雾雨魔理沙"><img src="./img/marisa-avatar.webp" alt="魔理沙"></button>
+          <button type="button" data-char="yuyuko" title="西行寺幽幽子"><img src="./img/yuyuko-avatar.webp" alt="幽幽子"></button>
         </div>
       </div>
+
       <div class="panel">
-        <h2>PLAYER</h2>
+        <h2><i class="ic" data-lucide="compass"></i>PORTAL</h2>
+        <div class="portal-grid">
+          <a class="portal-chip" href="./index.html"><i class="ic" data-lucide="home"></i>主站</a>
+          <a class="portal-chip" href="./src/main.html"><i class="ic" data-lucide="utensils"></i>点饭</a>
+          <a class="portal-chip" href="./Web/intro.html"><i class="ic" data-lucide="terminal"></i>终端</a>
+          <a class="portal-chip" href="./newyear.html" data-ny-seasonal><i class="ic" data-lucide="sparkles"></i>花火</a>
+          <a class="portal-chip" href="./visualizer.html" style="grid-column:span 2"><i class="ic" data-lucide="audio-lines"></i>3D 音律空间</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><i class="ic" data-lucide="crosshair"></i>PLAYER</h2>
         <div class="stat"><span>POWER</span><b id="powerText">1.00</b></div>
         <div class="bar" id="powerBar"><i></i></div>
         <div class="stat"><span>POSITION</span><b id="posText">350 / 780</b></div>
         <div class="stat"><span>FOCUS</span><b id="focusText">OFF</b></div>
       </div>
+
       <div class="panel">
-        <h2>STAGE</h2>
+        <h2><i class="ic" data-lucide="layers"></i>STAGE</h2>
         <div class="stat"><span>MODE</span><b id="modeText">道中 + Boss</b></div>
         <div class="stat"><span>TIME</span><b id="timeText">00:00</b></div>
         <div class="stat"><span>PHASE</span><b id="phaseText">1</b></div>
       </div>
+
       <div class="panel">
-        <h2>CONTROL</h2>
+        <h2><i class="ic" data-lucide="keyboard"></i>CONTROL</h2>
         <div class="keys">
-          <div class="key"><b>WASD / 方向</b><br>移动</div><div class="key"><b>SHIFT</b><br>低速 / 判定点</div>
-          <div class="key"><b>Z</b><br>射击</div><div class="key"><b>X</b><br>Bomb</div>
-          <div class="key"><b>ESC</b><br>暂停</div><div class="key"><b>R</b><br>重开</div>
+          <div class="key"><b>WASD / ↑↓←→</b><br>角色移动</div>
+          <div class="key"><b>SHIFT</b><br>低速 / 判定点</div>
+          <div class="key"><b>Z</b><br>持续射击</div>
+          <div class="key"><b>X</b><br>符卡 Bomb</div>
+          <div class="key"><b>ESC</b><br>暂停结界</div>
+          <div class="key"><b>R</b><br>快速重开</div>
         </div>
       </div>
+
       <div class="panel">
-        <h2>AUDIO</h2>
-        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center">🔊 音效：开启</button>
+        <h2><i class="ic" data-lucide="volume-2"></i>AUDIO</h2>
+        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;height:36px"></button>
       </div>
     </aside>
   </div>
 </div>
 
-<script src="./src/gensokyo.js?v=d255d7d50403"></script>
+<script src="./assets/vendor/lucide.min.js"></script>
+<script src="./src/gensokyo.js?v=2027stg"></script>
 <script>
 "use strict";
 const C = document.getElementById("cv");
 const ctx = C.getContext("2d");
 const W = 700, H = 900;
+
+/* ---------- 机柜角色色联动 + Lucide 图标初始化 ---------- */
+function refreshStgIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") window.lucide.createIcons();
+}
+(function initStgCharMini() {
+  const wrap = document.getElementById("stgCharMini");
+  if (!wrap) return;
+  const sync = () => {
+    const cur = document.documentElement.dataset.accent || "reimu";
+    wrap.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b.dataset.char === cur));
+  };
+  sync();
+  wrap.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !b.dataset.char) return;
+    document.documentElement.dataset.accent = b.dataset.char;
+    try { localStorage.setItem("charTheme", b.dataset.char); } catch (_) {}
+    sync();
+  });
+})();
 
 /* ---------- 音频池 + 静音控制 ---------- */
 const AUDIO_BASE = "./th_res/audio/";
@@ -337,9 +495,14 @@ let muted = false;
 try { muted = localStorage.getItem("danmaku_mute") === "1"; } catch (_) {}
 function syncMuteBtn() {
   const btn = document.getElementById("muteBtn");
-  if (btn) btn.textContent = muted ? "🔇 音效：关闭" : "🔊 音效：开启";
+  if (!btn) return;
+  btn.innerHTML = muted
+    ? '<i class="ic" data-lucide="volume-x"></i>音效：关闭'
+    : '<i class="ic" data-lucide="volume-2"></i>音效：开启';
+  refreshStgIcons();
 }
 syncMuteBtn();
+refreshStgIcons();
 document.getElementById("muteBtn").onclick = () => {
   muted = !muted;
   try { localStorage.setItem("danmaku_mute", muted ? "1" : "0"); } catch (_) {}

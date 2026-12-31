@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" id="themeColorMeta" content="#f7f7f5">
+    <meta name="theme-color" id="themeColorMeta" content="#f4f7fc">
     <script>
         try {
             var m = localStorage.getItem('riceThemeMode');
@@ -15,190 +15,260 @@
             document.documentElement.dataset.theme = resolved;
             document.documentElement.style.colorScheme = resolved;
             var tc = document.getElementById('themeColorMeta');
-            if (tc) tc.content = resolved === 'dark' ? '#0f1012' : '#f7f7f5';
+            if (tc) tc.content = resolved === 'dark' ? '#0b0d17' : '#f4f7fc';
             var c = localStorage.getItem('charTheme');
             if (/^(reimu|cirno|marisa|yuyuko)$/.test(c)) document.documentElement.dataset.accent = c;
         } catch (e) {}
     </script>
     <title>幻想乡 · Dream Portal</title>
-    <meta name="description" content="幻想乡门户 — 205 点饭系统、弹幕演舞 STG 与 fuiomk 个人终端。">
-    <link rel="icon" href="./img/intro.webp" type="image/webp">
+    <meta name="description" content="幻想乡门户 — 3D 音律空间、205 点饭系统、弹幕演舞 STG 与 fuiomk 个人终端。">
+    <link rel="icon" href="./img/intro-avatar.webp" type="image/webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./src/gensokyo.css?v=74868b481a63">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;600;700;900&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./src/gensokyo.css?v=2027bento">
     <style>
+        @property --beam-deg {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        /* 升级清透 Koharu 粉蓝浅色 & 夜樱深靛蓝深色表面（仅作用于主站 Reform） */
+        :root {
+            --k-bg: #f4f7fc;
+            --k-surface: rgba(255, 255, 255, 0.82);
+            --k-surface-2: rgba(238, 243, 252, 0.78);
+            --k-line: rgba(15, 23, 42, 0.08);
+            --k-line-strong: rgba(15, 23, 42, 0.13);
+            --k-shadow-soft: 0 18px 44px rgba(15, 23, 42, 0.07), 0 2px 8px rgba(15, 23, 42, 0.04);
+            --glass-blur: 18px;
+        }
+        html[data-theme="dark"] {
+            --k-bg: #0b0d17;
+            --k-surface: rgba(18, 21, 36, 0.78);
+            --k-surface-2: rgba(26, 30, 50, 0.74);
+            --k-line: rgba(255, 255, 255, 0.09);
+            --k-line-strong: rgba(255, 255, 255, 0.16);
+            --k-shadow-soft: 0 22px 54px rgba(0, 0, 0, 0.45);
+        }
+
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; }
         a { color: inherit; text-decoration: none; }
         button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+        img { display: block; max-width: 100%; }
         :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        /* 1. Kizumi 风格全幅 Hero Banner + 4 层 SVG 波浪过渡 */
-        .k-hero {
-            position: relative;
-            z-index: 1;
-            min-height: 440px;
-            height: 58vh;
-            max-height: 600px;
-            display: flex;
-            align-items: center;
-            overflow: hidden;
-            background: #141219;
+        .ic {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            stroke-width: 1.9;
         }
 
-        .k-hero-bg {
+        /* ================================================================
+           1. 悬浮清透胶囊顶栏（astro-koharu 风格，下滑收窄浮空）
+           ================================================================ */
+        .k-header--over-hero {
+            padding: 12px 18px 0;
+            background: transparent;
+            border: 0;
+        }
+        .k-header--over-hero .k-header-inner {
+            max-width: 1180px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.74);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+            transition: max-width 360ms var(--k-ease), background-color 240ms ease, box-shadow 240ms ease;
+        }
+        html[data-theme="dark"] .k-header--over-hero .k-header-inner {
+            background: rgba(16, 19, 34, 0.72);
+            border-color: rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+        }
+        .k-header--over-hero.is-scrolled {
+            max-width: none;
+            margin: 0;
+            border-radius: 0;
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+            backdrop-filter: none;
+        }
+        .k-header--over-hero.is-scrolled .k-header-inner {
+            max-width: 980px;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+        }
+        .k-header--over-hero:not(.is-scrolled) .k-brand-title { color: var(--k-ink); text-shadow: none; }
+        .k-header--over-hero:not(.is-scrolled) .k-brand-sub { color: var(--k-ink-3); text-shadow: none; }
+
+        /* ================================================================
+           2. ACG-Home x Koharu 清透全屏 Cover Hero（居中双环头像 + 打字机）
+           ================================================================ */
+        .reform-hero {
+            position: relative;
+            z-index: 1;
+            min-height: 82svh;
+            max-height: 820px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #101222;
+        }
+        .rh-bg {
             position: absolute;
-            inset: 0;
+            inset: -18px;
             z-index: 0;
             overflow: hidden;
         }
-
-        .k-hero-bg img {
+        .rh-bg img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: center 22%;
-            display: block;
-            transform: scale(1.07);
-            opacity: 0;
-            transition: transform 1.2s var(--k-ease), opacity 0.6s ease;
+            object-position: center 24%;
+            transform: scale(1.04);
+            transition: opacity 0.55s ease, transform 0.8s var(--k-ease);
         }
-
-        .k-hero-bg.is-loaded img {
-            transform: scale(1);
-            opacity: 1;
-        }
-
-        /* 保证白色前景文案在任何立绘明暗下都能清晰阅读 */
-        .k-hero-bg::after {
+        .rh-bg.is-swapping img { opacity: 0.25; transform: scale(1.08); }
+        /* 清透渐变遮罩：保留背景美图色彩通透感，底部丝滑融进页面底色 */
+        .rh-bg::after {
             content: '';
             position: absolute;
             inset: 0;
             background:
-                linear-gradient(90deg, rgba(12, 11, 16, 0.78) 0%, rgba(12, 11, 16, 0.48) 52%, rgba(12, 11, 16, 0.28) 100%),
-                linear-gradient(to top, rgba(12, 11, 16, 0.56) 0%, transparent 45%);
+                radial-gradient(ellipse 68% 60% at 50% 46%, rgba(12, 14, 28, 0.48) 0%, rgba(12, 14, 28, 0.26) 55%, rgba(12, 14, 28, 0.58) 100%),
+                linear-gradient(to bottom, rgba(12, 14, 28, 0.22) 0%, transparent 30%, rgba(12, 14, 28, 0.45) 78%, var(--k-bg) 100%);
         }
 
-        .k-hero-inner {
+        .rh-center {
             position: relative;
             z-index: 2;
             width: 100%;
-            max-width: 1160px;
-            margin: 0 auto;
-            padding: 76px max(20px, env(safe-area-inset-left)) 68px;
-            padding-right: max(20px, env(safe-area-inset-right));
-        }
-
-        .k-hero-copy {
-            max-width: 600px;
+            max-width: 780px;
+            padding: 112px 22px 96px;
+            text-align: center;
             color: #ffffff;
-        }
-
-        .k-hero-kicker {
-            display: inline-flex;
+            display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
         }
 
-        .kicker-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 1.8px;
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            backdrop-filter: blur(8px);
+        /* ACG-Home 标志性双环发光悬浮头像 */
+        .rh-avatar-ring {
+            position: relative;
+            width: 104px;
+            height: 104px;
+            margin-bottom: 20px;
+            padding: 4px;
+            border-radius: 50%;
+            background: conic-gradient(from var(--beam-deg), var(--accent), #fcd34d, #60a5fa, var(--accent));
+            animation: spinRing 6s linear infinite;
+            box-shadow: 0 14px 40px rgba(var(--accent-rgb), 0.42);
+            transition: transform 320ms var(--k-bounce);
+        }
+        .rh-avatar-ring:hover { transform: scale(1.07) rotate(6deg); }
+        @keyframes spinRing { to { --beam-deg: 360deg; } }
+        .rh-avatar-ring img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center 20%;
+            border: 3px solid rgba(15, 18, 34, 0.72);
+            background: #141728;
         }
 
-        .k-hero .jp-seal {
-            color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.45);
-            background: rgba(var(--accent-rgb), 0.35);
-        }
-
-        .k-hero-title {
-            font-family: 'Noto Serif SC', 'Songti SC', serif;
-            font-size: clamp(2rem, 4.3vw, 3.1rem);
+        .rh-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(2.3rem, 5.2vw, 3.8rem);
             font-weight: 900;
-            line-height: 1.18;
-            letter-spacing: 2px;
+            letter-spacing: 0.08em;
+            line-height: 1.12;
             color: #ffffff;
-            text-shadow: 0 3px 18px rgba(0, 0, 0, 0.38);
-            margin-bottom: 12px;
+            text-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+            margin-bottom: 14px;
         }
 
-        .k-hero-desc {
-            font-size: 0.94rem;
-            color: rgba(255, 255, 255, 0.88);
-            line-height: 1.75;
-            margin-bottom: 16px;
-            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
-        }
-
-        .live-pill {
+        .rh-typed-box {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
-            padding: 6px 14px;
+            justify-content: center;
+            min-height: 2.2em;
+            padding: 6px 18px;
             border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 600;
+            background: rgba(15, 18, 34, 0.48);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            font-size: 0.94rem;
+            color: rgba(255, 255, 255, 0.94);
+            margin-bottom: 22px;
+            max-width: 100%;
+        }
+
+        .rh-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .rh-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 44px;
+            padding: 0 22px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            transition: transform 220ms var(--k-bounce), box-shadow 200ms ease, background-color 180ms ease;
+        }
+        .rh-btn-primary {
+            background: var(--accent);
+            color: var(--accent-ink);
+            box-shadow: 0 10px 28px rgba(var(--accent-rgb), 0.42);
+        }
+        .rh-btn-primary:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(var(--accent-rgb), 0.55); }
+        .rh-btn-glass {
+            background: rgba(255, 255, 255, 0.16);
             color: #ffffff;
-            background: rgba(15, 16, 18, 0.56);
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            backdrop-filter: blur(10px);
-            margin-bottom: 18px;
-            transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, background-color 0.2s ease;
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
         }
+        .rh-btn-glass:hover { background: rgba(255, 255, 255, 0.28); transform: translateY(-3px); }
 
-        .live-pill:hover {
-            transform: translateY(-2px);
-            border-color: rgba(255, 255, 255, 0.55);
-            background: rgba(15, 16, 18, 0.72);
+        .rh-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.84);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
         }
-
-        .live-dot {
+        .rh-dot {
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #a1a1aa;
-            flex-shrink: 0;
-        }
-        .live-pill[data-state="open"] .live-dot {
             background: #22c55e;
-            box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
         }
-        .live-pill[data-state="closed"] .live-dot {
+        .rh-status[data-state="closed"] .rh-dot {
             background: #f43f5e;
-            box-shadow: 0 0 10px rgba(244, 63, 94, 0.8);
+            box-shadow: 0 0 10px rgba(244, 63, 94, 0.9);
         }
 
-        .k-hero-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .k-hero .k-btn-ghost-hero {
-            background: rgba(255, 255, 255, 0.14);
-            color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.45);
-            backdrop-filter: blur(8px);
-        }
-        .k-hero .k-btn-ghost-hero:hover {
-            background: rgba(255, 255, 255, 0.24);
-            border-color: #ffffff;
-        }
-
-        /* 4 层视差波浪 */
-        .k-hero-waves {
+        /* 丝滑多层海浪过渡（Koharu / Shoka 标志性曲线） */
+        .rh-waves {
             position: absolute;
             left: 0;
             right: 0;
@@ -207,399 +277,397 @@
             pointer-events: none;
             overflow: hidden;
         }
-
-        .k-hero-waves svg {
-            display: block;
-            width: 100%;
-            height: 68px;
-        }
-
+        .rh-waves svg { display: block; width: 100%; height: 68px; }
         .k-wave-parallax > use {
             fill: var(--k-bg);
-            animation: k-wave-move 24s cubic-bezier(.55, .5, .45, .5) infinite;
+            animation: k-wave-move 22s cubic-bezier(.55, .5, .45, .5) infinite;
             transition: fill 0.3s ease;
         }
-        .k-wave-parallax > use:nth-child(1) { animation-delay: -2s; animation-duration: 7s; opacity: 0.45; }
+        .k-wave-parallax > use:nth-child(1) { animation-delay: -2s; animation-duration: 7s; opacity: 0.42; }
         .k-wave-parallax > use:nth-child(2) { animation-delay: -3s; animation-duration: 10s; opacity: 0.65; }
-        .k-wave-parallax > use:nth-child(3) { animation-delay: -4s; animation-duration: 13s; opacity: 0.82; }
+        .k-wave-parallax > use:nth-child(3) { animation-delay: -4s; animation-duration: 14s; opacity: 0.84; }
         .k-wave-parallax > use:nth-child(4) { animation-delay: -5s; animation-duration: 20s; opacity: 1; }
-
         @keyframes k-wave-move {
             0% { transform: translate3d(-90px, 0, 0); }
             100% { transform: translate3d(85px, 0, 0); }
         }
 
-        /* 2. 主内容区（Kizumi 左主栏 + 右侧栏） */
-        .portal-main {
+        /* ================================================================
+           3. 全新非对称 ACG Bento 门户矩阵（彻底取代旧博客列表）
+           ================================================================ */
+        .bento-wrap {
             position: relative;
-            z-index: 1;
-            max-width: 1160px;
-            margin: 0 auto;
-            padding: 26px max(18px, env(safe-area-inset-left)) 54px;
-            padding-right: max(18px, env(safe-area-inset-right));
+            z-index: 2;
+            max-width: 1180px;
+            margin: -12px auto 0;
+            padding: 24px max(20px, env(safe-area-inset-left)) 68px;
+            padding-right: max(20px, env(safe-area-inset-right));
         }
 
-        .portal-top-bar {
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        /* 通用 Bento 毛玻璃瓷砖（柔和光晕 + 聚光灯 + 轻弹悬浮） */
+        .bento {
+            position: relative;
+            border-radius: 24px;
+            background: var(--k-surface);
+            border: 1px solid var(--k-line-strong);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            box-shadow: var(--k-shadow-soft);
+            overflow: hidden;
+            transition: transform 280ms var(--k-ease), box-shadow 260ms ease, border-color 220ms ease;
+        }
+        .bento:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-border);
+            box-shadow: 0 24px 56px rgba(var(--accent-rgb), 0.14), var(--k-shadow-soft);
+        }
+
+        /* Tile A: 2027 跨年花火主推大卡（占 7 列，Magic UI 流光边框 + 实时倒计时） */
+        .bento-ny-shell {
+            grid-column: span 7;
+            padding: 2px;
+            border-radius: 26px;
+            background: conic-gradient(from var(--beam-deg), rgba(var(--accent-rgb), 0.18) 0deg, rgba(var(--accent-rgb), 0.18) 230deg, var(--accent) 300deg, #fcd34d 340deg, rgba(var(--accent-rgb), 0.18) 360deg);
+            animation: spinRing 6s linear infinite;
+            box-shadow: 0 22px 52px rgba(var(--accent-rgb), 0.18);
+            transition: transform 280ms var(--k-ease);
+        }
+        .bento-ny-shell:hover { transform: translateY(-4px); }
+        .bento-ny {
+            position: relative;
+            height: 100%;
+            min-height: 290px;
+            border-radius: 24px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px 26px;
+            color: #ffffff;
+            background: #101222;
+        }
+        .bento-ny-bg {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 26%;
+            transition: transform 550ms var(--k-ease);
+        }
+        .bento-ny-shell:hover .bento-ny-bg { transform: scale(1.05); }
+        .bento-ny::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: linear-gradient(125deg, rgba(10, 12, 24, 0.84) 0%, rgba(10, 12, 24, 0.42) 55%, rgba(10, 12, 24, 0.18) 100%);
+        }
+        .bento-ny > :not(.bento-ny-bg) { position: relative; z-index: 2; }
+        .ny-bento-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            margin-bottom: 22px;
-            flex-wrap: wrap;
         }
-
-        .portal-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 330px;
-            gap: 26px;
-            align-items: start;
-        }
-
-        /* 左主栏：水平图文轻漫画卡片 */
-        .portal-list {
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        .portal-entry {
-            display: grid;
-            grid-template-columns: 220px minmax(0, 1fr);
-            gap: 20px;
-            padding: 16px;
-            align-items: center;
-        }
-
-        .portal-thumb {
-            position: relative;
-            height: 158px;
-            border-radius: 14px;
-            overflow: hidden;
-            border: 1px solid var(--k-line);
-            background: var(--k-surface-2);
-        }
-
-        .portal-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 22%;
-            display: block;
-            transition: transform 0.45s var(--k-ease);
-        }
-
-        .portal-entry:hover .portal-thumb img {
-            transform: scale(1.06);
-        }
-
-        .portal-seal-pos {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            z-index: 2;
-            background: rgba(255, 255, 255, 0.88);
-            backdrop-filter: blur(6px);
-        }
-        html[data-theme="dark"] .portal-seal-pos {
-            background: rgba(23, 24, 28, 0.86);
-        }
-
-        .portal-content {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            min-width: 0;
-        }
-
-        .portal-meta-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .portal-title {
-            font-family: 'Noto Serif SC', 'Songti SC', serif;
-            font-size: 1.18rem;
-            font-weight: 700;
-            color: var(--k-ink);
-            letter-spacing: 0.8px;
-        }
-
-        .portal-desc {
-            font-size: 0.85rem;
-            color: var(--k-ink-2);
-            line-height: 1.68;
-        }
-
-        .portal-foot {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 4px;
-            padding-top: 10px;
-            border-top: 1px dashed var(--k-line);
-            font-size: 0.76rem;
-            color: var(--k-ink-3);
-        }
-
-        .portal-enter {
-            font-weight: 700;
-            color: var(--accent);
+        .ny-bento-tag {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            transition: transform 0.25s var(--k-bounce);
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            backdrop-filter: blur(10px);
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
+        .ny-mini-clock {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.05;
+            color: #fef08a;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+            margin: 12px 0 8px;
+        }
+        .bento-ny h2 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.45rem;
+            font-weight: 900;
+            margin-bottom: 6px;
+        }
+        .bento-ny p {
+            font-size: 0.86rem;
+            color: rgba(255, 255, 255, 0.84);
+            max-width: 44ch;
+        }
+        .bento-go {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 14px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #fef08a;
         }
 
-        .portal-entry:hover .portal-enter {
-            transform: translateX(4px);
+        /* 非跨年时段：隐藏跨年卡片时，角色看板自动横向舒展占满 12 列不留空洞 */
+        html:not(.is-ny-season) .bento-mascot {
+            grid-column: span 12;
+            display: grid;
+            grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.15fr);
+            align-items: center;
+            gap: 20px;
+        }
+        html:not(.is-ny-season) .bento-mascot .bm-head { grid-column: 1; }
+        html:not(.is-ny-season) .bento-mascot .bm-thumbs { grid-column: 1; }
+        html:not(.is-ny-season) .bento-mascot .bm-quote-btn { grid-column: 2; grid-row: 1 / span 2; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+        html:not(.is-ny-season) .rh-btn-viz {
+            background: var(--accent);
+            color: var(--accent-ink);
+            border-color: transparent;
+            box-shadow: 0 10px 28px rgba(var(--accent-rgb), 0.42);
+        }
+        html:not(.is-ny-season) .rh-btn-viz:hover {
+            background: var(--accent);
+            box-shadow: 0 14px 34px rgba(var(--accent-rgb), 0.55);
+        }
+        @media (max-width: 980px) {
+            html:not(.is-ny-season) .bento-mascot { display: flex; flex-direction: column; }
         }
 
-        /* 右侧栏（粘性） */
-        .portal-aside {
+        /* Tile B: 5 角色互动看板台（占 5 列，支持 3D 轻倾角 + 换台词 + 切封面） */
+        .bento-mascot {
+            grid-column: span 5;
+            padding: 22px;
             display: flex;
             flex-direction: column;
-            gap: 28px;
-            position: sticky;
-            top: 82px;
+            justify-content: space-between;
+            gap: 16px;
         }
-
-        .aside-card {
-            padding: 28px 18px 18px;
-        }
-
-        .mascot-head {
+        .bm-head {
             display: flex;
             align-items: center;
             gap: 14px;
-            margin-bottom: 14px;
         }
-
-        /* Kizumi .profile-avatar 旋转饰框 */
-        .mascot-avatar-wrap {
-            position: relative;
-            width: 68px;
-            height: 68px;
-            flex-shrink: 0;
-            z-index: 1;
-        }
-
-        .mascot-avatar-wrap::after {
-            content: '';
-            position: absolute;
-            inset: 3px;
-            border-radius: 50%;
-            border: 1.5px dashed var(--accent);
-            transform: rotate(45deg);
-            z-index: -1;
-            transition: transform 0.45s var(--k-ease);
-        }
-
-        .aside-card:hover .mascot-avatar-wrap::after {
-            transform: rotate(90deg);
-        }
-
-        .mascot-avatar-wrap img {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
+        .bm-ava {
+            width: 62px;
+            height: 62px;
+            border-radius: 18px;
             object-fit: cover;
             object-position: center 20%;
-            padding: 4px;
-            background: var(--k-surface);
-            border: 1.5px solid var(--k-line-strong);
-            display: block;
+            border: 2px solid var(--accent-border);
+            flex-shrink: 0;
         }
-
-        .mascot-info {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .mascot-name {
+        .bm-name {
             font-family: 'Noto Serif SC', serif;
-            font-size: 1rem;
-            font-weight: 700;
+            font-size: 1.12rem;
+            font-weight: 800;
             color: var(--k-ink);
         }
-
-        .mascot-sub {
-            font-size: 0.74rem;
+        .bm-sub {
+            font-size: 0.78rem;
             color: var(--accent);
             font-weight: 600;
-            margin-top: 2px;
         }
-
-        /* 5 角色缩略图选择器 */
-        .gallery-mini {
+        .bm-thumbs {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 7px;
-            margin-bottom: 12px;
+            gap: 8px;
         }
-
-        .gal-thumb {
-            position: relative;
-            aspect-ratio: 1 / 1;
-            border-radius: 12px;
+        .bm-thumb {
+            aspect-ratio: 1;
+            border-radius: 14px;
             overflow: hidden;
-            border: 1.5px solid var(--k-line);
-            background: var(--k-surface-2);
-            opacity: 0.68;
-            transition: transform 0.25s var(--k-bounce), border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+            border: 2px solid transparent;
+            opacity: 0.6;
+            transition: transform 220ms var(--k-bounce), opacity 180ms ease, border-color 180ms ease;
         }
-
-        .gal-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 20%;
-            display: block;
-        }
-
-        .gal-thumb:hover {
-            opacity: 0.95;
-            transform: translateY(-2px);
-        }
-
-        .gal-thumb[aria-pressed="true"] {
+        .bm-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+        .bm-thumb:hover { opacity: 0.95; transform: translateY(-2px); }
+        .bm-thumb[aria-pressed="true"] {
             opacity: 1;
             border-color: var(--accent);
-            box-shadow: 0 0 0 2px var(--accent-soft), 2px 2px 0 0 var(--k-hard);
+            box-shadow: 0 0 0 3px var(--accent-soft);
         }
-
-        /* 对话气泡（参考 Kizumi .comment-content 小三角气泡） */
-        .portal-dialogue {
-            position: relative;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
+        .bm-quote-btn {
             width: 100%;
-            padding: 11px 12px;
-            border-radius: 14px;
-            border: 1px solid var(--accent-border);
-            background: var(--accent-soft);
             text-align: left;
-            transition: transform 0.25s var(--k-bounce), box-shadow 0.2s ease;
+            padding: 13px 15px;
+            border-radius: 16px;
+            background: var(--k-surface-2);
+            border: 1px solid var(--k-line);
+            transition: border-color 180ms ease, background-color 180ms ease;
         }
-
-        .portal-dialogue:hover {
-            transform: translate(-1px, -1px);
-            box-shadow: 2px 2px 0 0 var(--k-hard);
-        }
-
-        .pd-avatar {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            object-fit: cover;
-            object-position: center 22%;
-            border: 1.5px solid var(--accent);
-            flex-shrink: 0;
-        }
-
-        .pd-body { flex: 1; min-width: 0; }
-        .pd-head {
+        .bm-quote-btn:hover { border-color: var(--accent-border); }
+        .bm-quote-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
-            margin-bottom: 3px;
+            font-size: 0.72rem;
+            color: var(--k-ink-3);
+            margin-bottom: 5px;
         }
-        .pd-name {
+        .bm-quote-line {
+            font-size: 0.86rem;
+            color: var(--k-ink);
+            line-height: 1.58;
+        }
+
+        /* 第二排四张核心功能 Bento 瓷砖（2×2 等分视觉图卡） */
+        .bento-app {
+            grid-column: span 6;
+            display: flex;
+            flex-direction: column;
+        }
+        .ba-media {
+            position: relative;
+            height: 176px;
+            overflow: hidden;
+            background: var(--k-surface-2);
+        }
+        .ba-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 22%;
+            transition: transform 520ms var(--k-ease);
+        }
+        .bento-app:hover .ba-media img { transform: scale(1.07); }
+        .ba-media::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(12, 14, 24, 0.56), transparent 55%);
+        }
+        .ba-badge {
+            position: absolute;
+            left: 14px;
+            bottom: 12px;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(14, 16, 28, 0.66);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(8px);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        .ba-body {
+            padding: 18px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 8px;
+        }
+        .ba-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.16rem;
+            font-weight: 800;
+            color: var(--k-ink);
+        }
+        .ba-desc {
+            font-size: 0.84rem;
+            color: var(--k-ink-2);
+            line-height: 1.65;
+            flex: 1;
+        }
+        .ba-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 12px;
+            margin-top: 4px;
+            border-top: 1px solid var(--k-line);
             font-size: 0.76rem;
+            color: var(--k-ink-3);
+        }
+        .ba-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
             font-weight: 700;
             color: var(--accent);
         }
-        .pd-hint {
-            font-size: 0.66rem;
-            color: var(--k-ink-3);
-        }
-        .pd-line {
-            font-size: 0.79rem;
-            color: var(--k-ink);
-            line-height: 1.55;
-        }
 
-        /* 侧栏 205 状态小统计卡 */
-        .side-stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
+        /* 205 今日状态紧凑数据条（占 12 列，融入底部清爽收口） */
+        .bento-stats {
+            grid-column: span 12;
+            padding: 18px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 18px;
+        }
+        .bs-group {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+        .bs-item {
+            display: flex;
+            align-items: baseline;
             gap: 10px;
         }
-
-        .side-stat-val {
+        .bs-lbl { font-size: 0.78rem; color: var(--k-ink-3); font-weight: 600; }
+        .bs-val {
+            font-family: 'JetBrains Mono', monospace;
             font-size: 1.25rem;
-            font-weight: 800;
+            font-weight: 700;
             color: var(--k-ink);
-            font-variant-numeric: tabular-nums;
-            line-height: 1.2;
-            margin-bottom: 3px;
         }
-
-        .side-stat-val.is-accent {
-            color: var(--accent);
-        }
-
-        .side-stat-lbl {
-            font-size: 0.7rem;
-            color: var(--k-ink-3);
-            font-weight: 600;
-        }
+        .bs-val.is-accent { color: var(--accent); }
 
         .portal-footer {
             position: relative;
-            z-index: 1;
-            max-width: 1160px;
+            z-index: 2;
+            max-width: 1180px;
             margin: 0 auto;
-            padding: 18px 18px 34px;
-            border-top: 1px dashed var(--k-line);
+            padding: 18px 20px 38px;
+            border-top: 1px solid var(--k-line);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            font-size: 0.76rem;
+            gap: 10px;
+            font-size: 0.78rem;
             color: var(--k-ink-3);
         }
 
-        @media (max-width: 940px) {
-            .portal-layout {
-                grid-template-columns: 1fr;
-            }
-            .portal-aside {
-                position: static;
-            }
+        @media (max-width: 980px) {
+            .bento-ny-shell,
+            .bento-mascot,
+            .bento-app { grid-column: span 12; }
         }
-
         @media (max-width: 680px) {
-            .k-hero {
-                min-height: 410px;
-                height: auto;
-            }
-            .k-hero-inner {
-                padding-top: 116px;
-                padding-bottom: 72px;
-            }
-            .k-hero-waves svg {
-                height: 46px;
-            }
-            .portal-entry {
-                grid-template-columns: 1fr;
-                gap: 14px;
-            }
-            .portal-thumb {
-                height: 170px;
-            }
+            .k-header--over-hero { padding: 8px 10px 0; }
+            .k-header--over-hero .k-header-inner { border-radius: 20px; }
+            .reform-hero { min-height: 76svh; }
+            .rh-center { padding: 132px 16px 76px; }
+            .rh-waves svg { height: 44px; }
+            .bento-grid { gap: 14px; }
         }
-
         @media (prefers-reduced-motion: reduce) {
             .k-wave-parallax > use,
-            .k-hero-bg img {
-                animation: none !important;
-                transition: none !important;
-            }
+            .rh-avatar-ring,
+            .bento-ny-shell { animation: none !important; }
         }
     </style>
 </head>
@@ -608,7 +676,7 @@
 <header class="k-header k-header--over-hero">
     <div class="k-header-inner">
         <a class="k-brand" href="./index.html">
-            <img class="k-brand-avatar" src="./img/intro-avatar.webp" alt="幻想乡">
+            <img class="k-brand-avatar" id="brandAvatar" src="./img/intro-avatar.webp" alt="幻想乡">
             <span class="k-brand-text">
                 <span class="k-brand-title">幻想乡 · 205</span>
                 <span class="k-brand-sub">yukiom.us.ci</span>
@@ -620,6 +688,8 @@
             <a class="k-nav-link" href="./src/main.html"><span class="k-nav-dot"></span>点饭</a>
             <a class="k-nav-link" href="./game.html"><span class="k-nav-dot"></span>弹幕</a>
             <a class="k-nav-link" href="./Web/intro.html"><span class="k-nav-dot"></span>终端</a>
+            <a class="k-nav-link" href="./newyear.html" data-ny-seasonal><span class="k-nav-dot"></span>花火</a>
+            <a class="k-nav-link" href="./visualizer.html"><span class="k-nav-dot"></span>音律</a>
         </nav>
 
         <div class="k-controls">
@@ -637,7 +707,7 @@
                     <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
                 </button>
             </div>
-            <button type="button" class="k-theme-btn" data-k-theme-toggle title="切换明暗模式" aria-label="切换明暗模式">
+            <button type="button" class="k-theme-btn" data-k-theme-toggle title="圆形扩散切换明暗模式" aria-label="切换明暗模式">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
                 <span class="k-theme-label">浅色</span>
             </button>
@@ -645,33 +715,35 @@
     </div>
 </header>
 
-<!-- 1. Hero Banner + 4 层波浪过渡 -->
-<section class="k-hero">
-    <div class="k-hero-bg" id="heroBgWrap">
-        <img id="heroBackdropImg" src="./img/intro.webp" alt="幻想乡视觉封面">
-    </div>
-    <div class="k-hero-inner">
-        <div class="k-hero-copy">
-            <div class="k-hero-kicker">
-                <span class="kicker-pill">❖ GENSOKYO · DREAM PORTAL</span>
-                <span class="jp-seal" id="heroSeal">紅魔</span>
-            </div>
-            <h1 class="k-hero-title">幻想乡 · 结界之扉</h1>
-            <p class="k-hero-desc">
-                欢迎来到 205 寝室点饭与东方二次元小站。这里集合了实时同步点饭系统、60fps 单文件东方弹幕演舞，以及个人开发终端。
-            </p>
-            <a class="live-pill" id="liveOrderPill" href="./src/main.html" data-state="loading">
-                <span class="live-dot" aria-hidden="true"></span>
-                <span id="liveOrderText">正在感知博丽结界点单状态…</span>
-            </a>
-            <div class="k-hero-actions">
-                <a class="k-btn k-btn-primary" href="./src/main.html">🍚 进入 205 点饭</a>
-                <a class="k-btn k-btn-ghost-hero" href="./game.html">✨ 开启弹幕演舞</a>
-            </div>
-        </div>
+<!-- 1. 全屏清透 Cover Hero（居中双环头像 + 打字机语录 + 海浪过渡） -->
+<section class="reform-hero">
+    <div class="rh-bg" id="heroBgWrap">
+        <img id="heroBackdropImg" src="./img/ny-remilia-fireworks.jpg" alt="幻想乡跨年视觉封面">
     </div>
 
-    <div class="k-hero-waves" aria-hidden="true">
+    <div class="rh-center">
+        <div class="rh-avatar-ring">
+            <img id="heroAvatarImg" src="./img/intro-avatar.webp" alt="幻想乡看板角色">
+        </div>
+        <h1 class="rh-title">幻想乡 · 结界之扉</h1>
+        <div class="rh-typed-box">
+            <span id="heroTypedText">欢迎来到 205 寝室与幻想乡二次元小站</span><span class="k-typed-cursor" aria-hidden="true"></span>
+        </div>
+
+        <div class="rh-actions">
+            <a class="rh-btn rh-btn-primary" href="./newyear.html" data-ny-seasonal><i class="ic" data-lucide="party-popper"></i>进入 <span data-ny-year>2028</span> 跨年花火</a>
+            <a class="rh-btn rh-btn-glass rh-btn-viz" href="./visualizer.html"><i class="ic" data-lucide="audio-lines"></i>3D 音律空间</a>
+            <a class="rh-btn rh-btn-glass" href="./src/main.html"><i class="ic" data-lucide="utensils"></i>205 点饭</a>
+            <a class="rh-btn rh-btn-glass" href="./game.html"><i class="ic" data-lucide="crosshair"></i>弹幕演舞</a>
+        </div>
+
+        <a class="rh-status" id="liveOrderPill" href="./src/main.html" data-state="loading">
+            <span class="rh-dot" aria-hidden="true"></span>
+            <span id="liveOrderText">正在感知博丽结界点单状态…</span>
+        </a>
+    </div>
+
+    <div class="rh-waves" aria-hidden="true">
         <svg viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
             <defs>
                 <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z"></path>
@@ -686,152 +758,157 @@
     </div>
 </section>
 
-<!-- 2. 主体双栏区 -->
-<main class="portal-main">
-    <div class="portal-top-bar">
-        <div class="k-section-crumb">HOME · 结界传送门</div>
-    </div>
+<!-- 2. 现代 ACG Bento 门户矩阵 -->
+<main class="bento-wrap">
+    <div class="bento-grid">
+        <!-- Tile A: 年度跨年花火特设（仅跨年时段由年度定时器自动现身，每年 0 点自动年份 +1） -->
+        <a class="bento-ny-shell" href="./newyear.html" data-ny-seasonal>
+            <article class="bento-ny">
+                <img class="bento-ny-bg" src="./img/ny-remilia-fireworks.jpg" alt="幻想乡跨年花火" loading="lazy">
+                <div class="ny-bento-top">
+                    <span class="ny-bento-tag"><i class="ic" data-lucide="sparkles"></i><span data-ny-year>2028</span> 限时特设</span>
+                    <span class="jp-seal" style="color:#fff; border-color:rgba(255,255,255,0.45); background:rgba(220,38,69,0.45);">限定</span>
+                </div>
+                <div>
+                    <div class="ny-mini-clock" id="portalNyClock">00:00:00</div>
+                    <h2>幻想乡 · <span data-ny-year>2028</span> 跨年花火</h2>
+                    <p>3D 机械翻页倒计时、fireworks-js 物理烟花、神社物理拉绳、抛赛钱硬币求签、飘屏弹幕与四套 4K 东方实景。</p>
+                    <span class="bento-go">进入 <span data-ny-year>2028</span> 跨年现场 <i class="ic" data-lucide="arrow-right"></i></span>
+                </div>
+            </article>
+        </a>
 
-    <div class="portal-layout">
-        <!-- 左栏：4 个主要站点入口 -->
-        <div class="portal-list">
-            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./src/main.html">
-                <div class="portal-thumb">
-                    <img src="./img/yuyuko.webp" alt="205 点饭系统" loading="lazy">
-                    <span class="jp-seal portal-seal-pos">点餐</span>
+        <!-- Tile B: 5 角色看板互动台 -->
+        <section class="bento bento-mascot k-card--interactive" aria-label="看板角色切换">
+            <div class="bm-head">
+                <img class="bm-ava" id="heroArtImg" src="./img/intro-avatar.webp" alt="芙兰朵露">
+                <div style="flex:1; min-width:0;">
+                    <div class="bm-name" id="heroArtName">芙兰朵露 · 斯卡蕾特</div>
+                    <div class="bm-sub" id="heroArtSub">红魔馆地下室的恶魔之妹</div>
                 </div>
-                <div class="portal-content">
-                    <div class="portal-meta-row">
-                        <span class="k-tag">实时同步 · 抽签选菜</span>
-                    </div>
-                    <h2 class="portal-title">205 点饭系统</h2>
-                    <p class="portal-desc">手机打开选名字、挑菜品、一键提交与撤销。支持浅/深/自动三态模式、四角色强调色切换和实时汇总。</p>
-                    <div class="portal-foot">
-                        <span>Cloudflare Worker + KV</span>
-                        <span class="portal-enter">前往点饭 →</span>
-                    </div>
-                </div>
-            </a>
+                <span class="jp-seal" id="heroArtSeal">紅魔</span>
+            </div>
 
-            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./game.html">
-                <div class="portal-thumb">
-                    <img src="./img/reimu.webp" alt="幻想乡弹幕演舞" loading="lazy">
-                    <span class="jp-seal portal-seal-pos">演舞</span>
-                </div>
-                <div class="portal-content">
-                    <div class="portal-meta-row">
-                        <span class="k-tag">60FPS STG · 符卡战</span>
-                    </div>
-                    <h2 class="portal-title">幻想乡 · 弹幕演舞</h2>
-                    <p class="portal-desc">支持道中波次、自由练习与红魔馆 Boss 符卡战。自带擦弹判定、阴阳玉火力升级、Bomb 消弹与触屏操作。</p>
-                    <div class="portal-foot">
-                        <span>单文件 Canvas 引擎</span>
-                        <span class="portal-enter">启动演舞 →</span>
-                    </div>
-                </div>
-            </a>
-
-            <a class="k-card k-card--stacked k-card--interactive portal-entry" href="./Web/intro.html">
-                <div class="portal-thumb">
-                    <img src="./img/marisa.webp" alt="fuiomk 个人终端" loading="lazy">
-                    <span class="jp-seal portal-seal-pos">端末</span>
-                </div>
-                <div class="portal-content">
-                    <div class="portal-meta-row">
-                        <span class="k-tag">KOTLIN · DEV WORKSPACE</span>
-                    </div>
-                    <h2 class="portal-title">fuiomk 个人终端</h2>
-                    <p class="portal-desc">双模 IDE 终端风格个人主页，展示 Kotlin / Spring Boot / Compose Multiplatform 技术栈与随想记录。</p>
-                    <div class="portal-foot">
-                        <span>fuiomk @ BNE</span>
-                        <span class="portal-enter">进入终端 →</span>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        <!-- 右侧栏：看板角色切换 & 今日 205 速览 -->
-        <aside class="portal-aside">
-            <section class="k-card k-card--stacked aside-card" aria-label="看板角色">
-                <div class="k-card-tab">
-                    <span class="k-card-tab-dot" aria-hidden="true"></span>
-                    看板角色
-                </div>
-
-                <div class="mascot-head">
-                    <div class="mascot-avatar-wrap">
-                        <img id="heroArtImg" src="./img/intro-avatar.webp" alt="芙兰朵露">
-                    </div>
-                    <div class="mascot-info">
-                        <div class="mascot-name" id="heroArtName">芙兰朵露 · 斯卡蕾特</div>
-                        <div class="mascot-sub" id="heroArtSub">红魔馆地下室的恶魔之妹</div>
-                    </div>
-                    <span class="jp-seal" id="heroArtSeal">紅魔</span>
-                </div>
-
-                <div class="gallery-mini" id="galleryRow" role="group" aria-label="选择看板角色">
-                    <button type="button" class="gal-thumb" data-hero="flandre" title="芙兰朵露 · 斯卡蕾特" aria-pressed="true">
-                        <img src="./img/intro-avatar.webp" alt="芙兰朵露">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="reimu" title="博丽灵梦" aria-pressed="false">
-                        <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="cirno" title="琪露诺" aria-pressed="false">
-                        <img src="./img/cirno-avatar.webp" alt="琪露诺">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="marisa" title="雾雨魔理沙" aria-pressed="false">
-                        <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
-                    </button>
-                    <button type="button" class="gal-thumb" data-hero="yuyuko" title="西行寺幽幽子" aria-pressed="false">
-                        <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
-                    </button>
-                </div>
-
-                <button type="button" class="portal-dialogue" id="portalDialogue" aria-label="点击切换角色台词">
-                    <img class="pd-avatar" id="pdAvatar" src="./img/intro-avatar.webp" alt="">
-                    <div class="pd-body">
-                        <div class="pd-head">
-                            <span class="pd-name" id="pdName">芙兰朵露 · 斯卡蕾特</span>
-                            <span class="pd-hint">点我换台词</span>
-                        </div>
-                        <div class="pd-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～」</div>
-                    </div>
-                    <span class="jp-seal" id="pdSeal">紅魔</span>
+            <div class="bm-thumbs" id="galleryRow" role="group" aria-label="切换站点封面与看板角色">
+                <button type="button" class="bm-thumb" data-hero="flandre" aria-pressed="true" title="芙兰朵露">
+                    <img src="./img/intro-avatar.webp" alt="芙兰朵露">
                 </button>
-            </section>
+                <button type="button" class="bm-thumb" data-hero="reimu" aria-pressed="false" title="博丽灵梦">
+                    <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
+                </button>
+                <button type="button" class="bm-thumb" data-hero="cirno" aria-pressed="false" title="琪露诺">
+                    <img src="./img/cirno-avatar.webp" alt="琪露诺">
+                </button>
+                <button type="button" class="bm-thumb" data-hero="marisa" aria-pressed="false" title="雾雨魔理沙">
+                    <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
+                </button>
+                <button type="button" class="bm-thumb" data-hero="yuyuko" aria-pressed="false" title="西行寺幽幽子">
+                    <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
+                </button>
+            </div>
 
-            <section class="k-card aside-card" aria-label="今日点单速览">
-                <div class="k-card-tab">
-                    <span class="k-card-tab-dot" aria-hidden="true"></span>
-                    今日 205
+            <button type="button" class="bm-quote-btn" id="portalDialogue" aria-label="点击切换台词">
+                <div class="bm-quote-top">
+                    <span id="pdName">芙兰朵露 · 斯卡蕾特</span>
+                    <span>点击换一句</span>
                 </div>
+                <div class="bm-quote-line" id="pdLine">「今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦。」</div>
+            </button>
+        </section>
 
-                <div class="side-stats-grid">
-                    <div class="k-stat-card" style="--stat-from: var(--accent); --stat-to: var(--accent-hover);">
-                        <div class="side-stat-val is-accent" id="sideOrderCount">--</div>
-                        <div class="side-stat-lbl">今日已点份数</div>
-                    </div>
-                    <div class="k-stat-card" style="--stat-from: #0284c7; --stat-to: #38bdf8;">
-                        <div class="side-stat-val" id="sideOrderState">感知中</div>
-                        <div class="side-stat-lbl">结界状态</div>
-                    </div>
+        <!-- Tile C: 205 点饭系统 -->
+        <a class="bento bento-app k-card--interactive" href="./src/main.html">
+            <div class="ba-media">
+                <img src="./img/yuyuko.webp" alt="205 点饭系统" loading="lazy">
+                <span class="ba-badge"><i class="ic" data-lucide="utensils"></i>Cloudflare KV 同步</span>
+            </div>
+            <div class="ba-body">
+                <h2 class="ba-title">205 点饭系统</h2>
+                <p class="ba-desc">手机打开选名字、挑菜品、一键提交与撤销，自带手气抽签选菜和实时账单汇总。</p>
+                <div class="ba-foot">
+                    <span>实时在线</span>
+                    <span class="ba-link">前往点饭 <i class="ic" data-lucide="arrow-up-right"></i></span>
                 </div>
-            </section>
-        </aside>
+            </div>
+        </a>
+
+        <!-- Tile D: 幻想乡弹幕演舞 -->
+        <a class="bento bento-app k-card--interactive" href="./game.html">
+            <div class="ba-media">
+                <img src="./img/reimu.webp" alt="幻想乡弹幕演舞" loading="lazy">
+                <span class="ba-badge"><i class="ic" data-lucide="crosshair"></i>60FPS Canvas STG</span>
+            </div>
+            <div class="ba-body">
+                <h2 class="ba-title">幻想乡 · 弹幕演舞</h2>
+                <p class="ba-desc">道中波次、自由练习与红魔馆 Boss 符卡战，支持擦弹判定、阴阳玉火力升级与触屏操作。</p>
+                <div class="ba-foot">
+                    <span>单文件引擎</span>
+                    <span class="ba-link">启动演舞 <i class="ic" data-lucide="arrow-up-right"></i></span>
+                </div>
+            </div>
+        </a>
+
+        <!-- Tile E: fuiomk 个人终端 -->
+        <a class="bento bento-app k-card--interactive" href="./Web/intro.html">
+            <div class="ba-media">
+                <img src="./img/marisa.webp" alt="fuiomk 个人终端" loading="lazy">
+                <span class="ba-badge"><i class="ic" data-lucide="terminal"></i>Kotlin · Dev Workspace</span>
+            </div>
+            <div class="ba-body">
+                <h2 class="ba-title">fuiomk 个人终端</h2>
+                <p class="ba-desc">双模 IDE 终端风格个人主页，展示 Kotlin / Spring Boot / Compose Multiplatform 技术栈与随想。</p>
+                <div class="ba-foot">
+                    <span>fuiomk @ BNE</span>
+                    <span class="ba-link">进入终端 <i class="ic" data-lucide="arrow-up-right"></i></span>
+                </div>
+            </div>
+        </a>
+
+        <!-- Tile E2: 3D 音律空间 -->
+        <a class="bento bento-app k-card--interactive" href="./visualizer.html">
+            <div class="ba-media">
+                <img src="./img/ny-yuyuko-moon.jpg" alt="幻想乡 3D 音律空间" loading="lazy">
+                <span class="ba-badge"><i class="ic" data-lucide="audio-lines"></i>Three.js · Web Audio</span>
+            </div>
+            <div class="ba-body">
+                <h2 class="ba-title">3D 音律空间</h2>
+                <p class="ba-desc">本地音频 3D 立体方块矩阵、封面取色流体歌词与双语 LRC 同步滚动，支持拖拽 MP3 / FLAC 与 EQ 调校。</p>
+                <div class="ba-foot">
+                    <span>纯本地解码</span>
+                    <span class="ba-link">开启音律 <i class="ic" data-lucide="arrow-up-right"></i></span>
+                </div>
+            </div>
+        </a>
+
+        <!-- Tile F: 205 今日状态速览条 -->
+        <section class="bento bento-stats" aria-label="205 今日点单速览">
+            <div class="bs-group">
+                <div class="bs-item">
+                    <span class="bs-lbl">205 今日已点</span>
+                    <span class="bs-val is-accent" id="sideOrderCount">--</span>
+                </div>
+                <div class="bs-item">
+                    <span class="bs-lbl">博丽结界状态</span>
+                    <span class="bs-val" id="sideOrderState">感知中</span>
+                </div>
+            </div>
+            <a class="ba-link" href="./src/main.html">打开点单工作台 <i class="ic" data-lucide="arrow-right"></i></a>
+        </section>
     </div>
 </main>
 
 <footer class="portal-footer">
-    <span>幻想乡门户 · 205 点饭系统 &amp; 弹幕演舞</span>
-    <span>© 2026 fuiomk @ BNE · yukiom.us.ci</span>
+    <span>幻想乡门户 · 3D 音律空间 &amp; 205 点饭系统 &amp; 弹幕演舞</span>
+    <span>© 2026–<span id="portalCopyYear">2027</span> fuiomk @ BNE · yukiom.us.ci</span>
 </footer>
 
 <button type="button" class="k-float-mascot" data-img-prefix="./img/" title="返回顶部" aria-label="返回顶部">
     <img src="./img/reimu-avatar.webp" alt="返回顶部">
 </button>
 
+<script src="./assets/vendor/lucide.min.js"></script>
 <script src="./src/config.js"></script>
-<script src="./src/gensokyo.js?v=d255d7d50403"></script>
+<script src="./src/gensokyo.js?v=2027bento"></script>
 <script>
 (() => {
     'use strict';
@@ -839,20 +916,20 @@
     const HERO_CARDS = {
         flandre: {
             accent: 'reimu',
-            art: './img/intro.webp',
+            art: './img/ny-remilia-fireworks.jpg',
             avatar: './img/intro-avatar.webp',
             name: '芙兰朵露 · 斯卡蕾特',
             sub: '红魔馆地下室的恶魔之妹',
             seal: '紅魔',
             quotes: [
-                '今天也要和大家一起点饭、看烟花弹幕吗？不要让夜色孤单哦～',
-                '禁忌「Four of a Kind」，一口气把菜单全看一遍吧！',
-                '和大家一起玩的弹幕演舞，比待在地下室开心多啦～',
+                '今天也要和大家一起点饭、听音律、玩弹幕吗？不要让夜色孤单哦。',
+                '禁忌「Four of a Kind」，一口气把菜单和烟花全都看一遍吧！',
+                '和大家一起玩的弹幕演舞，比待在地下室开心多啦。',
             ],
         },
         reimu: {
             accent: 'reimu',
-            art: './img/reimu.webp',
+            art: './img/ny-reimu-shrine.jpg',
             avatar: './img/reimu-avatar.webp',
             name: '博丽灵梦',
             sub: '乐园的巫女 · 博丽神社',
@@ -868,7 +945,7 @@
         },
         marisa: {
             accent: 'marisa',
-            art: './img/marisa.webp',
+            art: './img/ny-reimu-festival.jpg',
             avatar: './img/marisa-avatar.webp',
             name: '雾雨魔理沙',
             sub: '普通的魔法使 · 八卦炉',
@@ -876,7 +953,7 @@
         },
         yuyuko: {
             accent: 'yuyuko',
-            art: './img/yuyuko.webp',
+            art: './img/ny-yuyuko-moon.jpg',
             avatar: './img/yuyuko-avatar.webp',
             name: '西行寺幽幽子',
             sub: '冥界的亡灵公主 · 白玉楼',
@@ -887,6 +964,7 @@
     const $ = (id) => document.getElementById(id);
     let activeHero = 'flandre';
     let quoteIndex = 0;
+    let typeTimer = 0;
 
     function getQuotes(heroKey) {
         const card = HERO_CARDS[heroKey] || HERO_CARDS.flandre;
@@ -895,24 +973,44 @@
         return (shared && shared.quotes) || HERO_CARDS.flandre.quotes;
     }
 
+    function startHeroTypewriter(lines) {
+        const el = $('heroTypedText');
+        if (!el || !Array.isArray(lines) || !lines.length) return;
+        clearTimeout(typeTimer);
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            el.textContent = lines[0];
+            return;
+        }
+        let li = 0, ci = 0, del = false;
+        const step = () => {
+            const full = lines[li];
+            if (!del) {
+                ci++;
+                el.textContent = full.slice(0, ci);
+                if (ci >= full.length) { del = true; typeTimer = setTimeout(step, 2600); return; }
+                typeTimer = setTimeout(step, 48);
+            } else {
+                ci--;
+                el.textContent = full.slice(0, ci);
+                if (ci <= 0) { del = false; li = (li + 1) % lines.length; typeTimer = setTimeout(step, 300); return; }
+                typeTimer = setTimeout(step, 24);
+            }
+        };
+        el.textContent = '';
+        typeTimer = setTimeout(step, 180);
+    }
+
     function swapHeroImage(src, alt) {
         const wrap = $('heroBgWrap');
         const img = $('heroBackdropImg');
         if (!wrap || !img) return;
-        if (img.getAttribute('src') === src) {
+        if (img.getAttribute('src') === src) { img.alt = alt; return; }
+        wrap.classList.add('is-swapping');
+        setTimeout(() => {
+            img.src = src;
             img.alt = alt;
-            wrap.classList.add('is-loaded');
-            return;
-        }
-        wrap.classList.remove('is-loaded');
-        const onReady = () => {
-            wrap.classList.add('is-loaded');
-        };
-        img.onload = onReady;
-        img.onerror = onReady;
-        img.src = src;
-        img.alt = alt;
-        if (img.complete && img.naturalWidth > 0) onReady();
+            wrap.classList.remove('is-swapping');
+        }, 160);
     }
 
     function applyHero(heroKey, persist = false) {
@@ -926,23 +1024,23 @@
             document.documentElement.dataset.accent = card.accent;
         }
 
-        document.querySelectorAll('#galleryRow .gal-thumb').forEach((btn) => {
+        document.querySelectorAll('#galleryRow .bm-thumb').forEach((btn) => {
             btn.setAttribute('aria-pressed', String(btn.dataset.hero === activeHero));
         });
 
         swapHeroImage(card.art, card.name);
+        $('heroAvatarImg').src = card.avatar;
+        $('brandAvatar').src = card.avatar;
         $('heroArtImg').src = card.avatar;
         $('heroArtImg').alt = card.name;
         $('heroArtName').textContent = card.name;
         $('heroArtSub').textContent = card.sub;
         $('heroArtSeal').textContent = card.seal;
-        $('heroSeal').textContent = card.seal;
-
-        $('pdAvatar').src = card.avatar;
         $('pdName').textContent = card.name;
-        $('pdSeal').textContent = card.seal;
+
         const quotes = getQuotes(activeHero);
         $('pdLine').textContent = `「${quotes[0]}」`;
+        startHeroTypewriter(quotes);
     }
 
     async function loadLiveOrderStatus() {
@@ -963,12 +1061,9 @@
 
             let schedule = null;
             const raw = res.headers.get('X-Rice-Schedule');
-            if (raw) {
-                try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) {}
-            }
+            if (raw) { try { schedule = JSON.parse(decodeURIComponent(raw)); } catch (_) {} }
 
             if (countEl) countEl.textContent = `${count} 份`;
-
             if (schedule && schedule.enabled && !schedule.open) {
                 pill.dataset.state = 'closed';
                 text.textContent = `205 点饭 · ${schedule.message || '当前已封盘'}（今日已点 ${count} 份）`;
@@ -976,13 +1071,13 @@
             } else {
                 pill.dataset.state = 'open';
                 text.textContent = count
-                    ? `205 点饭开放中 · 今日已点 ${count} 份，点击参战`
-                    : '205 点饭开放中 · 还没人点餐，抢个沙发 →';
+                    ? `205 点饭开放中 · 今日已点 ${count} 份`
+                    : '205 点饭开放中 · 还没人点餐，抢个沙发';
                 if (stateEl) stateEl.textContent = '开放中';
             }
         } catch (_) {
             pill.dataset.state = 'open';
-            text.textContent = '205 点饭系统 · 点击立即点餐 →';
+            text.textContent = '205 点饭系统 · 点击进入点单';
             if (countEl) countEl.textContent = '--';
             if (stateEl) stateEl.textContent = '在线';
         } finally {
@@ -991,6 +1086,9 @@
     }
 
     function init() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
         let savedAccent = null;
         try { savedAccent = localStorage.getItem('charTheme'); } catch (_) {}
         const initialHero = savedAccent && savedAccent !== 'reimu' && savedAccent in HERO_CARDS
@@ -999,7 +1097,7 @@
         applyHero(initialHero, false);
 
         $('galleryRow').addEventListener('click', (e) => {
-            const btn = e.target.closest('.gal-thumb');
+            const btn = e.target.closest('.bm-thumb');
             if (!btn) return;
             applyHero(btn.dataset.hero, true);
         });
@@ -1018,6 +1116,27 @@
             quoteIndex = (quoteIndex + 1) % quotes.length;
             $('pdLine').textContent = `「${quotes[quoteIndex]}」`;
         });
+
+        const copyY = $('portalCopyYear');
+        if (copyY) copyY.textContent = String(new Date().getFullYear());
+
+        const clockEl = $('portalNyClock');
+        if (clockEl) {
+            const tick = () => {
+                const ny = window.GENSOKYO_NY || { targetYear: new Date().getFullYear() + 1, targetTs: new Date(new Date().getFullYear() + 1, 0, 1).getTime(), isJan1FirstHour: false };
+                if (ny.isJan1FirstHour) { clockEl.textContent = `${ny.targetYear} HAPPY NEW YEAR`; return; }
+                const diff = ny.targetTs - Date.now();
+                if (diff <= 0) { clockEl.textContent = `${ny.targetYear} HAPPY NEW YEAR`; return; }
+                const s = Math.floor(diff / 1000);
+                const h = String(Math.floor(s / 3600)).padStart(2, '0');
+                const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+                const sec = String(s % 60).padStart(2, '0');
+                clockEl.textContent = `${h}:${m}:${sec}`;
+            };
+            tick();
+            setInterval(tick, 1000);
+            document.addEventListener('gensokyo:nychange', tick);
+        }
 
         loadLiveOrderStatus();
     }

@@ -27,8 +27,8 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2318181b'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 27c0-7.5 5.8-13 13.5-13s13.5 5.5 13.5 13z'/%3E%3Cpath d='M7 27h34a17 12 0 0 1-34 0z'/%3E%3Cpath d='M19 38.4v4h10v-4'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./main.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;600;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./main.css?v=2027koharu">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -195,26 +195,36 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<!-- 紧凑顶栏：品牌 + 同步状态 + 角色主题色 + 明暗切换 -->
+<!-- 氛围虚化插画背景层（随角色主题联动切换） -->
+<div class="ambient-scene" aria-hidden="true">
+    <img id="ambientCharBg" src="../img/yuyuko.webp" alt="">
+</div>
+
+<!-- 悬浮清透胶囊顶栏（astro-koharu 风格，全站统一） -->
 <header class="topbar">
     <div class="topbar-inner">
-        <div class="brand-group">
+        <a class="brand-group" href="../index.html">
             <span class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#logo"/></svg></span>
-            <span class="brand-title">205 点饭</span>
+            <span class="brand-text">
+                <span class="brand-title">205 点饭</span>
+                <span class="brand-sub">yukiom.us.ci</span>
+            </span>
+        </a>
+
+        <nav class="site-nav" aria-label="站点导航">
+            <a class="nav-link" href="../index.html"><span class="nav-dot"></span>主站</a>
+            <a class="nav-link is-active" href="./main.html"><span class="nav-dot"></span>点饭</a>
+            <a class="nav-link" href="../game.html"><span class="nav-dot"></span>弹幕</a>
+            <a class="nav-link" href="../Web/intro.html"><span class="nav-dot"></span>终端</a>
+            <a class="nav-link" href="../newyear.html" data-ny-seasonal><span class="nav-dot"></span>花火</a>
+            <a class="nav-link" href="../visualizer.html"><span class="nav-dot"></span>音律</a>
+        </nav>
+
+        <div class="topbar-controls">
             <span class="sync-pill" id="statusBar" data-state="connecting">
                 <span class="sync-dot" aria-hidden="true"></span>
                 <span id="syncText" role="status" aria-live="polite">连接中…</span>
             </span>
-        </div>
-
-        <nav class="site-nav" aria-label="站点导航">
-            <a class="nav-link" href="../index.html">主站</a>
-            <a class="nav-link is-active" href="./main.html">点饭</a>
-            <a class="nav-link" href="../game.html">弹幕</a>
-            <a class="nav-link" href="../Web/intro.html">终端</a>
-        </nav>
-
-        <div class="topbar-controls">
             <div class="char-switcher" id="charSwitcher" role="group" aria-label="切换角色主题色">
                 <button type="button" class="char-dot" data-char="reimu" aria-pressed="true" title="博丽灵梦 · 朱红">
                     <img src="../img/reimu-avatar.webp" alt="博丽灵梦" width="26" height="26">
@@ -223,7 +233,7 @@
                     <img src="../img/cirno-avatar.webp" alt="琪露诺" width="26" height="26">
                 </button>
                 <button type="button" class="char-dot" data-char="marisa" aria-pressed="false" title="雾雨魔理沙 · 琥珀">
-                    <img src="../img/marisa.webp" alt="雾雨魔理沙" width="26" height="26" loading="lazy">
+                    <img src="../img/marisa-avatar.webp" alt="雾雨魔理沙" width="26" height="26">
                 </button>
                 <button type="button" class="char-dot" data-char="yuyuko" aria-pressed="false" title="西行寺幽幽子 · 幽紫">
                     <img src="../img/yuyuko-avatar.webp" alt="西行寺幽幽子" width="26" height="26">
@@ -237,17 +247,45 @@
 </header>
 
 <main class="page">
+    <!-- ACG-Home × Koharu 角色干饭看板横幅（流光双环头像 + 互动台词 + 实时点餐进度） -->
+    <section class="hero-strip" aria-label="幻想乡干饭看板">
+        <img class="hero-strip-bg" id="heroStripBg" src="../img/yuyuko.webp" alt="" aria-hidden="true">
+        <div class="hero-strip-inner">
+            <div class="hero-char">
+                <div class="hero-avatar-ring">
+                    <img id="heroCharAvatar" src="../img/yuyuko-avatar.webp" alt="看板角色">
+                </div>
+                <div class="hero-char-info">
+                    <div class="hero-kicker">
+                        <span class="hero-tag" id="heroCharName">西行寺幽幽子 · 今日值班</span>
+                        <span class="hero-seal" id="heroCharSeal">幽冥</span>
+                    </div>
+                    <h1 class="hero-heading">幻想乡 · 205 今日点饭台</h1>
+                    <button type="button" class="hero-quote" id="heroQuoteBtn" title="点击换一句干饭台词">
+                        <span id="heroQuoteText">「啊啦～不管是水饺还是炒河粉，我都好想全都要呀～」</span>
+                    </button>
+                </div>
+            </div>
+            <div class="hero-quick">
+                <button class="hero-dice-btn" id="heroRandomProxy" type="button" title="手气抽签推荐一道菜">
+                    <svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg>
+                    <span>帮我抽一道</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
     <div class="schedule-banner" id="scheduleBanner" hidden></div>
 
     <div class="workspace">
-        <!-- 左栏：首屏点餐工作台 -->
+        <!-- 左栏：毛玻璃 Bento 点餐工作台 -->
         <section class="order-panel" aria-label="点餐工作台">
             <div class="order-section">
                 <div class="section-head">
-                    <h1 class="section-title" id="nameLabel">
+                    <h2 class="section-title" id="nameLabel">
                         <span class="step-badge" aria-hidden="true">1</span>
                         选择你的名字
-                    </h1>
+                    </h2>
                     <span class="meta-pill" id="nameProgress"></span>
                 </div>
                 <div class="name-grid" id="nameGrid" role="group" aria-labelledby="nameLabel"></div>
@@ -329,10 +367,10 @@
 
 <footer class="page-footer">
     <span>205 点饭系统 · yukiom.us.ci</span>
-    <span>Code by Simile夏绘 &amp; Aumiko · © 2026</span>
+    <span>Code by Simile夏绘 &amp; Aumiko · © 2026–2027</span>
 </footer>
 
 <script src="./config.js"></script>
-<script src="./main.js"></script>
+<script src="./main.js?v=2027koharu"></script>
 </body>
 </html>

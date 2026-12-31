@@ -38,10 +38,50 @@ const KIND_TABS = [
 ];
 
 const CHAR_THEMES = {
-    reimu:  { name: '博丽灵梦' },
-    cirno:  { name: '琪露诺' },
-    marisa: { name: '雾雨魔理沙' },
-    yuyuko: { name: '西行寺幽幽子' },
+    reimu:  {
+        name: '博丽灵梦',
+        seal: '博丽',
+        avatar: '../img/reimu-avatar.webp',
+        bg: '../img/reimu.webp',
+        quotes: [
+            '「赛钱箱空空如也呢…先点份热腾腾的饭吧？」',
+            '「博丽大结界今日安稳运行中，想吃什么尽管选～」',
+            '「茶点之外，再来碗热汤粉也很不错哦。」',
+        ],
+    },
+    cirno:  {
+        name: '琪露诺',
+        seal: '氷精',
+        avatar: '../img/cirno-avatar.webp',
+        bg: '../img/cirno.webp',
+        quotes: [
+            '「本小姐可是最强的！点饭速度也要拿第一！」',
+            '「冰凉凉的雾气配热炒饭，才叫究极平衡！」',
+            '「选不出来的话就点抽签，⑨ 都会帮你选对！」',
+        ],
+    },
+    marisa: {
+        name: '雾雨魔理沙',
+        seal: '魔理',
+        avatar: '../img/marisa-avatar.webp',
+        bg: '../img/marisa.webp',
+        quotes: [
+            '「星符已就绪！今天也来一发火力全开的点餐吧 DA☆ZE！」',
+            '「干饭可是魔法使最重要的魔力补给环节啊～」',
+            '「趁还没封盘赶紧下单，不然可就要吃空气咯！」',
+        ],
+    },
+    yuyuko: {
+        name: '西行寺幽幽子',
+        seal: '幽冥',
+        avatar: '../img/yuyuko-avatar.webp',
+        bg: '../img/yuyuko.webp',
+        quotes: [
+            '「啊啦～不管是水饺还是炒河粉，我都好想全都要呀～」',
+            '「夜樱飘落时节，最适合慢慢享用一顿热腾腾的美食了呢。」',
+            '「花开花落间，再来一份加蛋热汤粉如何？」',
+        ],
+    },
 };
 
 /* ---------- 2. 工具函数 ---------- */
@@ -786,15 +826,34 @@ function applyThemeMode(mode) {
     }
 }
 
+function runCircularRipple(e, applyFn) {
+    if (!document.startViewTransition || reducedMotion()) {
+        applyFn();
+        return;
+    }
+    const x = e && typeof e.clientX === 'number' ? e.clientX : window.innerWidth / 2;
+    const y = e && typeof e.clientY === 'number' ? e.clientY : 28;
+    const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const t = document.startViewTransition(applyFn);
+    t.ready.then(() => {
+        document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
+            { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+        );
+    }).catch(() => {});
+}
+
 function initThemeMode() {
     const saved = store.get('riceThemeMode');
     applyThemeMode(THEME_MODES.includes(saved) ? saved : 'light');
 
-    $('themeToggle')?.addEventListener('click', () => {
+    $('themeToggle')?.addEventListener('click', (e) => {
         const cur = document.documentElement.dataset.themeMode || 'light';
         const next = THEME_MODES[(THEME_MODES.indexOf(cur) + 1) % THEME_MODES.length];
-        applyThemeMode(next);
-        store.set('riceThemeMode', next);
+        runCircularRipple(e, () => {
+            applyThemeMode(next);
+            store.set('riceThemeMode', next);
+        });
         tap(6);
     });
 
@@ -807,12 +866,24 @@ function initThemeMode() {
     }
 }
 
+let quoteIdx = 0;
+function updateHeroChar(key) {
+    const c = CHAR_THEMES[key] || CHAR_THEMES.reimu;
+    if ($('heroCharAvatar')) $('heroCharAvatar').src = c.avatar;
+    if ($('heroStripBg')) $('heroStripBg').src = c.bg;
+    if ($('ambientCharBg')) $('ambientCharBg').src = c.bg;
+    if ($('heroCharName')) $('heroCharName').textContent = `${c.name} · 今日值班`;
+    if ($('heroCharSeal')) $('heroCharSeal').textContent = c.seal;
+    if ($('heroQuoteText')) $('heroQuoteText').textContent = c.quotes[quoteIdx % c.quotes.length];
+}
+
 function applyCharTheme(id) {
     const key = CHAR_THEMES[id] ? id : 'reimu';
     document.documentElement.dataset.accent = key;
     document.querySelectorAll('#charSwitcher .char-dot').forEach((btn) => {
         btn.setAttribute('aria-pressed', String(btn.dataset.char === key));
     });
+    updateHeroChar(key);
 }
 
 function initCharTheme() {
@@ -824,15 +895,53 @@ function initCharTheme() {
         if (!btn) return;
         const next = btn.dataset.char;
         if (!CHAR_THEMES[next] || next === document.documentElement.dataset.accent) return;
-        applyCharTheme(next);
-        store.set('charTheme', next);
+        quoteIdx = 0;
+        runCircularRipple(e, () => {
+            applyCharTheme(next);
+            store.set('charTheme', next);
+        });
         showToast(`已切换「${CHAR_THEMES[next].name}」主题色`, 'hint');
         tap(8);
     });
+
+    $('heroQuoteBtn')?.addEventListener('click', () => {
+        quoteIdx++;
+        updateHeroChar(document.documentElement.dataset.accent || 'reimu');
+        tap(6);
+    });
+    $('heroRandomProxy')?.addEventListener('click', randomPickFood);
 }
 
-/* ---------- 12. 初始化 ---------- */
+/* ---------- 12. 年度跨年自动显隐定时器 + 初始化 ---------- */
+function initSeasonalNewYear() {
+    const MAX_MS = 2147483647;
+    let timer = null;
+    const arm = (ts, fn) => {
+        clearTimeout(timer);
+        const tick = () => {
+            const d = ts - Date.now();
+            if (d <= 0) fn(); else timer = setTimeout(tick, Math.min(d, MAX_MS));
+        };
+        tick();
+    };
+    const sync = () => {
+        const now = new Date();
+        const y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), h = now.getHours();
+        let preview = false;
+        try { preview = new URLSearchParams(location.search).get('ny') === '1'; } catch (_) {}
+        const isDec31 = (m === 11 && d === 31);
+        const isJan1 = (m === 0 && d === 1 && h === 0);
+        document.documentElement.classList.toggle('is-ny-season', preview || isDec31 || isJan1);
+        const nextTs = isDec31
+            ? new Date(y + 1, 0, 1, 0, 0, 0, 0).getTime()
+            : (isJan1 ? new Date(y, 0, 1, 1, 0, 0, 0).getTime() : new Date(y, 11, 31, 0, 0, 0, 0).getTime());
+        arm(nextTs, sync);
+    };
+    sync();
+}
+
 function init() {
+    initSeasonalNewYear();
     initModal();
     initThemeMode();
     initCharTheme();

@@ -192,10 +192,10 @@
         document.querySelectorAll('[data-k-theme-toggle]').forEach((btn) => {
             if (btn.dataset.kBound) return;
             btn.dataset.kBound = '1';
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
                 const cur = normalizeMode(document.documentElement.dataset.themeMode || store.get('riceThemeMode'));
                 const next = MODE_ORDER[(MODE_ORDER.indexOf(cur) + 1) % MODE_ORDER.length];
-                applyMode(next, true);
+                runCircularTransition(e, () => applyMode(next, true));
             });
         });
 
@@ -205,7 +205,7 @@
             box.addEventListener('click', (e) => {
                 const btn = e.target.closest('[data-char]');
                 if (!btn) return;
-                applyAccent(btn.dataset.char, true);
+                runCircularTransition(e, () => applyAccent(btn.dataset.char, true));
             });
         });
 
@@ -477,9 +477,285 @@
         rafId = requestAnimationFrame(tick);
     }
 
+    /* astro-koharu 同款点击坐标圆形涟漪扩散切换 */
+    function runCircularTransition(evt, mutator) {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || typeof document.startViewTransition !== 'function') {
+            mutator();
+            return;
+        }
+        let x = window.innerWidth / 2;
+        let y = 28;
+        if (evt && typeof evt.clientX === 'number' && (evt.clientX || evt.clientY)) {
+            x = evt.clientX;
+            y = evt.clientY;
+        } else if (evt && evt.currentTarget && evt.currentTarget.getBoundingClientRect) {
+            const r = evt.currentTarget.getBoundingClientRect();
+            x = r.left + r.width / 2;
+            y = r.top + r.height / 2;
+        }
+        const maxR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        const vt = document.startViewTransition(() => { mutator(); });
+        vt.ready.then(() => {
+            document.documentElement.animate(
+                { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxR}px at ${x}px ${y}px)`] },
+                { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+            );
+        }).catch(() => {});
+    }
+
+    /* .k-nav 滑动指示胶囊 */
+    function initSlidingNav() {
+        document.querySelectorAll('.k-nav').forEach((nav) => {
+            if (nav.dataset.pillInit) return;
+            const links = nav.querySelectorAll('.k-nav-link');
+            if (!links.length) return;
+            nav.dataset.pillInit = '1';
+            nav.classList.add('has-pill');
+
+            const pill = document.createElement('span');
+            pill.className = 'k-nav-pill';
+            pill.setAttribute('aria-hidden', 'true');
+            nav.prepend(pill);
+
+            const moveTo = (el) => {
+                if (!el) return;
+                const nr = nav.getBoundingClientRect();
+                const er = el.getBoundingClientRect();
+                if (!er.width) return;
+                pill.style.width = `${er.width}px`;
+                pill.style.transform = `translateX(${er.left - nr.left}px)`;
+                pill.style.opacity = '1';
+            };
+            const snapActive = () => {
+                const act = nav.querySelector('.k-nav-link.is-active') || links[0];
+                moveTo(act);
+            };
+            links.forEach((lnk) => lnk.addEventListener('mouseenter', () => moveTo(lnk)));
+            nav.addEventListener('mouseleave', snapActive);
+            window.addEventListener('resize', snapActive, { passive: true });
+            requestAnimationFrame(snapActive);
+        });
+    }
+
+    /* 交互卡片鼠标聚光灯 + 顶部阅读进度光丝 */
+    function initSurfaceEnhancements() {
+        if (!document.body || !document.body.classList.contains('k-surface')) return;
+        document.querySelectorAll('.k-card--interactive').forEach((card) => {
+            card.addEventListener('pointermove', (e) => {
+                const r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
+                card.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+            }, { passive: true });
+        });
+
+        if (!document.querySelector('.k-read-progress')) {
+            const bar = document.createElement('div');
+            bar.className = 'k-read-progress';
+            bar.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(bar);
+            const onScroll = () => {
+                const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                const ratio = Math.min(1, Math.max(0, (window.scrollY || 0) / max));
+                bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+            };
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
+        }
+    }
+
+    /* 幻想乡差异化点击粒子迸发（按当前角色变花瓣/冰晶/星芒/灵蝶，空闲零开销） */
+    function initClickBurst() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (document.getElementById('gensokyo-burst')) return;
+
+        const c = document.createElement('canvas');
+        c.id = 'gensokyo-burst';
+        c.className = 'gensokyo-burst';
+        c.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(c);
+        const ctx = c.getContext('2d');
+        if (!ctx) return;
+
+        let w = 0, h = 0, dpr = 1, raf = 0;
+        const pts = [];
+        const PALETTES = {
+            reimu:  ['#f45b76', '#ff8fa3', '#fcd34d'],
+            cirno:  ['#38bdf8', '#bae6fd', '#818cf8'],
+            marisa: ['#fbbf24', '#fde68a', '#f472b6'],
+            yuyuko: ['#c084fc', '#f9a8d4', '#e9d5ff'],
+        };
+
+        function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            w = window.innerWidth;
+            h = window.innerHeight;
+            c.width = Math.floor(w * dpr);
+            c.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function tick() {
+            ctx.clearRect(0, 0, w, h);
+            for (let i = pts.length - 1; i >= 0; i--) {
+                const p = pts[i];
+                p.age++;
+                if (p.age >= p.life) { pts.splice(i, 1); continue; }
+                p.vx *= 0.94;
+                p.vy = p.vy * 0.94 + 0.08;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rot += p.vrot;
+                const alpha = 1 - p.age / p.life;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.col;
+                ctx.strokeStyle = p.col;
+
+                if (p.kind === 'cirno') {
+                    ctx.lineWidth = 1.3;
+                    ctx.beginPath();
+                    for (let k = 0; k < 3; k++) {
+                        const a = (k * Math.PI) / 3;
+                        ctx.moveTo(-Math.cos(a) * p.r, -Math.sin(a) * p.r);
+                        ctx.lineTo(Math.cos(a) * p.r, Math.sin(a) * p.r);
+                    }
+                    ctx.stroke();
+                } else if (p.kind === 'marisa') {
+                    ctx.beginPath();
+                    for (let k = 0; k < 10; k++) {
+                        const rad = k % 2 === 0 ? p.r : p.r * 0.42;
+                        const a = (k * Math.PI) / 5;
+                        const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+                        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (p.kind === 'yuyuko') {
+                    const f = 0.6 + 0.4 * Math.sin(p.age * 0.5);
+                    ctx.beginPath();
+                    ctx.ellipse(-p.r * 0.5 * f, 0, p.r * 0.55 * f, p.r * 0.36, -0.3, 0, Math.PI * 2);
+                    ctx.ellipse(p.r * 0.5 * f, 0, p.r * 0.55 * f, p.r * 0.36, 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.moveTo(0, -p.r);
+                    ctx.bezierCurveTo(p.r * 0.9, -p.r * 0.3, p.r * 0.7, p.r * 0.7, 0, p.r);
+                    ctx.bezierCurveTo(-p.r * 0.7, p.r * 0.7, -p.r * 0.9, -p.r * 0.3, 0, -p.r);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+            if (pts.length) raf = requestAnimationFrame(tick);
+            else raf = 0;
+        }
+
+        resize();
+        window.addEventListener('resize', resize, { passive: true });
+        document.addEventListener('pointerdown', (e) => {
+            if (e.button && e.button !== 0) return;
+            if (!e.target || !e.target.closest('a, button, .k-card--interactive')) return;
+            const kind = currentAccent();
+            const cols = PALETTES[kind] || PALETTES.reimu;
+            for (let i = 0; i < 7; i++) {
+                const a = (Math.PI * 2 * i) / 7 + (Math.random() - 0.5) * 0.4;
+                const sp = 1.6 + Math.random() * 2.4;
+                pts.push({
+                    x: e.clientX, y: e.clientY,
+                    vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.1,
+                    r: 3.4 + Math.random() * 2.6,
+                    rot: Math.random() * Math.PI * 2,
+                    vrot: (Math.random() - 0.5) * 0.14,
+                    age: 0, life: 24 + Math.floor(Math.random() * 14),
+                    col: cols[i % cols.length], kind,
+                });
+            }
+            if (!raf) raf = requestAnimationFrame(tick);
+        }, { passive: true });
+    }
+
+    /* =================================================================
+       年度跨年定时器：平时自动隐藏跨年入口，每年 12/31 00:00 自动现身、
+       每年 1/1 00:00:00 零点触发年份 +1 庆祝、1/1 01:00 后自动隐藏并重武装下一年
+       （支持 URL ?ny=1 随时预览）
+       ================================================================= */
+    function initAnnualNewYearScheduler() {
+        const MAX_TIMEOUT = 2147483647; // 防止 32-bit setTimeout 溢出导致立即触发
+        let armedTimer = null;
+
+        function scheduleAt(targetTs, cb) {
+            clearTimeout(armedTimer);
+            const step = () => {
+                const diff = targetTs - Date.now();
+                if (diff <= 0) {
+                    cb();
+                } else {
+                    armedTimer = setTimeout(step, Math.min(diff, MAX_TIMEOUT));
+                }
+            };
+            step();
+        }
+
+        function computeState(now = new Date()) {
+            const y = now.getFullYear();
+            const m = now.getMonth();
+            const d = now.getDate();
+            const h = now.getHours();
+            let preview = false;
+            try {
+                preview = new URLSearchParams(window.location.search).get('ny') === '1';
+            } catch (_) {}
+
+            const isDec31 = (m === 11 && d === 31);
+            const isJan1FirstHour = (m === 0 && d === 1 && h === 0);
+            const isSeasonOpen = preview || isDec31 || isJan1FirstHour;
+            const targetYear = isJan1FirstHour ? y : y + 1;
+            const targetTs = new Date(targetYear, 0, 1, 0, 0, 0, 0).getTime();
+
+            // 下一次状态切换时间点
+            let nextEventTs;
+            if (isDec31) {
+                nextEventTs = new Date(y + 1, 0, 1, 0, 0, 0, 0).getTime(); // 零点触发 +1
+            } else if (isJan1FirstHour) {
+                nextEventTs = new Date(y, 0, 1, 1, 0, 0, 0).getTime();     // 01:00 自动收起
+            } else {
+                nextEventTs = new Date(y, 11, 31, 0, 0, 0, 0).getTime();   // 当年 12/31 00:00 现身
+            }
+            return { isSeasonOpen, isJan1FirstHour, targetYear, prevYear: targetYear - 1, targetTs, nextEventTs };
+        }
+
+        function applyState(fromMidnight = false) {
+            const st = computeState(new Date());
+            window.GENSOKYO_NY = st;
+            document.documentElement.classList.toggle('is-ny-season', st.isSeasonOpen);
+            document.querySelectorAll('[data-ny-year]').forEach((el) => {
+                el.textContent = String(st.targetYear);
+            });
+            document.querySelectorAll('[data-ny-prev-year]').forEach((el) => {
+                el.textContent = String(st.prevYear);
+            });
+            document.dispatchEvent(new CustomEvent('gensokyo:nychange', { detail: { ...st, fromMidnight } }));
+
+            scheduleAt(st.nextEventTs, () => {
+                const hit = new Date();
+                const hitMidnight = hit.getMonth() === 0 && hit.getDate() === 1 && hit.getHours() === 0;
+                applyState(hitMidnight);
+            });
+        }
+
+        applyState(false);
+    }
+
     function boot() {
+        initAnnualNewYearScheduler();
         bindUI();
+        initSlidingNav();
+        initSurfaceEnhancements();
         initAmbientCanvas();
+        initClickBurst();
     }
 
     if (document.readyState === 'loading') {
