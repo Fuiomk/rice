@@ -128,14 +128,47 @@ const bufferLoading = new Set();
 const htmlAudioFallback = {};
 const sfxCooldown = {};
 
+/* ---------- 持久化 STG 战斗与显示设置 ---------- */
+const SETTINGS_KEY = "gensokyo_stg_settings_v1";
+const stgSettings = {
+  autoFire: true,
+  alwaysHitbox: false,
+  screenShake: true,
+  pocLine: true,
+  startLives: 3,
+  bgDim: 0.80,
+  bgmVol: 0.70,
+  sfxVol: 0.75,
+};
+try {
+  const raw = localStorage.getItem(SETTINGS_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed.autoFire === "boolean") stgSettings.autoFire = parsed.autoFire;
+    if (typeof parsed.alwaysHitbox === "boolean") stgSettings.alwaysHitbox = parsed.alwaysHitbox;
+    if (typeof parsed.screenShake === "boolean") stgSettings.screenShake = parsed.screenShake;
+    if (typeof parsed.pocLine === "boolean") stgSettings.pocLine = parsed.pocLine;
+    if (parsed.startLives === 3 || parsed.startLives === 5) stgSettings.startLives = parsed.startLives;
+    if (typeof parsed.bgDim === "number" && !Number.isNaN(parsed.bgDim)) {
+      stgSettings.bgDim = Math.max(0.35, Math.min(1, parsed.bgDim));
+    }
+    if (typeof parsed.bgmVol === "number" && !Number.isNaN(parsed.bgmVol)) {
+      stgSettings.bgmVol = Math.max(0, Math.min(1, parsed.bgmVol));
+    }
+    if (typeof parsed.sfxVol === "number" && !Number.isNaN(parsed.sfxVol)) {
+      stgSettings.sfxVol = Math.max(0, Math.min(1, parsed.sfxVol));
+    }
+  }
+} catch (_) {}
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(stgSettings)); } catch (_) {}
+}
+
 let muted = false;
-let masterVol = 0.75;
+let masterVol = stgSettings.sfxVol;
 try {
   muted = localStorage.getItem("danmaku_mute") === "1";
-  const sv = localStorage.getItem("danmaku_vol");
-  if (sv !== null && !Number.isNaN(Number(sv))) {
-    masterVol = Math.max(0, Math.min(1, Number(sv)));
-  }
 } catch (_) {}
 
 function ensureAudioContext() {
@@ -259,7 +292,7 @@ document.querySelectorAll(".bgm-chip[data-bgm]").forEach((btn) => {
 
 function syncBgmVolume() {
   if (!bgmAudio) return;
-  bgmAudio.volume = muted ? 0 : Math.max(0, Math.min(1, masterVol * 0.42));
+  bgmAudio.volume = muted ? 0 : Math.max(0, Math.min(1, stgSettings.bgmVol * 0.65));
 }
 
 function playBgm(key) {
@@ -305,6 +338,7 @@ function stopBgm() {
 }
 
 function syncAudioControls() {
+  masterVol = stgSettings.sfxVol;
   if (masterGain && audioCtx) {
     masterGain.gain.value = muted ? 0 : masterVol;
   }
@@ -315,16 +349,19 @@ function syncAudioControls() {
   }
   const muteBtn = document.getElementById("muteBtn");
   const mMute = document.getElementById("mobileMute");
-  const pMute = document.getElementById("pauseMuteBtn");
-  const slider = document.getElementById("volSlider");
-  const volText = document.getElementById("volText");
   const volSvg = gameIcon(muted ? "volume-off" : "volume-on");
 
   if (muteBtn) muteBtn.innerHTML = `${volSvg}<span>${muted ? "音频：关闭" : "音频：开启"}</span>`;
   if (mMute) mMute.innerHTML = volSvg;
-  if (pMute) pMute.innerHTML = `${volSvg}<span>${muted ? "音频：关" : "音频：开"}</span>`;
-  if (slider) slider.value = String(Math.round(masterVol * 100));
-  if (volText) volText.textContent = `${Math.round(masterVol * 100)}%`;
+
+  const bgmSlider = document.getElementById("setBgmVol");
+  const bgmVal = document.getElementById("setBgmVolVal");
+  const sfxSlider = document.getElementById("setSfxVol");
+  const sfxVal = document.getElementById("setSfxVolVal");
+  if (bgmSlider) bgmSlider.value = String(Math.round(stgSettings.bgmVol * 100));
+  if (bgmVal) bgmVal.textContent = `${Math.round(stgSettings.bgmVol * 100)}%`;
+  if (sfxSlider) sfxSlider.value = String(Math.round(stgSettings.sfxVol * 100));
+  if (sfxVal) sfxVal.textContent = `${Math.round(stgSettings.sfxVol * 100)}%`;
 }
 
 function toggleMute() {
@@ -334,19 +371,102 @@ function toggleMute() {
   if (!muted) snd("select", 0.25);
 }
 
-document.getElementById("muteBtn").onclick = toggleMute;
-document.getElementById("mobileMute").onclick = toggleMute;
-document.getElementById("pauseMuteBtn").onclick = toggleMute;
-document.getElementById("volSlider").addEventListener("input", (e) => {
-  masterVol = Math.max(0, Math.min(1, Number(e.target.value) / 100));
-  if (masterVol > 0 && muted) muted = false;
-  try {
-    localStorage.setItem("danmaku_vol", String(masterVol));
-    localStorage.setItem("danmaku_mute", muted ? "1" : "0");
-  } catch (_) {}
-  syncAudioControls();
-});
+const _muteBtn = document.getElementById("muteBtn");
+const _mobileMute = document.getElementById("mobileMute");
+if (_muteBtn) _muteBtn.onclick = toggleMute;
+if (_mobileMute) _mobileMute.onclick = toggleMute;
 syncAudioControls();
+
+/* ---------- Settings 弹窗控制 ---------- */
+function syncSettingsUI() {
+  const bindToggle = (id, on, onTxt, offTxt) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+    el.textContent = on ? onTxt : offTxt;
+  };
+  bindToggle("setAutoFire", stgSettings.autoFire, "开启", "按住 Z");
+  bindToggle("setAlwaysHitbox", stgSettings.alwaysHitbox, "常驻显示", "仅低速");
+  bindToggle("setShake", stgSettings.screenShake, "开启", "关闭");
+  bindToggle("setPocLine", stgSettings.pocLine, "开启", "关闭");
+  bindToggle("setStartLives", stgSettings.startLives === 5, "5 残", "3 残");
+  const dimSlider = document.getElementById("setBgDim");
+  const dimVal = document.getElementById("setBgDimVal");
+  if (dimSlider) dimSlider.value = String(Math.round(stgSettings.bgDim * 100));
+  if (dimVal) dimVal.textContent = `${Math.round(stgSettings.bgDim * 100)}%`;
+  syncAudioControls();
+}
+
+function openSettingsModal() {
+  const modal = document.getElementById("settingsModal");
+  if (!modal) return;
+  if (typeof state !== "undefined" && state.running) pause();
+  syncSettingsUI();
+  modal.hidden = false;
+  snd("select", 0.22);
+}
+
+function closeSettingsModal() {
+  const modal = document.getElementById("settingsModal");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  snd("ok", 0.22);
+}
+
+["startSettingsBtn", "pauseSettingsBtn", "sideSettingsBtn"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", openSettingsModal);
+});
+document.getElementById("closeSettingsBtn")?.addEventListener("click", closeSettingsModal);
+document.getElementById("settingsModal")?.addEventListener("click", (e) => {
+  if (e.target && e.target.id === "settingsModal") closeSettingsModal();
+});
+
+document.getElementById("setAutoFire")?.addEventListener("click", () => {
+  stgSettings.autoFire = !stgSettings.autoFire;
+  saveSettings(); syncSettingsUI(); snd("select", 0.2);
+});
+document.getElementById("setAlwaysHitbox")?.addEventListener("click", () => {
+  stgSettings.alwaysHitbox = !stgSettings.alwaysHitbox;
+  saveSettings(); syncSettingsUI(); snd("select", 0.2);
+  if (typeof state !== "undefined" && !state.running) draw();
+});
+document.getElementById("setShake")?.addEventListener("click", () => {
+  stgSettings.screenShake = !stgSettings.screenShake;
+  saveSettings(); syncSettingsUI(); snd("select", 0.2);
+});
+document.getElementById("setPocLine")?.addEventListener("click", () => {
+  stgSettings.pocLine = !stgSettings.pocLine;
+  saveSettings(); syncSettingsUI(); snd("select", 0.2);
+  if (typeof state !== "undefined" && !state.running) draw();
+});
+document.getElementById("setStartLives")?.addEventListener("click", () => {
+  stgSettings.startLives = stgSettings.startLives === 5 ? 3 : 5;
+  saveSettings(); syncSettingsUI(); snd("select", 0.2);
+  if (typeof state !== "undefined" && !state.running && !state.paused) { reset(); draw(); }
+});
+document.getElementById("setBgDim")?.addEventListener("input", (e) => {
+  stgSettings.bgDim = Math.max(0.35, Math.min(1, Number(e.target.value) / 100));
+  saveSettings(); syncSettingsUI();
+  if (typeof state !== "undefined" && !state.running) draw();
+});
+document.getElementById("setBgmVol")?.addEventListener("input", (e) => {
+  stgSettings.bgmVol = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+  if (stgSettings.bgmVol > 0 && muted) {
+    muted = false;
+    try { localStorage.setItem("danmaku_mute", "0"); } catch (_) {}
+  }
+  saveSettings(); syncAudioControls();
+});
+document.getElementById("setSfxVol")?.addEventListener("input", (e) => {
+  stgSettings.sfxVol = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+  if (stgSettings.sfxVol > 0 && muted) {
+    muted = false;
+    try { localStorage.setItem("danmaku_mute", "0"); } catch (_) {}
+  }
+  saveSettings(); syncAudioControls();
+});
+syncSettingsUI();
 
 /* ---------- 官方东方精灵图资源库（红魔乡 TH06 + 妖妖梦 TH07） ---------- */
 function loadSprite(src) {
@@ -535,6 +655,8 @@ addEventListener("keydown", (e) => {
   keys.add(k);
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "shift"].includes(k)) e.preventDefault();
   if (k === "escape") {
+    const sm = document.getElementById("settingsModal");
+    if (sm && !sm.hidden) { closeSettingsModal(); return; }
     if (state.running) pause();
     else if (state.paused) resume();
   }
@@ -644,14 +766,33 @@ document.getElementById("diffSelectGrid")?.addEventListener("click", (e) => {
 });
 
 let selectedMode = "stage";
+let selectedStartSpell = 0;
+
+function syncSpellPickVisibility() {
+  const wrap = document.getElementById("spellPickWrap");
+  if (wrap) wrap.hidden = selectedMode !== "boss";
+}
+
 document.querySelectorAll(".modeBtn").forEach((b) => {
   b.onclick = () => {
     document.querySelectorAll(".modeBtn").forEach((x) => x.classList.remove("active"));
     b.classList.add("active");
     selectedMode = b.dataset.mode;
+    syncSpellPickVisibility();
     snd("select", 0.25);
   };
 });
+
+document.getElementById("spellPickGrid")?.addEventListener("click", (e) => {
+  const chip = e.target.closest(".sp-chip[data-spell]");
+  if (!chip) return;
+  selectedStartSpell = Number(chip.dataset.spell) || 0;
+  document.querySelectorAll("#spellPickGrid .sp-chip").forEach((c) => {
+    c.classList.toggle("active", c === chip);
+  });
+  snd("select", 0.22);
+});
+syncSpellPickVisibility();
 
 document.getElementById("startBtn").onclick = () => { warmAudioBank(); snd("ok", 0.35); start(); };
 document.getElementById("retryBtn").onclick = () => { snd("ok", 0.35); start(); };
@@ -698,10 +839,11 @@ function getDiff() {
 
 function cancelLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
 
-function makeBoss() {
+function makeBoss(practiceSpell = 0) {
   return {
     x: 350, y: -50, vx: 0, targetX: 350, targetY: 165, moveTimer: 0,
-    hp: 950, max: 950, phase: 0, t: 0, limit: 2.3,
+    hp: 950, max: 950, phase: 0, t: 0, limit: practiceSpell > 0 ? 1.35 : 2.3,
+    practiceSpell,
     spellFailed: false, lastCountdownSec: 6, hitFlash: 0,
     alpha: 1, teleportCd: 0, swordCd: 1.4,
     clones: [],
@@ -774,13 +916,16 @@ function reset() {
   state.mode = selectedMode;
   state.player = hero.id;
   state.diff = selectedDiff;
-  state.score = 0; state.lives = 3; state.bombs = 3; state.power = 1;
+  state.score = 0;
+  state.lives = stgSettings.startLives;
+  state.bombs = stgSettings.startLives >= 5 ? 4 : 3;
+  state.power = state.mode === "boss" ? 4.0 : 1.0;
   state.grazes = 0; state.captures = 0; state.nextExtendIdx = 0;
   state.time = 0; state.frame = 0; state.phase = 1;
   state.bannerText = ""; state.bannerTimer = 0; state.shakeTimer = 0;
   state.freezeTimer = 0; state.sparkTimer = 0;
   state.stageTitleTimer = state.mode === "stage" ? 3.8 : 0;
-  state.bossWarningTimer = state.mode === "boss" ? 2.1 : 0;
+  state.bossWarningTimer = state.mode === "boss" ? 1.8 : 0;
   state.spellBgAlpha = 0;
   state.playerCutin = null;
   state.bossCutin = null;
@@ -795,9 +940,18 @@ function reset() {
   };
   bullets = []; enemies = []; shots = []; particles = []; lasers = []; items = []; floatTexts = [];
   shockwaves = []; hitSparks = []; cancelStars = []; laevateinn = null;
-  spawnTimer = 30;
-  boss = state.mode === "boss" ? makeBoss() : null;
-  stage = { wave: 0, bossSpawned: false };
+  spawnTimer = 28;
+  boss = state.mode === "boss" ? makeBoss(selectedStartSpell) : null;
+  stage = {
+    section: 1,
+    sectionName: state.mode === "boss" ? "符卡练习 · 芙兰朵露" : state.mode === "free" ? "耐久生存 · 90 秒" : "I · 绯红迎宾",
+    progress: state.mode === "boss" ? 100 : 0,
+    wave: 0,
+    midbossSpawned: false,
+    midbossDoneAt: -1,
+    climaxWave: 0,
+    bossSpawned: false,
+  };
   syncUI();
 }
 
@@ -1020,7 +1174,7 @@ function findNearestTarget(x, y) {
 function playerShoot(dt) {
   if (p.shotCd > 0) p.shotCd -= dt;
   if (p.optCd > 0) p.optCd -= dt;
-  if (!keys.has("z") && !pointer.active) return;
+  if (!stgSettings.autoFire && !keys.has("z") && !pointer.active) return;
 
   const focus = isFocusActive();
   const heroId = state.player;
@@ -1088,28 +1242,92 @@ function playerShoot(dt) {
   }
 }
 
-/* ---------- 道中波次 + Boss 登场 ---------- */
+/* ---------- 五段编排道中关卡（迎宾 → 蝙蝠合围 → 红魔门卫中 Boss → 终盘狂岚 → 芙兰朵露） ---------- */
 function updateStage(dt) {
+  const df = getDiff();
   if (!stage.bossSpawned) {
-    spawnTimer -= dt;
-    if (spawnTimer <= 0 && state.time < 36) {
-      stage.wave++;
-      spawnTimer = Math.round(86 * getDiff().cdMul);
-      const type = stage.wave % 5;
-      if (type === 1) spawnPair();
-      else if (type === 2) spawnLine(5);
-      else if (type === 3) spawnV();
-      else if (type === 4) spawnSpinner();
-      else spawnBigFairy();
+    const t = state.time;
+
+    if (t < 11) {
+      // Section I: 绯红迎宾 — 快速攒 P 火力，双侧妖精编队交错飞入
+      stage.section = 1;
+      stage.sectionName = "I · 绯红迎宾";
+      stage.progress = Math.min(22, (t / 11) * 22);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        stage.wave++;
+        spawnTimer = Math.round(78 * df.cdMul);
+        if (stage.wave % 2 === 1) spawnPair();
+        else spawnLine(5);
+      }
+    } else if (t < 21) {
+      // Section II: 蝙蝠合围 — V 型编队与血红蝙蝠交错弹幕
+      stage.section = 2;
+      stage.sectionName = "II · 蝙蝠合围";
+      stage.progress = 22 + Math.min(23, ((t - 11) / 10) * 23);
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        stage.wave++;
+        spawnTimer = Math.round(86 * df.cdMul);
+        if (stage.wave % 3 === 0) spawnSpinner();
+        else if (stage.wave % 3 === 1) spawnV();
+        else spawnPair();
+      }
+    } else if (!stage.midbossSpawned) {
+      // Section III: 中 Boss「红魔门卫大妖精」登场
+      stage.section = 3;
+      stage.sectionName = "III · 红魔门卫中 Boss";
+      stage.progress = 46;
+      if (enemies.length === 0 || t >= 23.5) {
+        stage.midbossSpawned = true;
+        spawnMidboss();
+        flashText("MIDBOSS · 红魔馆门卫大妖精");
+        addShockwave(350, 150, 220, "#ffe29a", 3.5, 28);
+        snd("charge", 0.36);
+      }
+    } else if (stage.midbossDoneAt < 0) {
+      // 等待中 Boss 击破或 16 秒后撤退
+      stage.section = 3;
+      stage.sectionName = "III · 红魔门卫中 Boss";
+      const mb = enemies.find((e) => e.type === "midboss");
+      if (mb) {
+        const hpDone = 1 - Math.max(0, mb.hp / mb.max);
+        stage.progress = 46 + hpDone * 24;
+      } else {
+        stage.midbossDoneAt = t;
+        spawnTimer = 36;
+      }
+    } else {
+      // Section IV: 终盘狂岚（中 Boss 结束后 11 秒冲刺，随后迎战芙兰朵露）
+      const elapsed = t - stage.midbossDoneAt;
+      if (elapsed < 11) {
+        stage.section = 4;
+        stage.sectionName = "IV · 终盘狂岚";
+        stage.progress = 70 + Math.min(26, (elapsed / 11) * 26);
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          stage.climaxWave++;
+          spawnTimer = Math.round(92 * df.cdMul);
+          if (stage.climaxWave === 1 || stage.climaxWave === 3) spawnBigFairy();
+          else if (stage.climaxWave === 2) { spawnV(); spawnPair(); }
+          else spawnSpinner();
+        }
+      } else if (enemies.length === 0 || elapsed >= 14.5) {
+        stage.section = 5;
+        stage.sectionName = "V · 芙兰朵露决战";
+        stage.progress = 100;
+        stage.bossSpawned = true;
+        boss = makeBoss(0);
+        state.bossWarningTimer = 2.1;
+        addShockwave(350, 180, 260, "#ff476e", 4, 34);
+        snd("charge", 0.45);
+        playBgm("boss");
+      }
     }
-    if (state.time >= 39 && enemies.length === 0) {
-      stage.bossSpawned = true;
-      boss = makeBoss();
-      state.bossWarningTimer = 2.1;
-      addShockwave(350, 180, 260, "#ff476e", 4, 34);
-      snd("charge", 0.45);
-      playBgm("boss");
-    }
+  } else {
+    stage.section = 5;
+    stage.sectionName = "V · 芙兰朵露决战";
+    stage.progress = 100;
   }
   enemies.forEach((e) => enemyAI(e, dt));
 }
@@ -1147,12 +1365,24 @@ function updateBoss(dt) {
   if (boss.hitFlash > 0) boss.hitFlash -= dt;
 
   if (boss.phase === 0) {
-    if (boss.t >= 2.2) {
-      boss.phase = 1; boss.t = 0; boss.limit = 28;
-      boss.hp = 980; boss.max = 980; boss.spellFailed = false; boss.lastCountdownSec = 6;
+    const readyAt = boss.practiceSpell > 0 ? 1.35 : 2.2;
+    if (boss.t >= readyAt) {
+      const startP = boss.practiceSpell > 0 ? boss.practiceSpell : 1;
+      const limits = { 1: 28, 2: 34, 3: 38, 4: 46 };
+      const spellNames = {
+        1: "禁忌「Cranberry Trap」",
+        2: "禁忌「Laevateinn」",
+        3: "禁忌「Four of a Kind」",
+        4: "秘弹「之后就一个人都没有了吗？」",
+      };
+      boss.phase = startP; boss.t = 0; boss.limit = limits[startP] || 32;
+      boss.hp = startP === 1 ? 980 : 920 + startP * 190;
+      boss.max = boss.hp;
+      boss.spellFailed = false; boss.lastCountdownSec = 6;
       boss.alpha = 1; boss.clones = [];
-      state.phase = 1;
-      triggerBossCutin("禁忌「Cranberry Trap」");
+      boss.swordCd = 1.2; boss.teleportCd = 1.4;
+      state.phase = startP;
+      triggerBossCutin(spellNames[startP] || "禁忌「Cranberry Trap」");
       snd("card", 0.45);
     }
     return;
@@ -1376,7 +1606,18 @@ function updateBoss(dt) {
       snd("slash", 0.36);
     }
     dropBurstItems(boss.x, boss.y, 5, 7);
-    if (boss.phase < 4) {
+    if (boss.practiceSpell > 0) {
+      snd("bossBoom", 0.5);
+      burst(boss.x, boss.y, 55, "#ffe29a");
+      addShockwave(boss.x, boss.y, 460, "#ff476e", 5, 36);
+      const spellLabels = {
+        1: "禁忌「Cranberry Trap」",
+        2: "禁忌「Laevateinn」",
+        3: "禁忌「Four of a Kind」",
+        4: "秘弹「之后就一个人都没有了吗？」",
+      };
+      end(true, `符卡练习突破 · ${spellLabels[boss.phase] || ""}`);
+    } else if (boss.phase < 4) {
       nextSpell(nextNames[boss.phase] || "SPELL CARD BREAK");
     } else {
       snd("bossBoom", 0.55);
@@ -1389,7 +1630,8 @@ function updateBoss(dt) {
   if (boss.t >= boss.limit) {
     cancelBulletsToStars("#8deaff", 70);
     snd("timeout", 0.4);
-    if (boss.phase < 4) nextSpell("TIME OUT · " + (nextNames[boss.phase] || "NEXT SPELL"));
+    if (boss.practiceSpell > 0) end(true, "符卡练习 · 耐久生还达成");
+    else if (boss.phase < 4) nextSpell("TIME OUT · " + (nextNames[boss.phase] || "NEXT SPELL"));
     else end(true, "秘弹终符耐久 · 时间到生还");
   }
 }
@@ -1456,13 +1698,35 @@ function spawnBigFairy() {
     hp: 185, max: 185, r: 24, t: 0, fired: false, fireCd: 32, type: "big", hitFlash: 0,
   }));
 }
+function spawnMidboss() {
+  enemies.push({
+    id: enemySeq++, x: 350, y: -32, vx: 0, vy: 2.2,
+    hp: 760, max: 760, r: 30, t: 0, limitFrames: 960,
+    fired: false, fireCd: 46, subCd: 84, type: "midboss", hitFlash: 0,
+  });
+}
 
 function enemyAI(e, dt) {
   const df = getDiff();
   e.t += dt;
   if (e.hitFlash > 0) e.hitFlash -= dt;
 
-  if (e.type === "big" && e.y >= 165 && e.t < 245) {
+  if (e.type === "midboss") {
+    if (e.t < 58) {
+      e.y += (160 - e.y) * 0.08 * dt;
+    } else if (e.t < e.limitFrames) {
+      const targetX = 350 + Math.sin((e.t - 58) * 0.022) * 165;
+      const targetY = 152 + Math.cos((e.t - 58) * 0.036) * 26;
+      e.vx = (targetX - e.x) * 0.08;
+      e.x += e.vx * dt;
+      e.y += (targetY - e.y) * 0.08 * dt;
+    } else {
+      // 超时撤退
+      e.y -= 3.6 * dt;
+      if (e.y < -70) e.dead = true;
+      return;
+    }
+  } else if (e.type === "big" && e.y >= 165 && e.t < 245) {
     e.y = 165 + Math.sin(e.t * 0.06) * 4;
   } else if (e.type === "spin" && e.y >= 190 && e.t < 220) {
     e.x = 350 + Math.sin((e.t - 60) * 0.03) * 130;
@@ -1475,7 +1739,19 @@ function enemyAI(e, dt) {
   if (state.freezeTimer > 0) return;
 
   e.fireCd -= dt;
-  if (e.type === "pair" && !e.fired && e.t >= 34) {
+  if (e.type === "midboss" && e.t >= 58) {
+    e.subCd -= dt;
+    if (e.fireCd <= 0) {
+      e.fireCd = Math.round(34 * df.cdMul);
+      const alt = Math.floor(e.t / 34) % 2 === 0;
+      ringAt(e.x, e.y, Math.max(12, Math.round(16 * df.bulletMul)), 2.05 * df.speedMul, e.t * 0.045, alt ? "gold" : "pink", alt ? "star" : "rice");
+    }
+    if (e.subCd <= 0) {
+      e.subCd = Math.round(78 * df.cdMul);
+      aimedAt(e.x, e.y, Math.max(5, Math.round(7 * df.bulletMul)), 0.105, 3.05 * df.speedMul, "blue", "kunai");
+      addShockwave(e.x, e.y, 72, "#ffe29a", 2.2, 18);
+    }
+  } else if (e.type === "pair" && !e.fired && e.t >= 34) {
     e.fired = true;
     aimedAt(e.x, e.y, Math.max(3, Math.round(5 * df.bulletMul)), 0.11, 2.75 * df.speedMul, "red", "kunai");
   } else if (e.type === "line" && e.fireCd <= 0) {
@@ -1509,6 +1785,20 @@ function dropBurstItems(x, y, pCount, ptCount) {
 function onEnemyKilled(e) {
   if (e.killedHandled) return;
   e.killedHandled = true;
+  if (e.type === "midboss") {
+    const pts = Math.round(12000 * getDiff().scoreMul);
+    addScore(pts);
+    cancelBulletsToStars("#ffe29a", 85);
+    burst(e.x, e.y, 46, "#ffe29a");
+    addShockwave(e.x, e.y, 320, "#ffe29a", 4.5, 32);
+    state.shakeTimer = Math.max(state.shakeTimer, 14);
+    state.bombs = Math.min(5, state.bombs + 1);
+    snd("extend", 0.48);
+    snd("bossBoom", 0.42);
+    addFloatText(e.x, e.y - 22, "MIDBOSS BREAK · BOMB +1", "#ffe29a");
+    dropBurstItems(e.x, e.y, 4, 6);
+    return;
+  }
   const pts = Math.round((e.type === "big" ? 800 : e.type === "spin" ? 450 : 180) * getDiff().scoreMul);
   addScore(pts);
   burst(e.x, e.y, e.type === "big" ? 22 : 13, e.type === "big" ? "#ffe29a" : "#ff8fbd");
@@ -1889,7 +2179,7 @@ function draw() {
   ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.save();
-  if (state.shakeTimer > 0) {
+  if (stgSettings.screenShake && state.shakeTimer > 0) {
     const mag = state.shakeTimer * 0.42;
     ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
   }
@@ -1938,6 +2228,7 @@ function draw() {
 }
 
 function drawPoCLine() {
+  if (!stgSettings.pocLine) return;
   const hero = PLAYABLE[state.player] || PLAYABLE.reimu;
   if (!state.running || (!isFocusActive() && p.y > hero.pocY + 60 && state.time > 3)) return;
   ctx.save();
@@ -2308,15 +2599,24 @@ function drawBG() {
   ctx.fillRect(0, 0, W, H);
 
   if (isImgReady(SPRITES.scarletMoon)) {
-    const moonScale = 1 + Math.sin(state.frame * 0.01) * 0.025;
-    const mSize = 316 * moonScale;
+    const moonScale = 1 + Math.sin(state.frame * 0.01) * 0.02;
+    const mSize = 278 * moonScale;
+    const mCx = W / 2;
+    const mCy = 152;
+    // 血月外圈红雾柔光晕，消除生硬边界
     ctx.save();
+    const moonHalo = ctx.createRadialGradient(mCx, mCy, mSize * 0.22, mCx, mCy, mSize * 0.72);
+    moonHalo.addColorStop(0, `rgba(195, 28, 62, ${0.32 * (1 - spellA * 0.4)})`);
+    moonHalo.addColorStop(0.6, `rgba(110, 12, 40, ${0.14 * (1 - spellA * 0.4)})`);
+    moonHalo.addColorStop(1, "rgba(18, 4, 16, 0)");
+    ctx.fillStyle = moonHalo;
+    ctx.beginPath(); ctx.arc(mCx, mCy, mSize * 0.72, 0, Math.PI * 2); ctx.fill();
     ctx.globalCompositeOperation = "screen";
-    ctx.globalAlpha = 0.72 * (1 - spellA * 0.35);
+    ctx.globalAlpha = 0.68 * (1 - spellA * 0.35);
     ctx.beginPath();
-    ctx.arc(W / 2, 16 + mSize / 2, mSize * 0.48, 0, Math.PI * 2);
+    ctx.arc(mCx, mCy, mSize * 0.47, 0, Math.PI * 2);
     ctx.clip();
-    ctx.drawImage(SPRITES.scarletMoon, W / 2 - mSize / 2, 16, mSize, mSize);
+    ctx.drawImage(SPRITES.scarletMoon, mCx - mSize / 2, mCy - mSize / 2, mSize, mSize);
     ctx.restore();
   }
 
@@ -2381,6 +2681,16 @@ function drawBG() {
   }
   ctx.restore();
 
+  // 无缝地平线红雾过渡带（彻底消除回廊顶部与血月交界的生硬切线）
+  ctx.save();
+  const mistGrad = ctx.createLinearGradient(0, horizonY - 46, 0, horizonY + 84);
+  mistGrad.addColorStop(0, "rgba(20, 6, 20, 0)");
+  mistGrad.addColorStop(0.42, `rgba(22, 6, 20, ${0.88 * (1 - spellA * 0.45)})`);
+  mistGrad.addColorStop(1, "rgba(22, 6, 20, 0)");
+  ctx.fillStyle = mistGrad;
+  ctx.fillRect(0, horizonY - 46, W, 130);
+  ctx.restore();
+
   // 3. Boss 符卡领域叠加层（screen 混合官方芙兰朵露血红剪影，零矩形边缘）
   if (spellA > 0.02) {
     ctx.save();
@@ -2424,6 +2734,12 @@ function drawBG() {
     ctx.restore();
   }
   ctx.globalAlpha = 1;
+
+  // 背景压暗层（在设置中自由调节，提升复杂弹幕辨识度）
+  if (stgSettings.bgDim < 0.99) {
+    ctx.fillStyle = `rgba(4, 2, 10, ${(1 - stgSettings.bgDim).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
 }
 
 function playerSpriteRow() {
@@ -2521,8 +2837,8 @@ function drawPlayer() {
     ctx.restore();
   }
 
-  // 低速判定点（带缓慢旋转外圈，经典东方正作样式）
-  if (focus || pointer.active) {
+  // 低速判定点（支持设置常驻显示，经典东方正作样式）
+  if (stgSettings.alwaysHitbox || focus || pointer.active) {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(state.frame * 0.06);
@@ -2764,6 +3080,12 @@ function drawBullet(b) {
 }
 
 function drawEnemy(e) {
+  // 中 Boss 专属双层魔法阵光环
+  if (e.type === "midboss") {
+    drawMagicCircle(e.x, e.y, 58, state.frame * 0.022, "#ffe29a", 0.5);
+    drawMagicCircle(e.x, e.y, 40, -state.frame * 0.03, "#ff6f9c", 0.42);
+  }
+
   ctx.save();
   ctx.translate(e.x, e.y);
 
@@ -2781,7 +3103,13 @@ function drawEnemy(e) {
   } else if (isImgReady(SPRITES.fairies)) {
     ctx.imageSmoothingEnabled = false;
     if (e.vx > 0.35) ctx.scale(-1, 1);
-    if (e.type === "big") {
+    if (e.type === "midboss") {
+      // 红魔馆门卫大妖精（放大渲染 + 辉光）
+      const f = Math.floor(e.t * 0.14) % 8;
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = "#ffe29a";
+      ctx.drawImage(SPRITES.fairies, f * 32, 208, 32, 48, -30, -45, 60, 90);
+    } else if (e.type === "big") {
       // 大妖精 / 暗黑女仆妖精
       const f = Math.floor(e.t * 0.14) % 8;
       ctx.drawImage(SPRITES.fairies, f * 32, 208, 32, 48, -22, -33, 44, 66);
@@ -2793,20 +3121,21 @@ function drawEnemy(e) {
     }
   } else {
     const flap = Math.sin(e.t * 0.25) * 0.28;
-    ctx.fillStyle = e.type === "big" ? "rgba(255,226,154,0.45)" : "rgba(141,234,255,0.38)";
+    ctx.fillStyle = (e.type === "big" || e.type === "midboss") ? "rgba(255,226,154,0.45)" : "rgba(141,234,255,0.38)";
     ctx.beginPath(); ctx.ellipse(-e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, -0.35 + flap, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(e.r * 0.9, -2, e.r * 0.75, e.r * 0.35, 0.35 - flap, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = e.type === "big" ? "#ffdf9a" : "#ff8fbd";
+    ctx.fillStyle = (e.type === "big" || e.type === "midboss") ? "#ffdf9a" : "#ff8fbd";
     ctx.beginPath(); ctx.arc(0, 0, e.r * 0.72, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#fff";
     ctx.beginPath(); ctx.arc(0, 0, e.r * 0.34, 0, Math.PI * 2); ctx.fill();
   }
 
-  if (e.type === "big" && e.max) {
+  if ((e.type === "big" || e.type === "midboss") && e.max) {
     ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
     ctx.translate(e.x, e.y);
-    ctx.strokeStyle = "#ff5b94"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, 0, e.r + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, e.hp / e.max)); ctx.stroke();
+    ctx.strokeStyle = e.type === "midboss" ? "#ffe29a" : "#ff5b94";
+    ctx.lineWidth = e.type === "midboss" ? 3.2 : 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, e.r + (e.type === "midboss" ? 14 : 10), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, e.hp / e.max)); ctx.stroke();
   }
   ctx.restore();
 }
@@ -2920,44 +3249,69 @@ let lastLivesKey = "";
 let lastBombsKey = "";
 
 function syncUI() {
-  const orbCnt = Math.min(4, Math.max(1, Math.floor(state.power)));
-  document.getElementById("score").textContent = fmt(state.score);
-  document.getElementById("hi").textContent = fmt(hi);
-  document.getElementById("hudPower").textContent = state.power >= 4 ? "MAX" : state.power.toFixed(2);
-  const maxHeartSlots = Math.max(3, state.lives);
+  const scoreStr = fmt(state.score);
+  const hiStr = fmt(hi);
+  const grazeStr = String(state.grazes).padStart(3, "0");
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt("score", scoreStr);
+  setTxt("sideScore", scoreStr);
+  setTxt("hi", hiStr);
+  setTxt("hudPower", state.power >= 4 ? "MAX" : state.power.toFixed(2));
+
+  const maxHeartSlots = Math.max(stgSettings.startLives, state.lives);
   const livesKey = `${state.lives}/${maxHeartSlots}`;
   if (livesKey !== lastLivesKey) {
     lastLivesKey = livesKey;
     const filled = Math.max(0, state.lives);
     const empty = Math.max(0, maxHeartSlots - filled);
-    document.getElementById("lives").innerHTML =
-      gameIcon("heart").repeat(filled) + gameIcon("heart-empty").repeat(empty);
+    const html = gameIcon("heart").repeat(filled) + gameIcon("heart-empty").repeat(empty);
+    const mobLives = document.getElementById("lives");
+    const sideLives = document.getElementById("sideLives");
+    if (mobLives) mobLives.innerHTML = html;
+    if (sideLives) sideLives.innerHTML = html;
   }
+
   const bombsKey = String(state.bombs);
   if (bombsKey !== lastBombsKey) {
     lastBombsKey = bombsKey;
-    document.getElementById("bombs").innerHTML = state.bombs > 0
-      ? gameIcon("spell-star").repeat(state.bombs)
-      : "—";
+    const html = state.bombs > 0 ? gameIcon("spell-star").repeat(state.bombs) : "—";
+    const mobBombs = document.getElementById("bombs");
+    const sideBombs = document.getElementById("sideBombs");
+    if (mobBombs) mobBombs.innerHTML = html;
+    if (sideBombs) sideBombs.innerHTML = html;
   }
-  document.getElementById("graze").textContent = "GRAZE " + String(state.grazes).padStart(3, "0");
-  document.getElementById("powerText").textContent = `${state.power.toFixed(2)} / 4.00`;
-  document.querySelector("#powerBar i").style.width = ((state.power / 4) * 100) + "%";
-  document.getElementById("orbText").textContent = `${orbCnt} 枚`;
-  const ptValEl = document.getElementById("ptValText");
-  if (ptValEl) ptValEl.textContent = String(Math.round((400 + state.grazes * 5) * getDiff().scoreMul));
-  document.getElementById("posText").textContent = `${Math.round(p?.x || 350)} / ${Math.round(p?.y || 780)}`;
-  document.getElementById("focusText").textContent = isFocusActive() ? "ON" : "OFF";
-  document.getElementById("modeText").textContent = { stage: "道中 + Boss", free: "自由耐久", boss: "符卡战" }[state.mode];
-  document.getElementById("timeText").textContent = `${String(Math.floor(state.time / 60)).padStart(2, "0")}:${String(Math.floor(state.time % 60)).padStart(2, "0")}`;
-  document.getElementById("phaseText").textContent = boss ? `${boss.phase} / 4` : "—";
-  document.getElementById("captureText").textContent = String(state.captures);
+
+  setTxt("graze", "GRZ " + grazeStr);
+  setTxt("sideGraze", grazeStr);
+  setTxt("powerText", state.power >= 4 ? "MAX (4.00)" : `${state.power.toFixed(2)} / 4.00`);
+  const powerBarI = document.querySelector("#powerBar i");
+  if (powerBarI) powerBarI.style.width = ((state.power / 4) * 100) + "%";
+  setTxt("ptValText", String(Math.round((400 + state.grazes * 5) * getDiff().scoreMul)));
+
+  // 五段关卡进度条同步
+  const secLabel = state.mode === "free"
+    ? `耐久生存 · ${Math.min(90, Math.floor(state.time))}s / 90s`
+    : (stage?.sectionName || "I · 绯红迎宾");
+  const secProg = state.mode === "free"
+    ? Math.min(100, (state.time / 90) * 100)
+    : (stage?.progress ?? 0);
+  setTxt("stageSectionText", secLabel);
+  const stageBarI = document.querySelector("#stageProgBar i");
+  if (stageBarI) stageBarI.style.width = Math.max(0, Math.min(100, secProg)) + "%";
+
+  setTxt("timeText", `${String(Math.floor(state.time / 60)).padStart(2, "0")}:${String(Math.floor(state.time % 60)).padStart(2, "0")}`);
+  setTxt("phaseText", boss ? `${boss.phase} / 4` : "—");
+  setTxt("captureText", String(state.captures));
 
   const marker = document.getElementById("bossMarker");
   const bonusTag = document.getElementById("spellBonusTag");
   const starsEl = document.getElementById("bossSpStars");
+  const bossBarI = document.querySelector("#bossBar i");
+  const midboss = (!boss && enemies) ? enemies.find((e) => e.type === "midboss") : null;
+
   if (boss && (state.running || state.paused)) {
-    document.querySelector("#bossBar i").style.width = Math.max(0, (boss.hp / boss.max) * 100) + "%";
+    if (bossBarI) bossBarI.style.width = Math.max(0, (boss.hp / boss.max) * 100) + "%";
     const spellTitles = {
       0: "FLANDRE SCARLET",
       1: "禁忌「Cranberry Trap」",
@@ -2965,27 +3319,49 @@ function syncUI() {
       3: "禁忌「Four of a Kind」",
       4: "秘弹「之后就一个人都没有了吗？」",
     };
-    const remSpells = Math.max(0, 4 - boss.phase);
-    if (starsEl) starsEl.textContent = boss.phase === 0 ? "★ ★ ★ ★" : ("★".repeat(remSpells) || "FINAL");
-    document.getElementById("bossName").textContent = spellTitles[boss.phase] || `PHASE ${boss.phase}`;
+    const remSpells = boss.practiceSpell > 0 ? 0 : Math.max(0, 4 - boss.phase);
+    if (starsEl) starsEl.textContent = boss.practiceSpell > 0 ? "PRACTICE" : (boss.phase === 0 ? "★ ★ ★ ★" : ("★".repeat(remSpells) || "FINAL"));
+    setTxt("bossName", spellTitles[boss.phase] || `PHASE ${boss.phase}`);
     const timerEl = document.getElementById("spellTimer");
     const remT = Math.max(0, boss.limit - boss.t);
-    timerEl.textContent = boss.phase === 0 ? "READY" : remT.toFixed(1);
-    timerEl.style.color = (boss.phase > 0 && remT <= 5) ? "#ff5b7f" : "#ffe29a";
+    if (timerEl) {
+      timerEl.textContent = boss.phase === 0 ? "READY" : remT.toFixed(1);
+      timerEl.style.color = (boss.phase > 0 && remT <= 5) ? "#ff5b7f" : "#ffe29a";
+    }
     if (bonusTag) {
       const capPts = Math.round((20000 + boss.phase * 8000) * getDiff().scoreMul);
       bonusTag.textContent = boss.phase === 0 ? "" : (boss.spellFailed ? "SPELL BONUS FAILED" : `SPELL BONUS +${capPts}`);
       bonusTag.style.color = boss.spellFailed ? "#a89fb2" : "#ffe29a";
     }
-    marker.style.display = "block";
-    marker.style.left = Math.max(8, Math.min(92, (boss.x / W) * 100)) + "%";
+    if (marker) {
+      marker.style.display = "block";
+      marker.style.left = Math.max(8, Math.min(92, (boss.x / W) * 100)) + "%";
+    }
+  } else if (midboss && (state.running || state.paused)) {
+    if (bossBarI) bossBarI.style.width = Math.max(0, (midboss.hp / midboss.max) * 100) + "%";
+    if (starsEl) starsEl.textContent = "MIDBOSS";
+    setTxt("bossName", "红魔馆门卫大妖精");
+    const timerEl = document.getElementById("spellTimer");
+    const remT = Math.max(0, (midboss.limitFrames - midboss.t) / 60);
+    if (timerEl) {
+      timerEl.textContent = remT.toFixed(1);
+      timerEl.style.color = remT <= 4 ? "#ff5b7f" : "#ffe29a";
+    }
+    if (bonusTag) {
+      bonusTag.textContent = "BREAK REWARD: BOMB +1";
+      bonusTag.style.color = "#ffe29a";
+    }
+    if (marker) {
+      marker.style.display = "block";
+      marker.style.left = Math.max(8, Math.min(92, (midboss.x / W) * 100)) + "%";
+    }
   } else {
-    document.querySelector("#bossBar i").style.width = "0";
+    if (bossBarI) bossBarI.style.width = "0";
     if (starsEl) starsEl.textContent = "";
-    document.getElementById("bossName").textContent = "";
-    document.getElementById("spellTimer").textContent = "";
+    setTxt("bossName", "");
+    setTxt("spellTimer", "");
     if (bonusTag) bonusTag.textContent = "";
-    marker.style.display = "none";
+    if (marker) marker.style.display = "none";
   }
 }
 

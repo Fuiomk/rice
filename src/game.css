@@ -65,23 +65,28 @@ a{color:inherit;text-decoration:none}
   touch-action:none;
 }
 
-/* 顶部核心状态 HUD */
+/* 顶部核心状态 HUD：桌面端隐藏（完整移至右侧东方街机记分板，零遮挡弹幕！），移动端显示紧凑防碰撞条 */
 #hud{
-  position:absolute;left:12px;right:12px;top:9px;z-index:4;
-  display:flex;justify-content:space-between;align-items:center;gap:8px;
-  pointer-events:none;font-size:12px;font-weight:700;
-  text-shadow:0 2px 6px #000,0 0 10px rgba(0,0,0,.95);
+  display:none;
+  position:absolute;left:0;right:0;top:0;z-index:4;
+  padding:7px 12px;
+  background:linear-gradient(180deg,rgba(8,5,14,.86),rgba(8,5,14,0));
+  justify-content:space-between;align-items:center;gap:8px;
+  pointer-events:none;font-size:11px;font-weight:700;
+  text-shadow:0 2px 6px #000;
 }
-.hudCol{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-.label{color:#b6a2be;font-size:9.5px;letter-spacing:1.2px;font-family:"JetBrains Mono",monospace}
+@media(max-width:850px){#hud{display:flex}}
+.hudCol{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
+.label{color:#b6a2be;font-size:9px;letter-spacing:1px;font-family:"JetBrains Mono",monospace}
 .value{color:#fff;font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace}
 .pink{color:var(--pink)}.cyan{color:var(--cyan)}.gold{color:var(--gold)}.accentTxt{color:var(--accent)}
 
-/* Boss 顶部符卡条 */
+/* Boss / 中 Boss 顶部符卡条（桌面端置顶 14px，视野 100% 清爽） */
 #bossHud{
-  position:absolute;left:18px;right:18px;top:34px;z-index:4;
+  position:absolute;left:18px;right:18px;top:14px;z-index:4;
   pointer-events:none;
 }
+@media(max-width:850px){#bossHud{top:34px}}
 .bossHudTop{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   min-height:18px;
@@ -228,6 +233,66 @@ a{color:inherit;text-decoration:none}
 .bgm-chip:hover,.bgm-chip.is-playing{
   border-color:rgba(255,226,154,.55);color:#ffe29a;background:rgba(255,226,154,.12);
 }
+
+/* 右侧经典东方记分板、关卡进度条、设置弹窗与符卡练习直选 */
+.panel-head-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.panel-head-row h2{margin:0!important}
+.mini-set-btn{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+  border:1px solid rgba(var(--accent-rgb),.45);background:rgba(var(--accent-rgb),.14);
+  color:#fff;font-size:10px;font-weight:700;cursor:pointer;transition:background .16s;
+}
+.mini-set-btn:hover{background:rgba(var(--accent-rgb),.28)}
+
+.score-board .sb-row{
+  display:flex;align-items:center;justify-content:space-between;padding:2.5px 0;
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;color:#b8a5c0;
+}
+.sb-num{font-size:13.5px;font-weight:700;color:#fff;letter-spacing:.7px;font-variant-numeric:tabular-nums}
+.sb-num.is-main{color:var(--gold);text-shadow:0 0 12px rgba(255,226,154,.35)}
+.sb-divider{height:1px;margin:5px 0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
+#stageProgBar i{background:linear-gradient(90deg,#38bdf8,var(--accent),#ffe29a);transition:width .25s ease}
+
+.spell-pick-wrap{margin-top:2px}
+.spell-pick-grid{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 8px}
+.sp-chip{
+  padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.05);color:#d7cbe0;font-size:10px;font-weight:600;cursor:pointer;
+  transition:all .16s;
+}
+.sp-chip:hover{background:rgba(255,255,255,.12);color:#fff}
+.sp-chip.active{border-color:rgba(var(--accent-rgb),.78);background:rgba(var(--accent-rgb),.26);color:#fff}
+.icon-only-btn{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+
+#settingsModal{
+  position:absolute;inset:0;z-index:20;
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(4,3,10,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+#settingsModal[hidden]{display:none!important}
+.settings-box{width:min(420px,100%);max-height:92%;overflow-y:auto}
+.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.settings-head h2{margin:0!important;font-size:16px!important}
+.set-list{display:flex;flex-direction:column;gap:8px}
+.set-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 11px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+}
+.set-row b{display:block;font-size:11.5px;color:#fff;font-weight:700}
+.set-row span{display:block;font-size:10px;color:#a89bb2;margin-top:1px}
+.set-toggle{
+  min-width:60px;height:26px;padding:0 10px;border-radius:999px;cursor:pointer;flex-shrink:0;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);
+  color:#c8bcd2;font-size:10.5px;font-weight:700;transition:all .16s;
+}
+.set-toggle[aria-pressed="true"]{
+  border-color:rgba(var(--accent-rgb),.8);background:rgba(var(--accent-rgb),.28);color:#fff;
+}
+.set-slider-row{
+  padding:7px 11px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+}
+.set-slider-lbl{display:flex;justify-content:space-between;font-size:10.5px;color:#cfc4d8;margin-bottom:4px}
+.set-slider-lbl b{font-family:"JetBrains Mono",monospace;color:var(--gold)}
 
 /* 弹层与开始界面 */
 #startScreen,#pauseScreen,#resultScreen{
