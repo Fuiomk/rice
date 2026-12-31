@@ -4,31 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script>try{var c=localStorage.getItem('charTheme');if(/^(reimu|cirno|marisa|yuyuko)$/.test(c))document.documentElement.dataset.accent=c;}catch(e){}</script>
-<title>幻想乡 · 红魔馆弹幕演舞</title>
-<meta name="description" content="幻想乡 · 红魔馆弹幕演舞 — 60fps 东方风弹幕射击游戏：五段编排关卡、红魔门卫中 Boss、芙兰朵露四符卡练习、独立 BGM/SFX 与完整 STG 战斗设置。">
+<title>幻想乡 · 弹幕演舞 — 三面全编排东方 STG</title>
+<meta name="description" content="幻想乡 · 弹幕演舞 — 60fps 三关完整东方风弹幕射击：雾之湖琪露诺、白玉楼西行寺幽幽子、红魔馆芙兰朵露，八张命名符卡练习、Boss 战前对话、音乐室与全自定义 STG 设置。">
 <link rel="icon" href="./img/reimu-avatar.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;600;700;900&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./src/gensokyo.css?v=2027stg3">
-<link rel="stylesheet" href="./src/game.css?v=2027stg3">
+<link rel="stylesheet" href="./src/gensokyo.css?v=2027stg4">
+<link rel="stylesheet" href="./src/game.css?v=2027stg4">
 </head>
 <body>
 <div id="app">
   <div class="arcade-ambient" aria-hidden="true">
-    <img src="./img/ny-reimu-shrine.jpg" alt="">
+    <img id="ambientBgImg" src="./img/ny-reimu-shrine.jpg" alt="">
   </div>
 
   <div id="game">
+    <!-- 左侧 / 中央 7:9 弹幕演舞主画布 -->
     <div id="stageWrap">
-      <div class="stage-beam">
+      <div class="stage-frame">
         <div id="stageBox">
           <canvas id="cv" width="700" height="900"></canvas>
 
-          <!-- 仅移动端显示的顶部紧凑状态栏（桌面端完整移至右侧东方街机面板，零遮挡弹幕！） -->
+          <!-- FPS 计数器（设置中开启） -->
+          <div id="fpsPill" hidden>60.0 FPS</div>
+
+          <!-- 移动端专属顶部紧凑状态栏（桌面端彻底隐藏，视野零遮挡） -->
           <div id="hud">
             <div class="hudCol">
-              <span class="label">SCORE</span><span id="score" class="value">00000000</span>
+              <span class="label">SCR</span><span id="score" class="value">00000000</span>
               <span class="label">PWR</span><span id="hudPower" class="value accentTxt">1.00</span>
             </div>
             <div class="hudCol">
@@ -38,7 +42,7 @@
             </div>
           </div>
 
-          <!-- Boss / 中 Boss 顶部符卡条（纯净悬浮，不与分数打架） -->
+          <!-- Boss / 中 Boss 顶部符卡条 -->
           <div id="bossHud">
             <div class="bossHudTop">
               <span id="bossSpStars" class="boss-sp-stars"></span>
@@ -49,9 +53,26 @@
             <div id="spellMeta"><span id="spellBonusTag"></span></div>
           </div>
 
+          <!-- 底部 Boss X 轴位置追踪标 -->
           <div id="bossMarker">▲ ENEMY</div>
 
-          <!-- 移动端虚拟按键 -->
+          <!-- Boss 战前东方风对话层 -->
+          <div id="dialogueOverlay" hidden>
+            <div class="dlg-portraits">
+              <img id="dlgLeftImg" class="dlg-bust is-left" src="./th_res/sprites/reimu_face.png" alt="">
+              <img id="dlgRightImg" class="dlg-bust is-right" src="./th_res/sprites/cirno_face.png" alt="">
+            </div>
+            <div class="dlg-box" id="dlgBox">
+              <div class="dlg-head">
+                <span id="dlgSpeaker" class="dlg-speaker">博丽灵梦</span>
+                <button type="button" class="dlg-skip" id="dlgSkipBtn">跳过对话 [CTRL]</button>
+              </div>
+              <p id="dlgText" class="dlg-text"></p>
+              <div class="dlg-hint">点击或按 Z / ENTER 继续</div>
+            </div>
+          </div>
+
+          <!-- 移动端虚拟触控栏 -->
           <div id="mobileHud">
             <div class="m-left">
               <button id="mobilePause" class="m-btn" type="button">PAUSE</button>
@@ -63,90 +84,43 @@
             </div>
           </div>
 
-          <!-- 开始选人界面 -->
-          <div id="startScreen">
-            <div class="overlayBox jp-card-deco start-card">
-              <div class="start-hero">
-                <div class="start-hero-bg"></div>
-                <img id="startPortraitImg" class="start-portrait" src="./th_res/sprites/reimu_face.png" alt="自机立绘">
-                <div class="start-hero-info">
-                  <div class="start-kicker">EXTRA STAGE · SCARLET DEVIL BASEMENT</div>
-                  <h2>红魔馆 · 弹幕演舞</h2>
-                  <div class="start-hero-meta">
-                    <span class="jp-seal" id="startSeal">博丽</span>
-                    <span id="startHeroTitle" class="start-hero-title">博丽灵梦 · 灵符「梦想封印」</span>
-                  </div>
-                  <div class="hero-stats" id="heroStats">
-                    <div class="hs-row"><span>机动</span><div class="hs-bar"><i id="statSpd" style="width:72%"></i></div></div>
-                    <div class="hs-row"><span>火力</span><div class="hs-bar"><i id="statPwr" style="width:78%"></i></div></div>
-                    <div class="hs-row"><span>范围</span><div class="hs-bar"><i id="statRng" style="width:85%"></i></div></div>
-                  </div>
-                </div>
+          <!-- ==================== SCREEN 1: 正作风格标题主菜单 ==================== -->
+          <section id="screenTitle" class="stage-screen">
+            <div class="title-hero">
+              <div class="title-seal-row">
+                <span class="jp-seal">幻想</span>
+                <span class="title-en-kicker">GENSOKYO DANMAKU PROJECT · 3 STAGES + 8 SPELLS</span>
               </div>
+              <h2 class="title-logo">幻想乡 · 弹幕演舞</h2>
+              <p class="title-sub">雾之湖 · 白玉楼 · 红魔馆地下室 — 绯红与墨染樱花的三幕幻想演舞</p>
+            </div>
 
-              <div class="jp-divider">SELECT HEROINE</div>
-              <div class="char-grid" id="playerSelectGrid" role="group" aria-label="选择出战角色">
-                <button class="charCard active" type="button" data-player="reimu">
-                  <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
-                  <span class="cc-name">灵梦</span>
-                  <span class="cc-tag">诱导灵札</span>
-                </button>
-                <button class="charCard" type="button" data-player="marisa">
-                  <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
-                  <span class="cc-name">魔理沙</span>
-                  <span class="cc-tag">极限魔炮</span>
-                </button>
-                <button class="charCard" type="button" data-player="cirno">
-                  <img src="./img/cirno-avatar.webp" alt="琪露诺">
-                  <span class="cc-name">琪露诺</span>
-                  <span class="cc-tag">完美冻结</span>
-                </button>
-                <button class="charCard" type="button" data-player="yuyuko">
-                  <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
-                  <span class="cc-name">幽幽子</span>
-                  <span class="cc-tag">返魂蝶扇</span>
-                </button>
-              </div>
-              <div class="char-brief" id="charBrief"></div>
+            <nav class="title-menu" id="titleMenu" aria-label="游戏主菜单">
+              <button type="button" class="tm-item is-selected" data-action="campaign">
+                <span class="tm-en">GAME START</span>
+                <span class="tm-cn">三幕全关卡贯通</span>
+              </button>
+              <button type="button" class="tm-item" data-action="stage-select">
+                <span class="tm-en">STAGE SELECT</span>
+                <span class="tm-cn">自选关卡 / 耐久模式</span>
+              </button>
+              <button type="button" class="tm-item" data-action="spell-practice">
+                <span class="tm-en">SPELL PRACTICE</span>
+                <span class="tm-cn">八大命名符卡直练</span>
+              </button>
+              <button type="button" class="tm-item" data-action="music-room">
+                <span class="tm-en">MUSIC ROOM</span>
+                <span class="tm-cn">幻想乡音乐鉴赏室</span>
+              </button>
+              <button type="button" class="tm-item" data-action="options">
+                <span class="tm-en">OPTIONS</span>
+                <span class="tm-cn">战斗 / 视觉 / 键位设置</span>
+              </button>
+            </nav>
 
-              <div class="start-options-grid">
-                <div>
-                  <div class="jp-divider">DIFFICULTY</div>
-                  <div class="modes diff-modes" id="diffSelectGrid">
-                    <button class="diffBtn" type="button" data-diff="easy">EASY</button>
-                    <button class="diffBtn active" type="button" data-diff="normal">NORMAL</button>
-                    <button class="diffBtn" type="button" data-diff="lunatic">LUNATIC</button>
-                  </div>
-                </div>
-                <div>
-                  <div class="jp-divider">STAGE MODE</div>
-                  <div class="modes">
-                    <button class="modeBtn active" type="button" data-mode="stage">完整关卡</button>
-                    <button class="modeBtn" type="button" data-mode="boss">符卡练习</button>
-                    <button class="modeBtn" type="button" data-mode="free">耐久生存</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 符卡练习直选器（仅选“符卡练习”时显示） -->
-              <div id="spellPickWrap" class="spell-pick-wrap" hidden>
-                <div class="jp-divider">SPELL PRACTICE</div>
-                <div class="spell-pick-grid" id="spellPickGrid">
-                  <button type="button" class="sp-chip active" data-spell="0">全部 4 符卡</button>
-                  <button type="button" class="sp-chip" data-spell="1">I. Cranberry</button>
-                  <button type="button" class="sp-chip" data-spell="2">II. Laevateinn</button>
-                  <button type="button" class="sp-chip" data-spell="3">III. Four of a Kind</button>
-                  <button type="button" class="sp-chip" data-spell="4">IV. 无人生还</button>
-                </div>
-              </div>
-
-              <div class="btn-actions start-cta-row">
-                <button class="primary start-play-btn" id="startBtn" type="button">开启演舞 · GAME START</button>
-                <button class="ghost-btn icon-only-btn" id="startSettingsBtn" type="button" title="战斗与显示设置">
-                  <i class="l-ic" data-lucide="settings"></i>设置
-                </button>
-              </div>
-              <div class="portal-links start-footer-links">
+            <div class="title-foot">
+              <span class="title-key-tip">↑↓ 选择 · Z / ENTER 确认 · X / ESC 返回</span>
+              <div class="portal-links">
                 <a class="portal-chip" href="./index.html"><i class="l-ic" data-lucide="home"></i>主站</a>
                 <a class="portal-chip" href="./src/main.html"><i class="l-ic" data-lucide="utensils"></i>点饭</a>
                 <a class="portal-chip" href="./visualizer.html"><i class="l-ic" data-lucide="audio-lines"></i>音律</a>
@@ -154,150 +128,362 @@
                 <a class="portal-chip" href="./newyear.html" data-ny-seasonal><i class="l-ic" data-lucide="sparkles"></i>花火</a>
               </div>
             </div>
-          </div>
+          </section>
 
-          <!-- 暂停界面 -->
-          <div id="pauseScreen">
-            <div class="overlayBox jp-card-deco">
-              <h2>PAUSE · 结界暂歇</h2>
-              <p>按 ESC 或点击继续返回战局。被弹瞬间 10 帧内按 X 可发动「决死结界」免死反击。</p>
-              <div class="btn-actions">
-                <button class="primary" id="resumeBtn" type="button">继续演舞</button>
-                <button class="ghost-btn" id="pauseSettingsBtn" type="button"><i class="l-ic" data-lucide="settings"></i>设置</button>
-                <button class="ghost-btn" id="pauseMenuBtn" type="button">返回选单</button>
+          <!-- ==================== SCREEN 2: 选人 / 难度 / 选关 ==================== -->
+          <section id="screenSetup" class="stage-screen" hidden>
+            <div class="screen-top">
+              <button type="button" class="back-btn" data-back="title"><i class="l-ic" data-lucide="arrow-left"></i>返回标题</button>
+              <span id="setupHeading" class="screen-heading">PLAYER &amp; DIFFICULTY</span>
+            </div>
+
+            <div class="setup-showcase">
+              <img id="setupPortrait" class="setup-portrait" src="./th_res/sprites/reimu_face.png" alt="角色立绘">
+              <div class="setup-meta">
+                <div class="setup-name-row">
+                  <span class="jp-seal" id="setupSeal">博丽</span>
+                  <div>
+                    <h3 id="setupName">博丽灵梦</h3>
+                    <div id="setupShotType" class="setup-shot-type">诱导灵札 · 均衡追踪</div>
+                  </div>
+                </div>
+                <p id="setupDesc" class="setup-desc"></p>
+                <div class="hero-stats">
+                  <div class="hs-row"><span>机动</span><div class="hs-bar"><i id="statSpd"></i></div></div>
+                  <div class="hs-row"><span>火力</span><div class="hs-bar"><i id="statPwr"></i></div></div>
+                  <div class="hs-row"><span>范围</span><div class="hs-bar"><i id="statRng"></i></div></div>
+                </div>
+                <div class="setup-spell-tag">SPELL: <b id="setupSpellName">灵符「梦想封印」</b></div>
               </div>
             </div>
-          </div>
 
-          <!-- 结算界面 -->
-          <div id="resultScreen">
-            <div class="overlayBox jp-card-deco">
-              <h2 id="resultTitle">MISS</h2>
-              <p id="resultText"></p>
+            <div class="sec-label">SELECT HEROINE · 选择出战自机</div>
+            <div class="char-grid" id="playerSelectGrid">
+              <button class="charCard active" type="button" data-player="reimu">
+                <img src="./img/reimu-avatar.webp" alt="博丽灵梦">
+                <span class="cc-name">灵梦</span>
+                <span class="cc-tag">诱导灵札</span>
+              </button>
+              <button class="charCard" type="button" data-player="marisa">
+                <img src="./img/marisa-avatar.webp" alt="雾雨魔理沙">
+                <span class="cc-name">魔理沙</span>
+                <span class="cc-tag">极限魔炮</span>
+              </button>
+              <button class="charCard" type="button" data-player="cirno">
+                <img src="./img/cirno-avatar.webp" alt="琪露诺">
+                <span class="cc-name">琪露诺</span>
+                <span class="cc-tag">完美冻结</span>
+              </button>
+              <button class="charCard" type="button" data-player="yuyuko">
+                <img src="./img/yuyuko-avatar.webp" alt="西行寺幽幽子">
+                <span class="cc-name">幽幽子</span>
+                <span class="cc-tag">返魂蝶扇</span>
+              </button>
+            </div>
+
+            <div class="sec-label">SELECT DIFFICULTY · 难度等级</div>
+            <div class="diff-grid" id="diffSelectGrid">
+              <button class="diffBtn" type="button" data-diff="easy"><b>EASY</b><span>入门</span></button>
+              <button class="diffBtn active" type="button" data-diff="normal"><b>NORMAL</b><span>标准</span></button>
+              <button class="diffBtn" type="button" data-diff="hard"><b>HARD</b><span>困难</span></button>
+              <button class="diffBtn" type="button" data-diff="lunatic"><b>LUNATIC</b><span>疯狂</span></button>
+            </div>
+
+            <div id="stagePickBlock" hidden>
+              <div class="sec-label">SELECT STAGE · 选择单关或耐久</div>
+              <div class="stage-grid" id="stageSelectGrid">
+                <button class="stageCard active" type="button" data-stage="1">
+                  <span class="sc-code">STAGE 1</span>
+                  <b>雾之湖</b>
+                  <span class="sc-boss">Boss: 琪露诺</span>
+                </button>
+                <button class="stageCard" type="button" data-stage="2">
+                  <span class="sc-code">STAGE 2</span>
+                  <b>白玉楼</b>
+                  <span class="sc-boss">Boss: 幽幽子</span>
+                </button>
+                <button class="stageCard" type="button" data-stage="3">
+                  <span class="sc-code">FINAL</span>
+                  <b>红魔馆</b>
+                  <span class="sc-boss">Boss: 芙兰朵露</span>
+                </button>
+                <button class="stageCard" type="button" data-stage="free">
+                  <span class="sc-code">SURVIVAL</span>
+                  <b>耐久 90s</b>
+                  <span class="sc-boss">无尽弹幕</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setup-cta">
+              <button type="button" class="primary launch-btn" id="launchGameBtn">开启演舞 · LAUNCH</button>
+              <button type="button" class="ghost-btn" id="setupOptionsBtn"><i class="l-ic" data-lucide="sliders-horizontal"></i>设置</button>
+            </div>
+          </section>
+
+          <!-- ==================== SCREEN 3: 八大符卡图鉴与直练 ==================== -->
+          <section id="screenSpell" class="stage-screen" hidden>
+            <div class="screen-top">
+              <button type="button" class="back-btn" data-back="title"><i class="l-ic" data-lucide="arrow-left"></i>返回标题</button>
+              <span class="screen-heading">SPELL CARD PRACTICE</span>
+            </div>
+
+            <div class="spell-toolbar">
+              <div class="mini-pill-group" id="spellHeroPills">
+                <button type="button" class="mp-btn active" data-player="reimu">灵梦</button>
+                <button type="button" class="mp-btn" data-player="marisa">魔理沙</button>
+                <button type="button" class="mp-btn" data-player="cirno">琪露诺</button>
+                <button type="button" class="mp-btn" data-player="yuyuko">幽幽子</button>
+              </div>
+              <div class="mini-pill-group" id="spellDiffPills">
+                <button type="button" class="mp-btn" data-diff="easy">E</button>
+                <button type="button" class="mp-btn active" data-diff="normal">N</button>
+                <button type="button" class="mp-btn" data-diff="hard">H</button>
+                <button type="button" class="mp-btn" data-diff="lunatic">L</button>
+              </div>
+            </div>
+
+            <div id="spellCatalogList" class="spell-catalog"></div>
+          </section>
+
+          <!-- ==================== SCREEN 4: 音乐鉴赏室 ==================== -->
+          <section id="screenMusic" class="stage-screen" hidden>
+            <div class="screen-top">
+              <button type="button" class="back-btn" data-back="title"><i class="l-ic" data-lucide="arrow-left"></i>返回标题</button>
+              <span class="screen-heading">MUSIC ROOM</span>
+            </div>
+            <div id="musicList" class="music-list"></div>
+            <div class="music-liner">
+              <div class="ml-head">
+                <b id="musicNoteTitle">请选择曲目</b>
+                <button type="button" class="ghost-btn ml-stop" id="musicStopBtn">停止播放</button>
+              </div>
+              <p id="musicNoteBody">点击上方曲目即可试听红魔乡原版 OGG 音轨，BGM 音量可在设置中独立微调。</p>
+            </div>
+          </section>
+
+          <!-- ==================== SCREEN 5: 四标签专业 STG 设置台 ==================== -->
+          <section id="screenOptions" class="stage-screen is-modal" hidden>
+            <div class="options-card">
+              <div class="screen-top">
+                <span class="screen-heading">OPTIONS · 系统设置</span>
+                <button type="button" class="ghost-btn opt-done" id="closeOptionsBtn">完成</button>
+              </div>
+
+              <div class="opt-tabs" id="optTabs" role="tablist">
+                <button type="button" class="opt-tab active" data-tab="gameplay">战斗</button>
+                <button type="button" class="opt-tab" data-tab="visual">视觉</button>
+                <button type="button" class="opt-tab" data-tab="audio">音频</button>
+                <button type="button" class="opt-tab" data-tab="controls">键位</button>
+              </div>
+
+              <div class="opt-body">
+                <!-- TAB 1: 战斗 -->
+                <div class="opt-pane" data-pane="gameplay">
+                  <div class="set-row">
+                    <div><b>初始残机数</b><span>1 ~ 7 残（街机标准为 3 残）</span></div>
+                    <div class="stepper">
+                      <button type="button" class="st-btn" id="livesDec">-</button>
+                      <b id="optLivesVal">3</b>
+                      <button type="button" class="st-btn" id="livesInc">+</button>
+                    </div>
+                  </div>
+                  <div class="set-row">
+                    <div><b>初始符卡 (Bomb)</b><span>2 ~ 5 枚</span></div>
+                    <div class="stepper">
+                      <button type="button" class="st-btn" id="bombsDec">-</button>
+                      <b id="optBombsVal">3</b>
+                      <button type="button" class="st-btn" id="bombsInc">+</button>
+                    </div>
+                  </div>
+                  <div class="set-row">
+                    <div><b>自动连射 (Auto-Fire)</b><span>开启后无需按住射击键即可持续开火</span></div>
+                    <button type="button" class="set-toggle" id="optAutoFire" aria-pressed="true">开启</button>
+                  </div>
+                  <div class="set-row">
+                    <div><b>决死结界窗口</b><span>被弹瞬间按 Bomb 免死的宽容帧数</span></div>
+                    <button type="button" class="set-toggle" id="optDeathbomb" aria-pressed="true">标准 10F</button>
+                  </div>
+                  <div class="set-row">
+                    <div><b>自动跳过 Boss 对话</b><span>刷分或反复练习时直接开战</span></div>
+                    <button type="button" class="set-toggle" id="optSkipDlg" aria-pressed="false">关闭</button>
+                  </div>
+                </div>
+
+                <!-- TAB 2: 视觉 -->
+                <div class="opt-pane" data-pane="visual" hidden>
+                  <div class="set-row">
+                    <div><b>判定点显示模式</b><span>仅低速 / 常驻 / 高对比度红白核心</span></div>
+                    <button type="button" class="set-toggle" id="optHitboxMode" aria-pressed="false">仅低速</button>
+                  </div>
+                  <div class="set-slider-row">
+                    <div class="set-slider-lbl"><span>舞台背景亮度（压暗可显著提升弹幕辨识度）</span><b id="optBgDimVal">78%</b></div>
+                    <input type="range" class="vol-slider" id="optBgDim" min="25" max="100" step="5" value="78">
+                  </div>
+                  <div class="set-slider-row">
+                    <div class="set-slider-lbl"><span>自机子弹不透明度（调低防挡敌弹）</span><b id="optShotAlphaVal">72%</b></div>
+                    <input type="range" class="vol-slider" id="optShotAlpha" min="30" max="100" step="5" value="72">
+                  </div>
+                  <div class="set-row">
+                    <div><b>屏幕震动特效</b><span>放 Bomb 与击破 Boss 时的冲击反馈</span></div>
+                    <button type="button" class="set-toggle" id="optShake" aria-pressed="true">开启</button>
+                  </div>
+                  <div class="set-row">
+                    <div><b>道具回收线 (PoC)</b><span>低速或接近顶线时显示全屏自动吸点线</span></div>
+                    <button type="button" class="set-toggle" id="optPocLine" aria-pressed="true">开启</button>
+                  </div>
+                  <div class="set-row">
+                    <div><b>显示实时帧率 (FPS)</b><span>在画布左上角显示当前帧率</span></div>
+                    <button type="button" class="set-toggle" id="optShowFps" aria-pressed="false">关闭</button>
+                  </div>
+                </div>
+
+                <!-- TAB 3: 音频 -->
+                <div class="opt-pane" data-pane="audio" hidden>
+                  <div class="set-row">
+                    <div><b>全局静音开关</b><span>一键关闭所有 BGM 与音效</span></div>
+                    <button type="button" class="set-toggle" id="optMute" aria-pressed="false">正常发声</button>
+                  </div>
+                  <div class="set-slider-row">
+                    <div class="set-slider-lbl"><span>BGM 音乐音量</span><b id="optBgmVolVal">70%</b></div>
+                    <input type="range" class="vol-slider" id="optBgmVol" min="0" max="100" step="1" value="70">
+                  </div>
+                  <div class="set-slider-row">
+                    <div class="set-slider-lbl"><span>SFX 战斗音效音量</span><b id="optSfxVolVal">75%</b></div>
+                    <input type="range" class="vol-slider" id="optSfxVol" min="0" max="100" step="1" value="75">
+                  </div>
+                  <div class="set-row">
+                    <div><b>音效试听</b><span>即时测试当前 SFX 响度</span></div>
+                    <button type="button" class="set-toggle" id="optTestSfx">试听音效</button>
+                  </div>
+                </div>
+
+                <!-- TAB 4: 键位与存档 -->
+                <div class="opt-pane" data-pane="controls" hidden>
+                  <div class="set-row">
+                    <div><b>射击键 (Shoot)</b><span>关闭自动连射时按住开火</span></div>
+                    <button type="button" class="key-bind-btn" data-bind="shoot">Z</button>
+                  </div>
+                  <div class="set-row">
+                    <div><b>低速聚焦键 (Focus)</b><span>按住降速并显示判定点</span></div>
+                    <button type="button" class="key-bind-btn" data-bind="focus">SHIFT</button>
+                  </div>
+                  <div class="set-row">
+                    <div><b>符卡键 (Bomb / 决死)</b><span>清屏消弹或决死免死</span></div>
+                    <button type="button" class="key-bind-btn" data-bind="bomb">X</button>
+                  </div>
+                  <div class="set-row">
+                    <div><b>暂停键 (Pause)</b><span>暂停或关闭弹窗</span></div>
+                    <button type="button" class="key-bind-btn" data-bind="pause">ESC</button>
+                  </div>
+                  <div class="opt-danger-row">
+                    <button type="button" class="ghost-btn" id="optResetDefaults">恢复默认设置</button>
+                    <button type="button" class="ghost-btn is-danger" id="optClearRecords">清空符卡与高分记录</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== SCREEN 6: 过关奖励结算 ==================== -->
+          <section id="screenStageClear" class="stage-screen is-modal" hidden>
+            <div class="overlayBox">
+              <div class="sc-kicker">STAGE CLEAR</div>
+              <h2 id="clearStageTitle">STAGE 1 CLEAR</h2>
+              <div class="tally-list" id="clearTallyList"></div>
+              <div class="btn-actions">
+                <button type="button" class="primary" id="nextStageBtn">进入下一幕 · NEXT STAGE</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== SCREEN 7: 暂停界面 ==================== -->
+          <section id="screenPause" class="stage-screen is-modal" hidden>
+            <div class="overlayBox">
+              <div class="sc-kicker">PAUSE</div>
+              <h2>结界暂歇</h2>
+              <p>被弹瞬间可在决死窗口内按符卡键发动「决死结界」免死反击。</p>
+              <div class="pause-menu">
+                <button class="primary" id="resumeBtn" type="button">继续演舞</button>
+                <button class="ghost-btn" id="pauseRestartBtn" type="button">重开本局</button>
+                <button class="ghost-btn" id="pauseOptionsBtn" type="button"><i class="l-ic" data-lucide="sliders-horizontal"></i>系统设置</button>
+                <button class="ghost-btn" id="pauseTitleBtn" type="button">返回标题画面</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== SCREEN 8: 最终结算界面 ==================== -->
+          <section id="screenResult" class="stage-screen is-modal" hidden>
+            <div class="overlayBox">
+              <div class="sc-kicker" id="resultKicker">RESULT</div>
+              <h2 id="resultTitle">ALL CLEAR</h2>
+              <div id="resultSummary" class="tally-list"></div>
               <div class="btn-actions">
                 <button class="primary" id="retryBtn" type="button">再来一次</button>
-                <button class="ghost-btn" id="resultMenuBtn" type="button">返回选单</button>
+                <button class="ghost-btn" id="resultTitleBtn" type="button">返回标题</button>
               </div>
             </div>
-          </div>
-
-          <!-- 完整 STG 战斗设置弹窗 -->
-          <div id="settingsModal" hidden>
-            <div class="overlayBox jp-card-deco settings-box">
-              <div class="settings-head">
-                <h2>SETTINGS · 演舞设置</h2>
-                <button type="button" class="ghost-btn" id="closeSettingsBtn" style="padding:6px 12px;font-size:11px;">完成</button>
-              </div>
-
-              <div class="set-list">
-                <div class="set-row">
-                  <div><b>自动连射 (Auto-Fire)</b><span>开启后无需按住 Z 键即可持续射击</span></div>
-                  <button type="button" class="set-toggle" id="setAutoFire" aria-pressed="true">开启</button>
-                </div>
-                <div class="set-row">
-                  <div><b>常驻判定点 (Hitbox)</b><span>高速移动时也清晰显示自机核心判定点</span></div>
-                  <button type="button" class="set-toggle" id="setAlwaysHitbox" aria-pressed="false">仅低速</button>
-                </div>
-                <div class="set-row">
-                  <div><b>屏幕震动 (Shake)</b><span>放 Bomb / 击破 Boss 时的画面冲击</span></div>
-                  <button type="button" class="set-toggle" id="setShake" aria-pressed="true">开启</button>
-                </div>
-                <div class="set-row">
-                  <div><b>回收线提示 (PoC Line)</b><span>显示自动全屏吸点高度基准线</span></div>
-                  <button type="button" class="set-toggle" id="setPocLine" aria-pressed="true">开启</button>
-                </div>
-                <div class="set-row">
-                  <div><b>初始残机 / 符卡</b><span>标准 3 残街机规则，或 5 残休闲练手</span></div>
-                  <button type="button" class="set-toggle" id="setStartLives" aria-pressed="false">3 残</button>
-                </div>
-                <div class="set-slider-row">
-                  <div class="set-slider-lbl"><span>背景亮度 (压暗可提升弹幕辨识度)</span><b id="setBgDimVal">80%</b></div>
-                  <input type="range" class="vol-slider" id="setBgDim" min="35" max="100" step="5" value="80">
-                </div>
-                <div class="set-slider-row">
-                  <div class="set-slider-lbl"><span>BGM 音乐音量</span><b id="setBgmVolVal">70%</b></div>
-                  <input type="range" class="vol-slider" id="setBgmVol" min="0" max="100" step="1" value="70">
-                </div>
-                <div class="set-slider-row">
-                  <div class="set-slider-lbl"><span>SFX 音效音量</span><b id="setSfxVolVal">75%</b></div>
-                  <input type="range" class="vol-slider" id="setSfxVol" min="0" max="100" step="1" value="75">
-                </div>
-              </div>
-            </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>
 
-    <!-- 右侧经典东方正作风格街机状态机柜（主分数/残机/符卡全在这里，画布 100% 清爽！） -->
+    <!-- 右侧纯净东方正作机柜状态面板（极简、零表单堆砌） -->
     <aside id="side">
-      <div class="side-header">
-        <div>
-          <h1>红魔馆 · 演舞</h1>
-          <div class="sub">SCARLET DANMAKU ENGINE</div>
+      <div class="cab-head">
+        <div class="cab-title-wrap">
+          <h1>幻想乡 · 演舞</h1>
+          <div class="cab-sub">TOUHOU DANMAKU CABINET</div>
         </div>
         <span id="diffBadge" class="diff-badge is-normal">NORMAL</span>
       </div>
 
-      <div class="panel">
-        <div class="panel-head-row">
-          <h2>PORTAL</h2>
-          <button type="button" class="mini-set-btn" id="sideSettingsBtn" title="打开战斗设置">
-            <i class="l-ic" data-lucide="settings"></i>设置
-          </button>
-        </div>
-        <div class="portal-links">
-          <a class="portal-chip" href="./index.html"><i class="l-ic" data-lucide="home"></i>主站</a>
-          <a class="portal-chip" href="./src/main.html"><i class="l-ic" data-lucide="utensils"></i>点饭</a>
-          <a class="portal-chip" href="./visualizer.html"><i class="l-ic" data-lucide="audio-lines"></i>音律</a>
-          <a class="portal-chip" href="./Web/intro.html"><i class="l-ic" data-lucide="terminal"></i>终端</a>
-          <a class="portal-chip" href="./newyear.html" data-ny-seasonal><i class="l-ic" data-lucide="sparkles"></i>花火</a>
-        </div>
+      <div class="cab-score-block">
+        <div class="cab-row"><span>HI-SCORE</span><b id="hi" class="cab-num">00000000</b></div>
+        <div class="cab-row"><span>SCORE</span><b id="sideScore" class="cab-num is-gold">00000000</b></div>
       </div>
 
-      <!-- 经典东方右侧核心记分板（无遮挡！） -->
-      <div class="panel score-board">
-        <h2>SCORE &amp; STATUS</h2>
-        <div class="sb-row"><span>HI-SCORE</span><b id="hi" class="sb-num">00000000</b></div>
-        <div class="sb-row"><span>SCORE</span><b id="sideScore" class="sb-num is-main">00000000</b></div>
-        <div class="sb-divider"></div>
-        <div class="sb-row"><span>PLAYER</span><span class="pink hud-icons" id="sideLives"></span></div>
-        <div class="sb-row"><span>SPELL</span><span class="gold hud-icons" id="sideBombs"></span></div>
-        <div class="sb-divider"></div>
-        <div class="stat"><span>HEROINE</span><b id="heroText">博丽灵梦</b></div>
-        <div class="stat"><span>POWER</span><b id="powerText">1.00 / 4.00</b></div>
+      <div class="cab-divider"></div>
+
+      <div class="cab-vitals">
+        <div class="cab-row"><span>PLAYER</span><span class="pink hud-icons" id="sideLives"></span></div>
+        <div class="cab-row"><span>SPELL</span><span class="gold hud-icons" id="sideBombs"></span></div>
+      </div>
+
+      <div class="cab-divider"></div>
+
+      <div class="cab-metrics">
+        <div class="cab-row"><span>POWER</span><b id="powerText" class="cab-mono">1.00 / 4.00</b></div>
         <div class="bar" id="powerBar"><i></i></div>
-        <div class="stat"><span>GRAZE / POINT</span><b><span id="sideGraze" class="cyan">000</span> · <span id="ptValText" class="gold">400</span></b></div>
+        <div class="cab-row"><span>GRAZE</span><b id="sideGraze" class="cab-mono cyan">000</b></div>
+        <div class="cab-row"><span>POINT VALUE</span><b id="ptValText" class="cab-mono gold">400</b></div>
+        <div class="cab-row"><span>HEROINE</span><b id="heroText" class="cab-val">博丽灵梦</b></div>
       </div>
 
-      <!-- 关卡五段编排进度条 -->
-      <div class="panel">
-        <h2>STAGE TIMELINE</h2>
-        <div class="stat"><span>SECTION</span><b id="stageSectionText">开幕 · 绯红迎宾</b></div>
+      <div class="cab-divider"></div>
+
+      <div class="cab-stage-block">
+        <div class="cab-row"><span id="stageCodeText">STAGE 1</span><b id="stageNameText" class="cab-val">雾之湖</b></div>
+        <div class="cab-row"><span>SECTION</span><b id="stageSectionText" class="cab-mono">待机</b></div>
         <div class="bar" id="stageProgBar"><i></i></div>
-        <div class="stat"><span>TIME / SPELL</span><b><span id="timeText">00:00</span> · <span id="phaseText">—</span></b></div>
-        <div class="stat"><span>CAPTURES</span><b id="captureText" class="gold">0</b></div>
+        <div class="cab-row"><span>TIME / SPELL</span><b class="cab-mono"><span id="timeText">00:00</span> · <span id="phaseText">—</span></b></div>
+        <div class="cab-row"><span>CAPTURES</span><b id="captureText" class="cab-mono gold">0</b></div>
       </div>
 
-      <div class="panel">
-        <h2>CONTROL</h2>
-        <div class="keys">
-          <div class="key"><b>WASD / ↑↓←→</b><br>移动</div>
-          <div class="key"><b>SHIFT</b><br>低速 / 判定点</div>
-          <div class="key"><b>Z / 自动</b><br>射击（可设自动）</div>
-          <div class="key"><b>X</b><br>符卡 / 决死</div>
-          <div class="key"><b>ESC</b><br>暂停 / 设置</div>
-          <div class="key"><b>R</b><br>快速重开</div>
+      <div class="cab-spacer"></div>
+
+      <div class="cab-footer">
+        <div id="bgmNowPlaying" class="bgm-marquee" title="当前曲目">♪ 待机中</div>
+        <div class="cab-dock">
+          <button type="button" class="dock-btn" id="sideOptionsBtn" title="系统设置"><i class="l-ic" data-lucide="sliders-horizontal"></i><span>设置</span></button>
+          <button type="button" class="dock-btn" id="muteBtn" title="切换静音"><span data-icon="volume-on" aria-hidden="true"></span><span>声音</span></button>
+          <button type="button" class="dock-btn" id="sidePauseBtn" title="暂停 / 标题"><i class="l-ic" data-lucide="pause"></i><span>暂停</span></button>
+          <a class="dock-btn" href="./index.html" title="返回主站"><i class="l-ic" data-lucide="home"></i><span>主站</span></a>
         </div>
-      </div>
-
-      <div class="panel">
-        <h2>SOUND ROOM</h2>
-        <button class="portal-chip" id="muteBtn" type="button" style="width:100%;justify-content:center"><span data-icon="volume-on" aria-hidden="true"></span><span>音频：开启</span></button>
-        <div id="bgmNowPlaying" class="bgm-marquee" title="当前背景音乐">待机中</div>
-        <div class="bgm-switch-row">
-          <button type="button" class="bgm-chip" data-bgm="stage">道中曲</button>
-          <button type="button" class="bgm-chip" data-bgm="boss">U.N.Owen</button>
+        <div class="cab-keys-mini" id="cabKeysMini">
+          <span>移动 WASD/↑↓←→</span>
+          <span>低速 SHIFT</span>
+          <span>符卡 X</span>
         </div>
       </div>
     </aside>
@@ -305,9 +491,11 @@
 </div>
 
 <script src="./assets/vendor/lucide.min.js"></script>
-<script src="./src/icons.js?v=2027stg3"></script>
-<script src="./src/gensokyo.js?v=2027stg3"></script>
-<script src="./src/game.js?v=2027stg3"></script>
+<script src="./src/icons.js?v=2027stg4"></script>
+<script src="./src/gensokyo.js?v=2027stg4"></script>
+<script src="./src/stg-data.js?v=2027stg4"></script>
+<script src="./src/stg-stages.js?v=2027stg4"></script>
+<script src="./src/game.js?v=2027stg4"></script>
 <script>if(window.lucide&&typeof window.lucide.createIcons==='function')window.lucide.createIcons();</script>
 </body>
 </html>
