@@ -175,7 +175,7 @@ body {
     position: relative;
     background: var(--bg);
     color: var(--ink);
-    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--font-sans, 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
@@ -269,8 +269,8 @@ a { color: inherit; text-decoration: none; }
     font-size: 18px;
 }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-title { font-size: 0.92rem; font-weight: 800; color: var(--ink); }
-.brand-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--ink-3); }
+.brand-title { font-family: var(--font-display); font-size: 1.04rem; font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
+.brand-sub { font-family: var(--font-en); font-size: 0.76rem; letter-spacing: 0.06em; color: var(--ink-3); }
 
 /* 正式美观的胶囊站点导航 */
 .site-nav {
@@ -455,21 +455,21 @@ a { color: inherit; text-decoration: none; }
     color: rgba(255, 255, 255, 0.82);
 }
 .hero-seal {
-    font-family: 'Noto Serif SC', serif;
-    font-size: 0.68rem;
+    font-family: var(--font-display);
+    font-size: 0.74rem;
     font-weight: 700;
-    padding: 1px 6px;
+    padding: 1px 7px;
     border-radius: 6px;
     background: rgba(var(--accent-rgb), 0.36);
     border: 1px solid rgba(255, 255, 255, 0.32);
     color: #ffffff;
 }
 .hero-heading {
-    font-family: 'Noto Serif SC', serif;
-    font-size: clamp(1.22rem, 2.2vw, 1.55rem);
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    line-height: 1.2;
+    font-family: var(--font-display);
+    font-size: clamp(1.36rem, 2.5vw, 1.78rem);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.22;
 }
 .hero-quote {
     margin-top: 4px;
@@ -567,8 +567,8 @@ a { color: inherit; text-decoration: none; }
     background: var(--accent-soft);
     border: 1px solid var(--accent-border);
     color: var(--accent);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem;
+    font-family: var(--font-en);
+    font-size: 0.9rem;
     font-weight: 700;
     display: grid;
     place-items: center;

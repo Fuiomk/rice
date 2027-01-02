@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./src/fonts.css?v=2027fonts">
     <style>
         /* Magic UI Border-Beam 旋转角度自定义属性 */
         @property --beam-angle {
@@ -29,8 +30,8 @@
             --accent: #ff6b8b;
             --accent-2: #fbbf24;
             --accent-rgb: 255, 107, 139;
-            --sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            --sans: var(--font-sans, 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+            --mono: var(--font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace);
             --ease: cubic-bezier(0.22, 1, 0.36, 1);
             --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
         }
@@ -582,14 +583,15 @@
         }
         .acg-ribbon > * { transform: skewX(12deg); }
         .ribbon-tag {
-            font-family: var(--mono);
-            font-size: 0.74rem;
-            font-weight: 800;
-            letter-spacing: 0.08em;
+            font-family: var(--font-en, var(--mono));
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
             color: var(--accent);
         }
         .ribbon-text {
-            font-size: 0.84rem;
+            font-family: var(--font-display, var(--sans));
+            font-size: 0.96rem;
             font-weight: 700;
             letter-spacing: 0.14em;
             color: #fff;
@@ -654,16 +656,16 @@
             gap: clamp(4px, 0.8vw, 8px);
         }
         .flip-unit-lbl {
-            font-family: var(--mono);
-            font-size: 0.7rem;
+            font-family: var(--font-en, var(--mono));
+            font-size: 0.84rem;
             font-weight: 700;
             letter-spacing: 0.18em;
             color: var(--muted);
         }
         .flip-colon {
-            font-family: var(--mono);
-            font-size: clamp(2rem, 5.5vw, 4.4rem);
-            font-weight: 800;
+            font-family: var(--font-en, var(--mono));
+            font-size: clamp(2.3rem, 6.2vw, 4.9rem);
+            font-weight: 700;
             color: var(--accent);
             transform: translateY(-12px);
             text-shadow: 0 0 22px rgba(var(--accent-rgb), 0.75);
@@ -697,9 +699,9 @@
             z-index: 3;
         }
         .flip-digit {
-            font-family: var(--mono);
-            font-size: clamp(2.2rem, 6.2vw, 5.1rem);
-            font-weight: 800;
+            font-family: var(--font-en, var(--mono));
+            font-size: clamp(2.65rem, 7.1vw, 5.8rem);
+            font-weight: 700;
             line-height: 1;
             color: #ffffff;
             text-shadow: 0 2px 16px rgba(var(--accent-rgb), 0.35);
@@ -727,11 +729,11 @@
         .clock-inner.is-celebrating .flip-row { display: none; }
         .clock-inner.is-celebrating .celebrate-block { display: flex; }
         .celebrate-year {
-            font-family: var(--mono);
-            font-size: clamp(3.4rem, 9vw, 6.6rem);
-            font-weight: 800;
+            font-family: var(--font-en, var(--mono));
+            font-size: clamp(4.2rem, 10.5vw, 7.8rem);
+            font-weight: 700;
             line-height: 0.96;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.08em;
             background: linear-gradient(90deg, #fff 0%, var(--accent-2) 45%, var(--accent) 100%);
             -webkit-background-clip: text;
             background-clip: text;
@@ -739,10 +741,11 @@
             filter: drop-shadow(0 0 28px rgba(var(--accent-rgb), 0.5));
         }
         .celebrate-sub {
-            font-size: clamp(1rem, 2.2vw, 1.3rem);
+            font-family: var(--font-display, var(--sans));
+            font-size: clamp(1.2rem, 2.6vw, 1.65rem);
             font-weight: 700;
-            letter-spacing: 0.35em;
-            padding-left: 0.35em;
+            letter-spacing: 0.32em;
+            padding-left: 0.32em;
             color: #fff;
         }
 
@@ -766,9 +769,9 @@
             display: grid;
             place-items: center;
             pointer-events: none;
-            font-family: var(--mono);
-            font-weight: 800;
-            font-size: clamp(7rem, 26vw, 19rem);
+            font-family: var(--font-en, var(--mono));
+            font-weight: 700;
+            font-size: clamp(8.5rem, 30vw, 22rem);
             color: #fff;
             text-shadow: 0 0 60px rgba(var(--accent-rgb), 0.9), 0 0 120px rgba(251, 191, 36, 0.55);
             opacity: 0;
@@ -903,7 +906,7 @@
             gap: 12px;
             margin-bottom: 16px;
         }
-        .modal-title { font-size: 1.08rem; font-weight: 800; letter-spacing: 0.04em; }
+        .modal-title { font-family: var(--font-display, var(--sans)); font-size: 1.2rem; font-weight: 700; letter-spacing: 0.06em; }
         .modal-close {
             width: 32px;
             height: 32px;

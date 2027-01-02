@@ -24,6 +24,7 @@
     <meta name="description" content="fuiomk's personal workspace - High school student & Kotlin developer" />
     <link rel="icon" href="../img/intro.webp" type="image/webp" />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../src/fonts.css?v=2027fonts">
     <link rel="stylesheet" href="../src/gensokyo.css?v=74868b481a63">
 
     <style>
@@ -76,7 +77,7 @@
         body {
             min-height: 100vh;
             min-height: 100dvh;
-            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: var(--font-sans);
             overflow-x: hidden;
         }
 
@@ -220,9 +221,10 @@
         }
 
         .name {
-            font-family: var(--mono);
-            font-size: 26px;
+            font-family: var(--font-en);
+            font-size: 32px;
             font-weight: 700;
+            letter-spacing: 0.06em;
             color: var(--k-ink);
             margin-bottom: 8px;
         }
@@ -489,7 +491,7 @@
             margin-top: 8px;
             color: var(--k-ink-2);
             line-height: 1.75;
-            font-family: 'Noto Sans SC', sans-serif;
+            font-family: var(--font-sans);
             font-size: 13.5px;
         }
 
@@ -511,9 +513,10 @@
         }
 
         .stat-value {
-            font-family: var(--mono);
-            font-size: 20px;
+            font-family: var(--font-en);
+            font-size: 26px;
             font-weight: 700;
+            letter-spacing: 0.04em;
             color: var(--k-ink);
         }
 

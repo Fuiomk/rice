@@ -1,0 +1,93 @@
+/* =====================================================================
+   幻想乡全站统一字体系统 (assets/fonts · WOFF2)
+   - ZihunBaige      : 字魂白鸽天行体 — 简体中文全覆盖，和风行书主标题 / 品牌 / 符卡 / 印章
+   - ZihunYoung      : 字魂YOUNG剧场体西文 — 细长锐利二次元海报英数 / 菜单 / 倒计时 / 标语
+   - ShimbashiGothic : しんばしゴチック — 日系复古粗黑体，日文汉字 & 假名 / 副标兜底
+   - UmeboshiMemo    : 梅干雑メモフォント — 轻盈手写笔记体，日文歌词 / 语录 / 轻松氛围
+   ===================================================================== */
+
+@font-face {
+    font-family: 'ZihunBaige';
+    src: url('../assets/fonts/zihun-baige.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'ZihunYoung';
+    src: url('../assets/fonts/zihun-young.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0020-007E, U+00A0-00FF, U+2000-206F;
+}
+
+/* 混排在中文大标题里的西文/数字微调光学字高，与白鸽行书齐平 */
+@font-face {
+    font-family: 'ZihunYoungInline';
+    src: url('../assets/fonts/zihun-young.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 106%;
+    unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+002D, U+002E, U+002F, U+003A, U+00B7;
+}
+
+@font-face {
+    font-family: 'ShimbashiGothic';
+    src: url('../assets/fonts/shimbashi-gothic.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* 仅针对日文假名与标点生效，避免在简体中文正文里产生缺字拼凑感 */
+@font-face {
+    font-family: 'ShimbashiKana';
+    src: url('../assets/fonts/shimbashi-gothic.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 95%;
+    unicode-range: U+3000-303F, U+3040-309F, U+30A0-30FF, U+31F0-31FF;
+}
+
+@font-face {
+    font-family: 'UmeboshiMemo';
+    src: url('../assets/fonts/umeboshi-zatumemo.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 106%;
+}
+
+@font-face {
+    font-family: 'UmeboshiKana';
+    src: url('../assets/fonts/umeboshi-zatumemo.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 108%;
+    unicode-range: U+3040-309F, U+30A0-30FF, U+31F0-31FF;
+}
+
+:root {
+    /* 1. 主标题 / 品牌 / 符卡 / 印章：英数用剧场体，简体用白鸽行书，日文汉字与假名用新桥黑体 */
+    --font-display: 'ZihunYoungInline', 'ZihunBaige', 'ShimbashiGothic', 'Noto Serif SC', 'Songti SC', serif;
+
+    /* 2. 剧场风英文标识 / 大号倒计时 / 装饰数字 / STG 菜单英文 */
+    --font-en: 'ZihunYoung', 'JetBrains Mono', ui-monospace, sans-serif;
+
+    /* 3. 日系海报粗黑体（日文曲名 / 假名 / 重点标签） */
+    --font-jp: 'ShimbashiGothic', 'Noto Sans SC', sans-serif;
+
+    /* 4. 轻盈手写体（日文歌词 / 笔记氛围 / 手写模式） */
+    --font-hand: 'UmeboshiMemo', 'ShimbashiGothic', 'Noto Sans SC', sans-serif;
+
+    /* 5. 全站清晰正文（简体保持 Noto Sans SC 统一可读，日文假名自动用新桥黑体提味） */
+    --font-sans: 'ShimbashiKana', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    /* 6. 等宽代码 / 固定宽度读数与时间戳 */
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}

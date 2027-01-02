@@ -863,13 +863,13 @@
         const g = c.getContext('2d');
         g.fillStyle = '#fbf7ef'; g.fillRect(0, 0, c.width, c.height);
         g.strokeStyle = '#c21f2c'; g.lineWidth = 5; g.strokeRect(28, 28, c.width - 56, c.height - 56);
-        g.fillStyle = '#1b1519'; g.font = '900 32px "Noto Sans SC", sans-serif'; g.textAlign = 'center';
+        g.fillStyle = '#1b1519'; g.font = '700 38px "ZihunYoungInline", "ZihunBaige", "Noto Serif SC", serif'; g.textAlign = 'center';
         g.fillText(`博丽神社 · ${TARGET_YEAR} 御神签`, c.width / 2, 110);
-        g.fillStyle = '#6b5750'; g.font = '500 22px "Noto Sans SC", sans-serif';
+        g.fillStyle = '#6b5750'; g.font = '500 22px "ShimbashiKana", "Noto Sans SC", sans-serif';
         g.fillText(`第${cnNum(o.num)}番 · ${o.ch.name}`, c.width / 2, 154);
-        g.fillStyle = '#c21f2c'; g.font = '900 92px "Noto Sans SC", sans-serif';
-        g.fillText(o.rank, c.width / 2, 284);
-        g.fillStyle = '#1b1519'; g.font = '600 28px "Noto Sans SC", sans-serif'; g.textAlign = 'left';
+        g.fillStyle = '#c21f2c'; g.font = '700 108px "ZihunBaige", "Noto Serif SC", serif';
+        g.fillText(o.rank, c.width / 2, 290);
+        g.fillStyle = '#1b1519'; g.font = '500 30px "ZihunBaige", "Noto Serif SC", serif'; g.textAlign = 'left';
         let line = '', y = 390;
         for (const ch of o.quote) {
             if (g.measureText(line + ch).width > c.width - 160) { g.fillText(line, 80, y); line = ch; y += 46; }

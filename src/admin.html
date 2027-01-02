@@ -22,6 +22,7 @@
     </script>
     <title>205点饭系统 - 后台御札</title>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./fonts.css?v=2027fonts">
     <link rel="stylesheet" href="./gensokyo.css?v=74868b481a63">
     <style>
         :root {
@@ -86,7 +87,7 @@
         html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
         body {
-            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: var(--font-sans);
             min-height: 100vh;
             min-height: 100dvh;
             position: relative;
@@ -147,10 +148,10 @@
             gap: 4px;
         }
         .header h1 {
-            font-size: 1.45rem;
-            font-weight: 800;
-            letter-spacing: 1px;
-            font-family: 'Noto Serif SC', 'Songti SC', serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            font-family: var(--font-display);
             color: var(--text-primary);
         }
         .header h1 .accent { color: var(--accent); }
@@ -646,7 +647,7 @@
         <div class="k-card-tab"><span class="k-card-tab-dot" aria-hidden="true"></span>管理者鉴权</div>
         <div style="margin-bottom: 18px;">
             <div class="admin-emblem"><img id="loginAvatar" src="../img/reimu-avatar.webp" alt=""></div>
-            <h1 style="font-family: 'Noto Serif SC', serif; font-size: 1.45rem; font-weight: 800; color: var(--text-primary);">后台<span style="color: var(--accent);">御札</span></h1>
+            <h1 style="font-family: var(--font-display); font-size: 1.65rem; font-weight: 700; letter-spacing: 1.2px; color: var(--text-primary);">后台<span style="color: var(--accent);">御札</span></h1>
             <div class="header-sub" style="margin-top: 4px;">博丽结界 · 管理者控制台</div>
         </div>
         <input type="password" id="pwdInput" placeholder="输入管理员密码..." style="margin-bottom: 14px;" onkeydown="if(event.key==='Enter') doLogin()">

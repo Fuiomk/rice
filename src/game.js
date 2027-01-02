@@ -2332,12 +2332,12 @@ function drawStageTitle() {
   grad.addColorStop(0.8, "rgba(10,6,18,0.76)"); grad.addColorStop(1, "rgba(10,6,18,0)");
   ctx.fillStyle = grad; ctx.fillRect(0, 260, W, 108);
   ctx.textAlign = "center";
-  ctx.fillStyle = stSpec.themeColor; ctx.font = "700 12px 'JetBrains Mono',monospace";
+  ctx.fillStyle = stSpec.themeColor; ctx.font = "700 15px 'ZihunYoung','JetBrains Mono',monospace";
   ctx.fillText(`${stSpec.code} · ${stSpec.en}`, W / 2, 290);
-  ctx.fillStyle = "#ffffff"; ctx.font = "900 26px 'Noto Serif SC',serif";
+  ctx.fillStyle = "#ffffff"; ctx.font = "700 32px 'ZihunYoungInline','ZihunBaige','ShimbashiGothic','Noto Serif SC',serif";
   ctx.shadowBlur = 16; ctx.shadowColor = stSpec.themeColor;
-  ctx.fillText(stSpec.name, W / 2, 326);
-  ctx.shadowBlur = 0; ctx.fillStyle = "#d9cde4"; ctx.font = "400 12px 'Noto Sans SC',sans-serif";
+  ctx.fillText(stSpec.name, W / 2, 328);
+  ctx.shadowBlur = 0; ctx.fillStyle = "#d9cde4"; ctx.font = "400 12px 'ShimbashiKana','Noto Sans SC',sans-serif";
   ctx.fillText(stSpec.subtitle, W / 2, 352);
   ctx.restore();
 }
@@ -2367,9 +2367,9 @@ function drawBossCutin() {
     ctx.restore();
   }
   ctx.textAlign = "left";
-  ctx.fillStyle = "#ffe29a"; ctx.font = "700 11px 'JetBrains Mono',monospace";
+  ctx.fillStyle = "#ffe29a"; ctx.font = "700 14px 'ZihunYoung','JetBrains Mono',monospace";
   ctx.fillText("SPELL CARD DECLARATION", 32, 240);
-  ctx.fillStyle = "#ffffff"; ctx.font = "900 22px 'Noto Serif SC',serif";
+  ctx.fillStyle = "#ffffff"; ctx.font = "700 27px 'ZihunYoungInline','ZihunBaige','ShimbashiGothic','Noto Serif SC',serif";
   ctx.shadowBlur = 16; ctx.shadowColor = "#ff476e";
   ctx.fillText(ci.text, 32, 274);
   ctx.restore();
@@ -2401,9 +2401,9 @@ function drawPlayerCutin() {
     ctx.restore();
   }
   ctx.textAlign = "right";
-  ctx.fillStyle = hero.color; ctx.font = "700 11px 'JetBrains Mono',monospace";
+  ctx.fillStyle = hero.color; ctx.font = "700 14px 'ZihunYoung','JetBrains Mono',monospace";
   ctx.fillText("SPELL CARD ACTIVATED", W - 32, 568);
-  ctx.fillStyle = "#ffffff"; ctx.font = "900 22px 'Noto Serif SC',serif";
+  ctx.fillStyle = "#ffffff"; ctx.font = "700 27px 'ZihunYoungInline','ZihunBaige','ShimbashiGothic','Noto Serif SC',serif";
   ctx.shadowBlur = 16; ctx.shadowColor = hero.color;
   ctx.fillText(ci.text, W - 32, 602);
   ctx.restore();

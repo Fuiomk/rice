@@ -154,6 +154,8 @@
         eqDesc: $('eqDesc'),
         palChips: $('palChips'),
         palDesc: $('palDesc'),
+        lyricFontChips: $('lyricFontChips'),
+        lyricFontDesc: $('lyricFontDesc'),
         brightSlider: $('brightSlider'),
         brightVal: $('brightVal'),
         audioSlider: $('audioSlider'),
@@ -1963,6 +1965,34 @@
     // =========================================================================
     // 8. 歌词渲染、弹簧滚动 & QueMusic 卡拉 OK 逐字平滑扫光
     // =========================================================================
+    const JP_KANA_RE = /[\u3040-\u30FF\u31F0-\u31FF]/;
+    const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]/;
+    const LYRIC_FONT_LABELS = {
+        auto: '智能混排',
+        baige: '白鸽行书',
+        memo: '梅干手写',
+        gothic: '新桥黑体',
+    };
+
+    function classifyLyricLang(text) {
+        if (!text) return '';
+        if (JP_KANA_RE.test(text)) return 'is-jp-line';
+        if (!CJK_RE.test(text) && /[A-Za-z0-9]/.test(text)) return 'is-en-line';
+        return '';
+    }
+
+    function applyLyricFont(mode) {
+        const key = LYRIC_FONT_LABELS[mode] ? mode : 'auto';
+        document.body.dataset.lyricFont = key;
+        if (els.lyricFontDesc) els.lyricFontDesc.textContent = LYRIC_FONT_LABELS[key];
+        if (els.lyricFontChips) {
+            els.lyricFontChips.querySelectorAll('.s-chip').forEach((x) => {
+                x.classList.toggle('is-active', x.dataset.lfont === key);
+            });
+        }
+        try { localStorage.setItem('riceVizLyricFont', key); } catch (_) {}
+    }
+
     function renderLyricsDOM(lyrics) {
         state.activeLyricIdx = -1;
         const list = (lyrics && lyrics.length) ? lyrics : [
@@ -1971,8 +2001,9 @@
         els.stageLyricsTrack.innerHTML = '';
         els.fluidLyricsTrack.innerHTML = '';
         list.forEach((item) => {
+            const langCls = classifyLyricLang(item.main);
             const s = document.createElement('div');
-            s.className = 'sl-line';
+            s.className = langCls ? `sl-line ${langCls}` : 'sl-line';
             s.innerHTML = `<div class="sl-main"></div>${item.sub ? '<div class="sl-sub"></div>' : ''}`;
             s.querySelector('.sl-main').textContent = item.main;
             if (item.sub) s.querySelector('.sl-sub').textContent = item.sub;
@@ -1980,7 +2011,7 @@
             els.stageLyricsTrack.appendChild(s);
 
             const f = document.createElement('div');
-            f.className = 'fl-line';
+            f.className = langCls ? `fl-line ${langCls}` : 'fl-line';
             f.innerHTML = `<div class="fl-main"></div>${item.sub ? '<div class="fl-sub"></div>' : ''}`;
             f.querySelector('.fl-main').textContent = item.main;
             if (item.sub) f.querySelector('.fl-sub').textContent = item.sub;
@@ -2536,6 +2567,13 @@
         els.palChips.querySelectorAll('.s-chip').forEach((x) => x.classList.toggle('is-active', x === b));
         syncColorsToShaders();
     });
+    if (els.lyricFontChips) {
+        try { applyLyricFont(localStorage.getItem('riceVizLyricFont') || 'auto'); } catch (_) { applyLyricFont('auto'); }
+        els.lyricFontChips.addEventListener('click', (e) => {
+            const b = e.target.closest('.s-chip');
+            if (b && b.dataset.lfont) applyLyricFont(b.dataset.lfont);
+        });
+    }
     els.brightSlider.addEventListener('input', () => { state.bright = parseFloat(els.brightSlider.value); els.brightVal.textContent = `${state.bright.toFixed(2)}x`; });
     els.audioSlider.addEventListener('input', () => { state.audioGain = parseFloat(els.audioSlider.value); els.audioVal.textContent = `${state.audioGain.toFixed(2)}x`; });
     els.fieldSlider.addEventListener('input', () => { state.fieldScale = parseFloat(els.fieldSlider.value); els.fieldVal.textContent = `${state.fieldScale.toFixed(2)}x`; });
